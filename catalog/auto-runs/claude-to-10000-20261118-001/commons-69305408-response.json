@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWNGsxAErrxrQxyfmmGG",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"hold\",\n  \"canonical_name\": null,\n  \"evidence_quote\": \"Marmite de ris d'agneau\",\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 3,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Large black marmite (cooking vessel) filled with cooked meat pieces\",\n    \"Street market setting with red background, commercial scale\",\n    \"Crumbled, browned meat texture consistent with offal preparation\",\n    \"Phone thumbnail shows prominent dish with readable scale and colour\"\n  ],\n  \"phone_observations\": [\n    \"Thumbnail clearly displays full marmite with granular meat filling\",\n    \"Dish identity and cooking state unambiguous at reduced resolution\",\n    \"Adequate detail and colour saturation for recognition\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title declares 'ris d'agneau' (lamb sweetbreads/thymus), but visual appearance is granulated cooked meat that could represent minced/crumbled lamb, offal preparation, or another processed form—visual morphology does not unambiguously confirm sweetbread identity or exclude other lamb preparations\",\n    \"Lamb species cannot be independently verified from appearance alone; source metadata supplies the species claim but taxonomy matches the allowed category\"\n  ],\n  \"reason\": \"Identity check fails: the source description 'Marmite de ris d'agneau' names lamb (agneau) explicitly as the animal, which is an allowed protein category. However, the visual form—a large marmite of finely crumbled, browned meat—does not visually confirm the specific identity of 'ris d'agneau' (sweetbreads). The granulated texture could represent minced lamb, cooked offal, or another prepared lamb dish. Without visual proof that the contents are sweetbreads rather than another lamb preparation, the specific canonical identity cannot be verified from the photograph alone. Source metadata declares the dish type, but the photograph alone cannot distinguish 'ris d'agneau' from other crumbled lamb dishes. This creates meaningful uncertainty about the precise dish identity, triggering a hold per guidelines requiring identity agreement with visible form.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1756,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 577,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}

@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWNGsvutTtEsEfW9REwK",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 3\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Thumbnail shows a compact, golden-brown baked item with visible texture and fried pork rinds embedded throughout\",\n    \"Subject is prominent and sharp in phone view\",\n    \"Natural colour and appetising appearance maintained in reduction\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title contains 'File:' and filename extension which must be excluded from canonical_name per instructions\",\n    \"Pompe aux grattons is a savoury cake/bread product, not a finished plated dish suitable for Tavue food photography review\",\n    \"This appears to be an unbroken whole cake or loaf in preparation/display context rather than a served finished dish\",\n    \"Pork rinds (grattons) are a processed ingredient component, and 'pork' cannot be extracted as a standalone protein key per rules—the dish name itself references the ingredient but no explicit animal identification suitable for protein_evidence mapping is available outside the filename metadata\"\n  ],\n  \"reason\": \"Reject: pompe aux grattons is a traditional Auvergne savoury cake/bread, not a finished plated dish. The image shows an unbroken whole item in what appears to be a display or preparation context rather than a served food photograph. While the image quality and thumbnail are acceptable, the subject category falls outside Tavue's scope of finished, exposed, plated dishes. Additionally, metadata contains filename elements that cannot be used for canonical naming, and the pork rinds ingredient cannot be formally mapped to protein_evidence per the allowed category restrictions.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1768,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 486,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
