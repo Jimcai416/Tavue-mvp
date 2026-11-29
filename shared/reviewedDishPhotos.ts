@@ -189256,5 +189256,27 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "height": 905,
     "requiresExactMenuName": true,
     "authorUrl": "https://www.wikidata.org/wiki/Q42790984"
+  },
+  {
+    "id": "commons-115125116",
+    "title": "File:Niélé, plat traditionnel des Peuls du Saloum, Sénégal.jpg",
+    "author": "Habobe2020",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ni%C3%A9l%C3%A9,_plat_traditionnel_des_Peuls_du_Saloum,_S%C3%A9n%C3%A9gal.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/1/17/Ni%C3%A9l%C3%A9%2C_plat_traditionnel_des_Peuls_du_Saloum%2C_S%C3%A9n%C3%A9gal.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "3b5e5b1ecfce9a82ca65649ddddcac32d196bd0a",
+    "name": "Niélé, plat traditionnel des Peuls du Saloum, Sénégal",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-115125116.jpg",
+    "assetSha256": "df9a377ae79c9cfab1f8e73fc05ca7bc6d3cfd288e3d5c8bc89f324a67279966",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 720,
+    "height": 960,
+    "requiresExactMenuName": true
   }
 ];
