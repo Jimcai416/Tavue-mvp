@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWKTQpxVNY2v2ot2MdkK",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Eggs cooked sunny-side-up with green onion garnish\",\n    \"Sautéed dark leafy greens (spinach visible)\",\n    \"Grilled tomato slice with char marks\",\n    \"Roasted mushrooms (brown, caramelized)\",\n    \"Halloumi cheese slices (golden, grilled)\",\n    \"Red/dark meat slices (bacon and chorizo present)\"\n  ],\n  \"phone_observations\": [\n    \"Thumbnail clearly shows plated breakfast components\",\n    \"Eggs, greens, tomato, mushrooms, cheese, and meat all visible\",\n    \"Plate composition matches full image\",\n    \"Natural colours, appetising presentation\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Description lists 'grilled chorizo' but chorizo species (pork/beef) is not explicitly stated in source title or description\",\n    \"Bacon species not explicitly named in source description\",\n    \"Cannot verify which meat items are which from visual inspection alone without explicit source naming\"\n  ],\n  \"reason\": \"Rejection due to unspecified meat species. The source description mentions 'grilled chorizo' and 'bacon' but does not explicitly name the animal source for either protein. Chorizo can be pork, beef, or other species, and bacon species is not stated. Per protocol, proteins may include only chicken/beef/pork/duck/lamb/seafood with an exact source quote explicitly naming each animal; ambiguous meat species (including unspecified sausage/chorizo) => hold/reject. While image quality and composition are strong (all scores ≥4), the identity check fails because required protein specificity cannot be established from the source material provided.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1780,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 529,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
