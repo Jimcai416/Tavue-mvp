@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChXpsNZpjGnYTqgQ2JgSa",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Golden-brown fried spherical and elongated croquette-like objects in a metal fry basket\",\n    \"Consistent coating and colour across items\",\n    \"Clean, well-lit presentation in food service vessel\"\n  ],\n  \"phone_observations\": [\n    \"Dense arrangement of fried items fills frame appropriately\",\n    \"Golden colour and texture readable at thumbnail scale\",\n    \"Vessel sides visible, confirming food service context\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title 'Bittergarnituur' is a Dutch term for a mixed fried snack assortment but does not specify individual ingredient composition, meat species, or exact dish identity\",\n    \"Visual inspection shows fried items of different shapes (spherical croquettes, some elongated/oblong pieces) but cannot determine whether these contain meat, cheese, potato, or other fillings\",\n    \"No explicit source text identifies any protein species or guarantees meat content at all\",\n    \"Bittergarnituur is a category/serving style, not a named dish with determinable components\"\n  ],\n  \"reason\": \"Identity check fails. The source provides only a Dutch snack category term 'Bittergarnituur' without specifying the actual dish composition, ingredients, or any protein species. The photograph shows fried items of varied shape but their contents are not visually determinable and are not declared in the source text. This is a serving style descriptor, not a specific dish identity. Protein evidence cannot be established from visual inspection or source declaration. Hold would be appropriate if identity clarification were requested; rejection chosen because no meaningful dish-specific identity can be confirmed.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1519,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 508,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
