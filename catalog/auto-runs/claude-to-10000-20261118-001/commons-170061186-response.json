@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChY26zfNVu7FMMr28M7Ya",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": false,\n    \"photograph\": false,\n    \"phone\": false,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 2,\n    \"lighting\": 2,\n    \"composition\": 1,\n    \"appeal\": 1\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Image shows people in historical costume in an archway setting\",\n    \"No food subject visible in phone thumbnail\",\n    \"Figures appear to be engaged in dance or performance activity\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Title references 'The Saltarello Dance' – a historical dance, not a food dish\",\n    \"Source is an illustration/painting, not a photograph of food\",\n    \"No food, dish, or culinary subject present in either full image or thumbnail\"\n  ],\n  \"reason\": \"This is a historical illustration (painting) depicting a dance scene with costumed figures, not a finished photograph of food. The source title explicitly identifies it as 'The Saltarello Dance', a cultural/artistic subject, not a dish. No food subject is visible. This fails the fundamental requirement of being a 'finished, exposed, likely photographic dish'. Illustrations are explicitly rejected per guidelines.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1672,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 352,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
