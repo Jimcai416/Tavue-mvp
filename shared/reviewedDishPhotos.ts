@@ -189506,5 +189506,28 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "height": 600,
     "requiresExactMenuName": true,
     "authorUrl": "https://flickr.com/people/10559879@N00"
+  },
+  {
+    "id": "commons-34984520",
+    "title": "File:Taleggio pizza (503447528).jpg",
+    "author": "Kent Wang  from London, United Kingdom",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Taleggio_pizza_(503447528).jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Taleggio_pizza_%28503447528%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "1768ef8e04135b367fe4adf8945e31d8360bb70e",
+    "name": "Taleggio pizza",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-34984520.jpg",
+    "assetSha256": "a4f662878282c9c00e7a172d83a699203211effd83ca5e9bb10c9da62ceeda49",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 604,
+    "requiresExactMenuName": true,
+    "authorUrl": "https://www.flickr.com/people/27454212@N00"
   }
 ];
