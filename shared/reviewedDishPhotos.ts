@@ -189778,5 +189778,29 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 540,
     "height": 960,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-44495456",
+    "title": "File:Pollo con arroz a la chilena.jpeg",
+    "author": "Marieloreto",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pollo_con_arroz_a_la_chilena.jpeg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a4/Pollo_con_arroz_a_la_chilena.jpeg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "ca2908177d48156f71b060b05f9fe2f88610c0a4",
+    "name": "Pollo dorado al horno con vegetales, acompañado de arroz blanco con especias",
+    "aliases": [],
+    "proteins": [
+      "chicken"
+    ],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-44495456.jpg",
+    "assetSha256": "fa86ab24a0614e8dbaaf76549c9237794767e1774f91c4542da2cfda9f62432c",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 679,
+    "requiresExactMenuName": true
   }
 ];
