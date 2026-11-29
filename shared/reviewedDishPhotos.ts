@@ -189483,5 +189483,28 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 723,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-10284109",
+    "title": "File:Baked Gnocchi with Taleggio Cheese and Crispy Sage at Il Fornaio in Kilda.jpg",
+    "author": "Alpha",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Baked_Gnocchi_with_Taleggio_Cheese_and_Crispy_Sage_at_Il_Fornaio_in_Kilda.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/f/ff/Baked_Gnocchi_with_Taleggio_Cheese_and_Crispy_Sage_at_Il_Fornaio_in_Kilda.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "5a793a99158826f3ce0a241eb2bba2f5e304c8be",
+    "name": "Baked Gnocchi with Taleggio Cheese and Crispy Sage",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-10284109.jpg",
+    "assetSha256": "8713b3f65dd4c347ff22638eec35ea0fb7d8ff057bb60771634c400594b614fd",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 800,
+    "height": 600,
+    "requiresExactMenuName": true,
+    "authorUrl": "https://flickr.com/people/10559879@N00"
   }
 ];
