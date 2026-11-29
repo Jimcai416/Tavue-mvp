@@ -190399,5 +190399,28 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "height": 720,
     "requiresExactMenuName": true,
     "authorUrl": "https://www.flickr.com/people/87542849@N00"
+  },
+  {
+    "id": "commons-130982880",
+    "title": "File:Bittergarnituur vlammetjes en bitterballen (28558644714).jpg",
+    "author": "www.snack-nieuws.nl",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bittergarnituur_vlammetjes_en_bitterballen_(28558644714).jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/3/36/Bittergarnituur_vlammetjes_en_bitterballen_%2828558644714%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "8aad7b7c041cc665069c4376e6ff44dc0df2f16e",
+    "name": "Bittergarnituur: vlammetjes en bitterballen",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-130982880.jpg",
+    "assetSha256": "6ace49bacc07298b85b0d91e025311f5d19db5fdcbcce78bea45ef2eb9a4fc7e",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 540,
+    "height": 960,
+    "requiresExactMenuName": true,
+    "authorUrl": "https://www.flickr.com/people/63594290@N08"
   }
 ];
