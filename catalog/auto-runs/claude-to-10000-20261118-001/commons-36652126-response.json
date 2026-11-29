@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWFNDtnJwZo72bWDyaBg",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 3,\n    \"lighting\": 3,\n    \"composition\": 4,\n    \"appeal\": 2\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Two bins of raw corn kernels at different stages of preparation, not a finished dish\",\n    \"Left bin: pale/white corn kernels (raw or dried)\",\n    \"Right bin: darker/roasted corn kernels (tatemado/toasted)\",\n    \"Visible serving utensils and bulk storage display format\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title references 'Maíz para chascas' (corn for chascas—a corn-based ingredient/preparation, not a finished dish)\",\n    \"Description 'Normal y tatemado' indicates raw and roasted corn stages, not a prepared/cooked food dish\",\n    \"Image shows bulk ingredient display/preparation stage, not a finished, exposed, plated dish\"\n  ],\n  \"reason\": \"Rejection: This is a preparation-stage or ingredient display photograph showing raw and roasted corn kernels in bulk bins. It does not depict a finished, exposed, plated dish suitable for food review. The source title and description confirm this is corn in preparation stages ('Normal y tatemado' = normal and toasted), not a completed culinary dish. While the photograph is sharp and well-composed, it fails the fundamental identity requirement: acceptance requires 'a finished, exposed, likely photographic dish' with 'readable essential components.' Bulk ingredient stages are explicitly listed as rejection criteria.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1624,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 453,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
