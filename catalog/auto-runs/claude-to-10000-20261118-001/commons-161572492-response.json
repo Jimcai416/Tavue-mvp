@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChY37nVniCW1gF5Kmymsf",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 5,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Tonnarelli pasta clearly visible in both source and thumbnail\",\n    \"Dark leafy greens distributed throughout the dish\",\n    \"Golden-yellow pasta with herbs and seasonings\",\n    \"Home-cooked presentation in ceramic dish\"\n  ],\n  \"phone_observations\": [\n    \"Thumbnail shows tonnarelli pasta with integrated dark greens\",\n    \"Pasta form and volume clearly identifiable at reduced resolution\",\n    \"Essential components readable in phone view\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title describes 'Broccoletti di Anguillara Sabazia' (a specific protected traditional broccoli cultivar from volcanic soil near Rome), but the photograph shows what appears to be generic dark leafy greens—possibly spinach, cavolo nero, or similar. The visual form does not clearly confirm the specific protected-designation broccoli rabe variety claimed in the description.\",\n    \"The dish cannot be visually verified as the authentic regional preparation with the protected-denomination vegetable specified in the metadata.\"\n  ],\n  \"reason\": \"Identity check fails. The source title specifies 'Pasta con Broccoletti di Anguillara Sabazia'—a traditional Italian dish featuring a protected-designation broccoli rabe cultivar from volcanic soil near Rome. However, the photograph shows tonnarelli mixed with what appears to be generic dark leafy greens (spinach, cavolo nero, or unidentifiable broccoli rabe type), not visually confirmable as the specific Anguillara Sabazia variety with its characteristic form and colour properties. The source description emphasizes the microclimate and volcanic terroir that define this protected product, but no visual evidence in either full image or thumbnail confirms this specific, narrowly-defined ingredient. Without visual certainty of the named cultivar's distinctive characteristics, the dish identity cannot be reliably established as matching the source claim.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1814,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 562,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
