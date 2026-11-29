@@ -15938,3 +15938,7 @@ Godfroy, Marion (1977-....). Auteur du commentaire. [Public domain](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Niélé, plat traditionnel des Peuls du Saloum, Sénégal** — Habobe2020. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Ni%C3%A9l%C3%A9,_plat_traditionnel_des_Peuls_du_Saloum,_S%C3%A9n%C3%A9gal.jpg). Local asset: `reviewed-commons-115125116.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **mussels and fries** — [Benoît Prieur](https://www.wikidata.org/wiki/Q42790984). [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.en); [source](https://commons.wikimedia.org/wiki/File:Zinc_Cafe_(Los_Angeles)_mussels_and_fries_(July_2022).JPG). Local asset: `reviewed-commons-121117549.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.

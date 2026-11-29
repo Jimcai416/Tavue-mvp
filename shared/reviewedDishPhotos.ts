@@ -189278,5 +189278,28 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 720,
     "height": 960,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-121117549",
+    "title": "File:Zinc Cafe (Los Angeles) mussels and fries (July 2022).JPG",
+    "author": "Benoît Prieur",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Zinc_Cafe_(Los_Angeles)_mussels_and_fries_(July_2022).JPG",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/a/aa/Zinc_Cafe_%28Los_Angeles%29_mussels_and_fries_%28July_2022%29.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "4e47b0f1a75b9127951964d4f1ef4734a21e2c7d",
+    "name": "mussels and fries",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-121117549.jpg",
+    "assetSha256": "690fe34c8c6f952161f81fc957306dfd7cac2b4622f76d9e2739b1bb36e8e6de",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 720,
+    "requiresExactMenuName": true,
+    "authorUrl": "https://www.wikidata.org/wiki/Q42790984"
   }
 ];
