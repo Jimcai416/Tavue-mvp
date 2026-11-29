@@ -1,9 +1,9 @@
 # Continuous Claude photo campaign
 
-Status: **reviewing**. Updated: 2026-11-29T19:33:14.435752+00:00.
+Status: **reviewing**. Updated: 2026-11-29T19:33:26.240501+00:00.
 
-- Bundled approved photographs: **8,468 / 10,000**.
-- Newly integrated in this campaign: 6,399.
+- Bundled approved photographs: **8,469 / 10,000**.
+- Newly integrated in this campaign: 6,400.
 - Candidates: 63,422; processed: 63,422; pending: 0.
 - Cumulative accounted/reserved API cost: **$492.573749 / $600.00**.
 - This includes $9.440475 of verified prior usage; the allowance is not reset by rounds or restarts.

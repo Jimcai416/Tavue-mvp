@@ -190376,5 +190376,28 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 767,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-18650609",
+    "title": "File:Strawberry Cream Cake.jpg",
+    "author": "Kimberly Vardeman  from Lubbock, TX, USA",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Strawberry_Cream_Cake.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/3/37/Strawberry_Cream_Cake.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "23093331f50b4026996fd87d00a8f68443c244ed",
+    "name": "Strawberry Cream Cake",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-18650609.jpg",
+    "assetSha256": "4cc8b7e709119caf2aa6436973a1b525eb51dfb090c4d0d0f80379cf5aa0a1ce",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 720,
+    "requiresExactMenuName": true,
+    "authorUrl": "https://www.flickr.com/people/87542849@N00"
   }
 ];
