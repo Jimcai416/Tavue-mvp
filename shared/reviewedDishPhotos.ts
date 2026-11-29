@@ -190033,5 +190033,77 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 641,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-164987315",
+    "title": "File:FISH & CHIPS - Marrocco's 2025-05-09.jpg",
+    "author": "Andy Li",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:FISH_%26_CHIPS_-_Marrocco%27s_2025-05-09.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/2/28/FISH_%26_CHIPS_-_Marrocco%27s_2025-05-09.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "4047ab7a919b264574e9cd2dd94a76626f36b05e",
+    "name": "Piece of cod deep fried in our home made batter and served with chips, salad garnish, lemon wedge and tartar sauce",
+    "aliases": [],
+    "proteins": [
+      "seafood"
+    ],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-164987315.jpg",
+    "assetSha256": "fc1de2cc62757e95d0941bb05c92fbdb0088b3c0c5149fe4b02d0b5e97fc3b1a",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 723,
+    "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-180998324",
+    "title": "File:Fish & Chips - IKEA Southampton 2025-12-29.jpg",
+    "author": "Andy Li",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fish_%26_Chips_-_IKEA_Southampton_2025-12-29.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3e/Fish_%26_Chips_-_IKEA_Southampton_2025-12-29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "bb1ee7e36d7e0b3391b1fd6d5c8d9c83173c998f",
+    "name": "Fish & Chips",
+    "aliases": [],
+    "proteins": [
+      "seafood"
+    ],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-180998324.jpg",
+    "assetSha256": "e0ccf5d38c708d0aacc0d028bb51a9ddb0cfb0fdb8802cc6ea583830fe851459",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 723,
+    "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-78919959",
+    "title": "File:Fish & Chips at the Bellagio.jpg",
+    "author": "Lisa Suender",
+    "license": "CC BY-SA 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fish_%26_Chips_at_the_Bellagio.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Fish_%26_Chips_at_the_Bellagio.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "51a9c2fc32231328db564031f9115f1e71e9dc33",
+    "name": "English-style Fish & Chips",
+    "aliases": [],
+    "proteins": [
+      "seafood"
+    ],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-78919959.jpg",
+    "assetSha256": "cfc029f277a1d49fa1e235d703459a40896f4c86fd3322c7f81e6fc989b0af2c",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 720,
+    "requiresExactMenuName": true
   }
 ];
