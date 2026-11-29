@@ -16042,3 +16042,8 @@ Godfroy, Marion (1977-....). Auteur du commentaire. [Public domain](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Çoban Salad** — Wiki leylek. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0); [source](https://commons.wikimedia.org/wiki/File:%C3%87oban_Salad_is_a_traditional_Turkish_salad_09.11.2026.jpg). Local asset: `reviewed-commons-203195835.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Elderberry soup with semolina dumplings and apples** — Genet. [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); [source](https://commons.wikimedia.org/wiki/File:Fliederbeersuppe.JPG). Local asset: `reviewed-commons-4753474.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Beef soup with semolina dumplings** — Benreis. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Grie%C3%9Fnockerlsuppe_Weisses_Lamm_N%C3%BCrnberg.jpg). Local asset: `reviewed-commons-124134853.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.

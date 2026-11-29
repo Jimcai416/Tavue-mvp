@@ -190215,5 +190215,51 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 723,
     "height": 960,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-4753474",
+    "title": "File:Fliederbeersuppe.JPG",
+    "author": "Genet",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fliederbeersuppe.JPG",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/7/79/Fliederbeersuppe.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "03ecd4687e65c0233e4e028bdffb665051858140",
+    "name": "Elderberry soup with semolina dumplings and apples",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-4753474.jpg",
+    "assetSha256": "60d3727e472ae9378404a7af7ea8034f7171e2e542885d0fcef335d9300b07b9",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 673,
+    "height": 668,
+    "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-124134853",
+    "title": "File:Grießnockerlsuppe Weisses Lamm Nürnberg.jpg",
+    "author": "Benreis",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Grie%C3%9Fnockerlsuppe_Weisses_Lamm_N%C3%BCrnberg.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/f/fa/Grie%C3%9Fnockerlsuppe_Weisses_Lamm_N%C3%BCrnberg.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "d850855762f4187d6aaba6bc41b93533b86bf3c5",
+    "name": "Beef soup with semolina dumplings",
+    "aliases": [],
+    "proteins": [
+      "beef"
+    ],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-124134853.jpg",
+    "assetSha256": "eae5e28b6612d3cec300c39cbe34b7850c2941e94aed41d9f37af16780129861",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 720,
+    "requiresExactMenuName": true
   }
 ];
