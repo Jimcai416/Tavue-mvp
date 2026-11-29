@@ -16003,3 +16003,8 @@ Godfroy, Marion (1977-....). Auteur du commentaire. [Public domain](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Pollo dorado al horno con vegetales, acompañado de arroz blanco con especias** — Marieloreto. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Pollo_con_arroz_a_la_chilena.jpeg). Local asset: `reviewed-commons-44495456.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Mojo verde and mojo rojo dips from the Canary Islands, Spain** — [dronepicr](https://www.flickr.com/people/132646954@N02). [CC BY 2.0](https://creativecommons.org/licenses/by/2.0); [source](https://commons.wikimedia.org/wiki/File:Mojo_verde_and_mojo_rojo_dips_from_the_Canary_Islands,_Spain_(48293933857).jpg). Local asset: `reviewed-commons-80678250.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Mojo verde y papas arrugás** — [Abhay Kumar  from San Francisco, CA, USA](https://www.flickr.com/photos/61791246@N00). [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0); [source](https://commons.wikimedia.org/wiki/File:Mojo_verde_y_papas_arrug%C3%A1s.jpg). Local asset: `reviewed-commons-12119386.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
