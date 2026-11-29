@@ -189960,5 +189960,78 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "height": 720,
     "requiresExactMenuName": true,
     "authorUrl": "https://www.wikidata.org/wiki/Q108103612"
+  },
+  {
+    "id": "commons-121442409",
+    "title": "File:Bistrot Jutard (Lyon) côte de bœuf découpée (août 2022).JPG",
+    "author": "Benoît Prieur",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bistrot_Jutard_(Lyon)_c%C3%B4te_de_b%C5%93uf_d%C3%A9coup%C3%A9e_(ao%C3%BBt_2022).JPG",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/8/86/Bistrot_Jutard_%28Lyon%29_c%C3%B4te_de_b%C5%93uf_d%C3%A9coup%C3%A9e_%28ao%C3%BBt_2022%29.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "2845998d89f78cb28f2e65e0fc97754a2f9572d8",
+    "name": "côte de bœuf découpée",
+    "aliases": [],
+    "proteins": [
+      "beef"
+    ],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-121442409.jpg",
+    "assetSha256": "3dd9cce422bcaba34eb63d1e16ee68c0c83b9a8bcb71aa14ffb9ec92be5b659d",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 572,
+    "height": 960,
+    "requiresExactMenuName": true,
+    "authorUrl": "https://www.wikidata.org/wiki/Q42790984"
+  },
+  {
+    "id": "commons-41875891",
+    "title": "File:Côte de bœuf cuite au barbecue à gaz.JPG",
+    "author": "DC",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:C%C3%B4te_de_b%C5%93uf_cuite_au_barbecue_%C3%A0_gaz.JPG",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/3/38/C%C3%B4te_de_b%C5%93uf_cuite_au_barbecue_%C3%A0_gaz.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "4d62b429aa63a729e7c8dc4626d772212324165a",
+    "name": "Côte de bœuf cuite au barbecue à gaz",
+    "aliases": [],
+    "proteins": [
+      "beef"
+    ],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-41875891.jpg",
+    "assetSha256": "f3608449fac90f115c16d235f2bae13d016d032304f5c8a71aa22a6245330812",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 636,
+    "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-44360300",
+    "title": "File:Plat de côte de bœuf de Vendée.jpg",
+    "author": "Arnold Gatilao",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Plat_de_c%C3%B4te_de_b%C5%93uf_de_Vend%C3%A9e.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/7/77/Plat_de_c%C3%B4te_de_b%C5%93uf_de_Vend%C3%A9e.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "fbeee3833ba6891d79562861b27437b6202344e7",
+    "name": "Plat de côte de bœuf de Vendée",
+    "aliases": [],
+    "proteins": [
+      "beef"
+    ],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-44360300.jpg",
+    "assetSha256": "88c65070abf6b83221249b5049b2a867a22e3f769045cc24edb6ca19e0e1d7e2",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 641,
+    "requiresExactMenuName": true
   }
 ];
