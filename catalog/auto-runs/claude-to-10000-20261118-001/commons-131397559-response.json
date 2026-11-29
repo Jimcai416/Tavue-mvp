@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChY4HTZeaCWpAM7C5xLG5",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": false,\n    \"photograph\": false,\n    \"phone\": false,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 2,\n    \"lighting\": 2,\n    \"composition\": 1,\n    \"appeal\": 0\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Thumbnail shows handwritten text on aged paper, not a food photograph\",\n    \"No recognizable dish, ingredients, or plated food visible\",\n    \"Document appears to be a historical record or museum artifact label\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source metadata indicates this is a military ammunition crate label (Panzerfaust 60) with handwritten recipes on the reverse—a historical artifact, not a finished dish photograph\",\n    \"The handwritten text references recipes ('Flan à la semoule', 'Charlotte aux pommes') but these are inscriptions on a document, not photographic evidence of prepared food\"\n  ],\n  \"reason\": \"This is a historical document (museum artifact 2007.24.70) showing handwritten recipe notes on the reverse of a 1944 military equipment label. It is not a photograph of a finished, exposed, appetising dish. The source is a museum object label, not food photography. No plated food, ingredients, or cooked dish is visible in either the full image or thumbnail. This fails the core requirement of being a 'finished, exposed, likely photographic dish' and is fundamentally unsuitable for food intake review.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 2157,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 412,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
