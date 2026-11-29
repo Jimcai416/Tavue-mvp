@@ -16047,3 +16047,8 @@ Godfroy, Marion (1977-....). Auteur du commentaire. [Public domain](https://crea
 
 - **Elderberry soup with semolina dumplings and apples** — Genet. [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); [source](https://commons.wikimedia.org/wiki/File:Fliederbeersuppe.JPG). Local asset: `reviewed-commons-4753474.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
 - **Beef soup with semolina dumplings** — Benreis. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Grie%C3%9Fnockerlsuppe_Weisses_Lamm_N%C3%BCrnberg.jpg). Local asset: `reviewed-commons-124134853.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Puff pastry with green asparagus and goat cheese** — Bernard Ladenthin. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0); [source](https://commons.wikimedia.org/wiki/File:20200424_184047_Puff_pastry_with_green_asparagus_and_goat_cheese.jpg). Local asset: `reviewed-commons-90798743.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Apple in puff pastry** — [Suzette - www.suzette.nu  from Arnhem, Netherlands](https://www.flickr.com/people/46821896@N00). [CC BY 2.0](https://creativecommons.org/licenses/by/2.0); [source](https://commons.wikimedia.org/wiki/File:Apple_in_puff_pastry_(13542759645).jpg). Local asset: `reviewed-commons-35714725.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
