@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChY5zbDmzjZfw4jDGGosQ",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Burger with sesame seed bun visible in left cardboard container\",\n    \"Golden chips/fries in right cardboard boat with wooden fork\",\n    \"Brown sauce or curry sauce coating visible on some fries\",\n    \"Beach setting with ocean and people in background\",\n    \"Natural daylight, appetising presentation\"\n  ],\n  \"phone_observations\": [\n    \"Burger and chip containers clearly visible in thumbnail\",\n    \"Golden colour of fries prominent\",\n    \"Beach/ocean context preserved\",\n    \"Cardboard serving vessels identifiable\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title declares 'chips with curry sauce' but no curry sauce is visually evident on the burger or distinctly coating the fries in sufficient quantity to confirm the stated preparation\",\n    \"Burger protein species not explicitly named in source description ('Burger' alone is insufficient without meat type specification)\",\n    \"Sauce colour and application ambiguous—could be curry, gravy, or other sauce not visually distinguishable\",\n    \"Source metadata format (File:...) and photographer/location details are metadata, but the dish description itself lacks explicit protein naming required for acceptance\"\n  ],\n  \"reason\": \"Reject: Although the photograph is sharp, well-lit, appetising and the phone thumbnail clearly shows finished beach food, the source description fails to meet protein evidence requirements. The burger's meat species is not explicitly named (only 'Burger' is stated), and the declared 'curry sauce' is not visually confirmed with sufficient clarity on the fries to validate the variant claim. Per guidelines, unknown meat species and unverified hidden flavours that cannot be visually supported require a hold or rejection. The generic term 'Burger' without explicit animal naming cannot be accepted.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1832,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 532,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
