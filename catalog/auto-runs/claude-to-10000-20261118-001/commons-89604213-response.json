@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWUeFp6CP1Xzf2HZvvt3",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 3\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Thumbnail shows tan/beige spherical pastries in bulk\",\n    \"Label visible but unreadable at phone resolution\",\n    \"Items appear uniform in size and colour\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title 'choux pastry' is a preparation method, not a finished dish name\",\n    \"No specific dish identity provided (e.g. profiteroles, éclairs, gougères, Paris-Brest)\",\n    \"Handwritten label on items is not legible enough to verify actual dish identity\",\n    \"Cannot confirm if this represents a single finished food item or bulk ingredient\"\n  ],\n  \"reason\": \"Rejection: source description 'choux pastry' names only a dough/preparation technique, not a finished plated or served dish. The handwritten label on the items is illegible. Without a specific canonical dish name (such as profiteroles, religieuses, or named pastry) that matches visible form, identity cannot be verified. Choux is a component, not a complete food identity suitable for Tavue review.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1509,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 391,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
