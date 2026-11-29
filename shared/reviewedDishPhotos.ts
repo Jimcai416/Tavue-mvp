@@ -190466,5 +190466,27 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 673,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-19850612",
+    "title": "File:Comida típica nicaragüense.JPG",
+    "author": "D vsquez",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Comida_t%C3%ADpica_nicarag%C3%BCense.JPG",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d7/Comida_t%C3%ADpica_nicarag%C3%BCense.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "bdbb0d4cd43c61b1533a573ba821c894be520836",
+    "name": "Aguacate con tortilla y un limón",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-19850612.jpg",
+    "assetSha256": "96151d16e7f0ca9f0aa1ad408ff152baec8eab8873b12042f824fd829ed7b680",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 720,
+    "requiresExactMenuName": true
   }
 ];
