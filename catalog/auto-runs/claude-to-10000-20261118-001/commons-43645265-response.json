@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWFGsgDggjeH1e6M21XF",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": false,\n    \"photograph\": false,\n    \"phone\": false,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 1,\n    \"lighting\": 2,\n    \"composition\": 1,\n    \"appeal\": 0\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Tiny dark tadpole-like subject barely visible at 124x96 resolution\",\n    \"Subject occupies <5% of thumbnail area\",\n    \"Muddy aquatic background dominates both images\",\n    \"No food characteristics present\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Subject is a tadpole (biological specimen), not a finished dish\",\n    \"No food preparation, cooking, or plating evident\",\n    \"Image appears to be wildlife/zoological documentation, not food photography\"\n  ],\n  \"reason\": \"This is a photograph of an axolotl tadpole in an aquatic environment, not a finished food dish. The source explicitly describes it as 'Renacuajo de ajolote' (axolotl tadpole) in a natural habitat setting. Despite the filename and metadata referencing Tavue food intake, this is a biological specimen photograph. No finished, prepared, or appetising dish is present. The subject is too small and the image quality too poor to meet food photography standards. This fails identity, quality, and photograph checks fundamentally—it is not food.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1658,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 397,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}

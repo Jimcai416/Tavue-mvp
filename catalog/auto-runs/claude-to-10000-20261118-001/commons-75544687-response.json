@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWFGUxyHAkNQXMH7qTSM",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"hold\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Shredded meat on terracotta plate\",\n    \"Brown gravy in white dish\",\n    \"Fork visible on plate\",\n    \"Wood table surface\",\n    \"Multiple plates in background with salads\"\n  ],\n  \"phone_observations\": [\n    \"Shredded meat clearly visible and prominent\",\n    \"Sauce bowl readable\",\n    \"Essential components intact in thumbnail\",\n    \"Natural colour and sharp detail preserved at 124x96\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Title claims 'Borrego tatemado' (lamb/mutton), but animal species cannot be visually confirmed from shredded cooked meat appearance alone\",\n    \"Source metadata describes location and restaurant but provides no explicit animal species confirmation in description text\",\n    \"Ambiguity whether 'borrego' refers to lamb or goat in this context\"\n  ],\n  \"reason\": \"Image quality, composition, and phone thumbnail are strong (all checks pass except identity). However, the dish identity cannot be verified with certainty: the title contains 'Borrego' (which may mean lamb or goat depending on regional usage), but the description provides no explicit species confirmation, and the cooked shredded form does not permit reliable visual species identification. Per protocol, ambiguous meat species designation requires hold. No protein_evidence key can be populated without explicit source confirmation of the animal species.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1739,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 450,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
