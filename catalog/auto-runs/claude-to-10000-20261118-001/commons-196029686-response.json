@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWW8h8F4Y6t48Zckitic",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Golden-yellow cooked omelette with browned surface\",\n    \"Sweet paprika visible as reddish-brown dusting\",\n    \"Decorative white plate with coloured spiral patterns\",\n    \"Full omelette prominent and well-exposed in both images\"\n  ],\n  \"phone_observations\": [\n    \"Omelette clearly visible and sharp in thumbnail\",\n    \"Paprika topping readable\",\n    \"Plate decoration visible\",\n    \"No clipping of essential food\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title contains 'File:' prefix and '.png' extension—metadata format suggests illustration or digital file rather than unmodified photograph\",\n    \"Description states 'sprinkled with sweet red paprika' but source metadata format and filename extension raise doubt about whether this is an authentic photograph or a rendered/processed image\",\n    \"No explicit protein (egg, meat, etc.) named in source description—only dish type and topping mentioned\"\n  ],\n  \"reason\": \"Reject: Source metadata format (File: prefix, .png extension, author credit in structured JSON) is inconsistent with an unmodified photograph. The description style and file format suggest this may be an illustration, digital artwork, or processed image rather than a direct photograph. Although the visual appearance resembles a finished omelette, the source evidence contradicts authenticity as a natural photograph. Additionally, no protein identity (eggs, meat species) is explicitly named in the source description.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1855,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 470,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
