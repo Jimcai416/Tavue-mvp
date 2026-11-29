@@ -16066,3 +16066,8 @@ Godfroy, Marion (1977-....). Auteur du commentaire. [Public domain](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Bittergarnituur: vlammetjes en bitterballen** — [www.snack-nieuws.nl](https://www.flickr.com/people/63594290@N08). [CC BY 2.0](https://creativecommons.org/licenses/by/2.0); [source](https://commons.wikimedia.org/wiki/File:Bittergarnituur_vlammetjes_en_bitterballen_(28558644714).jpg). Local asset: `reviewed-commons-130982880.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Pardulas Ogliastrine** — In21giorni. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Pardualas_Muceli_e_Lotto.jpg). Local asset: `reviewed-commons-101279117.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Pàrdulas - Sardinian cheese cakes** — Cedrello. [CC BY 3.0](https://creativecommons.org/licenses/by/3.0); [source](https://commons.wikimedia.org/wiki/File:Pardulas.jpg). Local asset: `reviewed-commons-4223246.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
