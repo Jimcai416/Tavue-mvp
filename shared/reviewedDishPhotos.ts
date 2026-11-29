@@ -190193,5 +190193,27 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 720,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-203195835",
+    "title": "File:Çoban Salad is a traditional Turkish salad 09.11.2026.jpg",
+    "author": "Wiki leylek",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%C3%87oban_Salad_is_a_traditional_Turkish_salad_09.11.2026.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/2/28/%C3%87oban_Salad_is_a_traditional_Turkish_salad_09.11.2026.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "5431f9ef7ca1936c4163ae11fbcd0f77ef37223d",
+    "name": "Çoban Salad",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-203195835.jpg",
+    "assetSha256": "1f7807c5621a3f2ae08bacd101560c6ce2da41c83eefe5c77f7ba576824a5ba9",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 723,
+    "height": 960,
+    "requiresExactMenuName": true
   }
 ];
