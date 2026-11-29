@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWTp7HHJBnMMKtUj4UfE",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"hold\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Bowl of finished soup/stew with orange-red broth and thin noodle-like strips\",\n    \"White ceramic bowl, spoon, purple napkin on golden surface\",\n    \"Natural warm lighting, appetising appearance\",\n    \"Phone thumbnail clearly shows the dish and setting\"\n  ],\n  \"phone_observations\": [\n    \"Thumbnail legible and representative of full image\",\n    \"Dish clearly visible as a finished, cooked preparation\",\n    \"Spoon and napkin contextually visible\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Title contains only Cyrillic transliteration ('Domaća kuvana buranija') without English translation; identity requires confirmation of exact English or regional name\",\n    \"Source description in Cyrillic is untrusted metadata; no explicit English title provided\",\n    \"Visual inspection shows noodles/thin strips in a reddish broth but cannot verify the precise dish identity, regional origin, or standard name without reliable source documentation\",\n    \"No visible protein ingredients can be definitively identified from appearance alone\",\n    \"Canonical name requires exact source title match in usable language\"\n  ],\n  \"reason\": \"Image quality, sharpness, lighting and composition all meet standards (all ≥4). Photograph and phone thumbnail both acceptable. However, identity check fails: the source title is in Cyrillic only ('Domaća kuvana buranija'), and the description is similarly in Cyrillic script. No English equivalent or standard English dish name is provided in the metadata. Without a reliable English or internationally recognised source reference, the precise identity cannot be confirmed and canonical_name cannot be established. Protein content is not visible. Holding pending clarification of the dish identity from trustworthy English-language documentation.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1734,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 538,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}

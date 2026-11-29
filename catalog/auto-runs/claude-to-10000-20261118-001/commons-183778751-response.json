@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWTokBXLuGJUNE9G1Gmk",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"hold\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"White bowl containing creamy orange/brown soup or stew\",\n    \"Visible pasta-like shapes (possibly reshteh or thin noodles) suspended in broth\",\n    \"Natural daylight, home presentation setting\",\n    \"Purple napkin and spoon for scale and service context\",\n    \"Appetizing colour and texture consistent with cooked dish\"\n  ],\n  \"phone_observations\": [\n    \"Soup/stew bowl clearly visible in thumbnail\",\n    \"Creamy broth and pasta shapes readable at 124x96 resolution\",\n    \"Purple napkin and spoon visible and in focus\",\n    \"Dish is prominent and central to phone composition\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Title metadata states 'Domaća kuvana buranija' (traditional cooked buranija/buranija stew), but no protein is visually identifiable or declared in source description\",\n    \"Buranija traditionally contains meat (often beef or lamb), but the visible stew shows no clearly distinguishable meat pieces\",\n    \"Source description is in Cyrillic (Serbian/regional language) and translates to 'Traditional dish of buranija', but neither title nor description explicitly names any protein species\",\n    \"Exact dish identity cannot be confirmed without explicit protein declaration in source\"\n  ],\n  \"reason\": \"Image quality, photograph authenticity, and phone thumbnail all pass. The dish appears to be a finished, home-cooked soup or stew with visible pasta/noodle shapes in a creamy broth, naturally coloured and appetising. However, identity check fails: the source title 'Domaća kuvana buranija' references a traditional regional dish, but the source description provides no explicit English title or protein declaration. Buranija traditionally contains meat, but no specific protein (chicken/beef/pork/duck/lamb/seafood) is named in the available metadata, and no meat pieces are clearly visible and distinguishable in the photograph. Per rules, hidden flavours may be source-declared but are never claimed as visually proven, and ambiguous meat species (or absent species declaration) with source contradictions require a hold. Accept only when canonical_name can be copied exactly from source with all meaningful qualifiers preserved, and when protein_evidence contains exact source quotes for each claimed animal.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1734,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 661,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
