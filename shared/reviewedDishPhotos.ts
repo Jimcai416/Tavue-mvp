@@ -189301,5 +189301,28 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "height": 720,
     "requiresExactMenuName": true,
     "authorUrl": "https://www.wikidata.org/wiki/Q42790984"
+  },
+  {
+    "id": "commons-86489638",
+    "title": "File:Pizzeria Bella Italia (Crépieux-la-Pape) - Penne all'arabiata (1) (février 2020).jpg",
+    "author": "Benoît Prieur",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pizzeria_Bella_Italia_(Cr%C3%A9pieux-la-Pape)_-_Penne_all%27arabiata_(1)_(f%C3%A9vrier_2020).jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/4/43/Pizzeria_Bella_Italia_%28Cr%C3%A9pieux-la-Pape%29_-_Penne_all%27arabiata_%281%29_%28f%C3%A9vrier_2020%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "98a1ca29f1e094c0b90724143a7fced882842741",
+    "name": "Penne all'arabiata",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-86489638.jpg",
+    "assetSha256": "abbde494d28a7e111f126a1b539a4c2791f148970dc0bd3e892a335b7b36d3a6",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 708,
+    "requiresExactMenuName": true,
+    "authorUrl": "https://www.wikidata.org/wiki/Q42790984"
   }
 ];
