@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWNUcc1dNu4m7FrMVw43",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 5,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Sliced bread with golden-brown crust\",\n    \"Light, airy crumb structure visible in cross-sections\",\n    \"Natural colour and texture consistent with baked bread\",\n    \"Sharp detail in both full image and thumbnail\"\n  ],\n  \"phone_observations\": [\n    \"Bread slices clearly visible and identifiable\",\n    \"Good composition showing bread form\",\n    \"Adequate detail for recognition\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title 'Bread' is generic and provides no specific dish identity\",\n    \"Description 'Bread' alone does not constitute a named dish or variant\",\n    \"No regional qualification, preparation method, or specific bread type declared\",\n    \"Cannot establish canonical identity from generic category term\"\n  ],\n  \"reason\": \"Rejection: The source metadata provides only the generic category term 'Bread' with no specific dish name, regional variant, or preparation qualifier. Identity check fails because no named dish phrase exists in the source title or description to copy. While the photograph shows well-exposed, sharp, appetising sliced bread with good detail, Tavue requires specific dish identity matching source declarations, not generic food category classification. A proper source would specify the bread type (e.g. 'sourdough', 'baguette', 'rye bread', 'Finnish kaakao') to establish canonical identity.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1786,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 449,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
