@@ -189233,5 +189233,28 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "height": 640,
     "requiresExactMenuName": true,
     "authorUrl": "https://www.flickr.com/people/50642338@N00"
+  },
+  {
+    "id": "commons-76591236",
+    "title": "File:Un panzerotto à Lyon (février 2019).jpg",
+    "author": "Benoît Prieur",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Un_panzerotto_%C3%A0_Lyon_(f%C3%A9vrier_2019).jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a2/Un_panzerotto_%C3%A0_Lyon_%28f%C3%A9vrier_2019%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "5e739fbc565111d3386f4d8937e4a6c87b2e88d2",
+    "name": "Panzerotto",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-76591236.jpg",
+    "assetSha256": "314b36962d170ca6ce2ce92d68eb3c1242c71eefb836c435de9e5fc6e2b45719",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 905,
+    "requiresExactMenuName": true,
+    "authorUrl": "https://www.wikidata.org/wiki/Q42790984"
   }
 ];

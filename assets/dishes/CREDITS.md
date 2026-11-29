@@ -15930,3 +15930,7 @@ Godfroy, Marion (1977-....). Auteur du commentaire. [Public domain](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Composed salad** — [Simon Law  from Montréal, QC, Canada](https://www.flickr.com/people/50642338@N00). [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0); [source](https://commons.wikimedia.org/wiki/File:Composed_salad_(509234743).jpg). Local asset: `reviewed-commons-83364451.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Panzerotto** — [Benoît Prieur](https://www.wikidata.org/wiki/Q42790984). [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.en); [source](https://commons.wikimedia.org/wiki/File:Un_panzerotto_%C3%A0_Lyon_(f%C3%A9vrier_2019).jpg). Local asset: `reviewed-commons-76591236.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
