@@ -15951,3 +15951,8 @@ Godfroy, Marion (1977-....). Auteur du commentaire. [Public domain](https://crea
 
 - **Bauernkrapfen** — Karl Gruber. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Bauernkrapfen-Wolfern_3809.jpg). Local asset: `reviewed-commons-152455065.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
 - **Herausbacken von Bauernkrapfen** — Karl Gruber / Wikimedia Commons. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Kirchberg_ob_der_Donau_-_Ortsbildmesse_2016_7494.JPG). Local asset: `reviewed-commons-51300028.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Spotted Dick** — Tracy. [CC BY 2.0](https://creativecommons.org/licenses/by/2.0); [source](https://commons.wikimedia.org/wiki/File:SpottedDick.jpg). Local asset: `reviewed-commons-30742398.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Homemade spotted dick pudding** — [Jem Stone  from Chailey](https://www.flickr.com/people/37996637875@N01). [CC BY 2.0](https://creativecommons.org/licenses/by/2.0); [source](https://commons.wikimedia.org/wiki/File:Spotted_dick.jpg). Local asset: `reviewed-commons-4155866.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
