@@ -15979,3 +15979,7 @@ Godfroy, Marion (1977-....). Auteur du commentaire. [Public domain](https://crea
 - **Macaroni salad** — [些細な日常](https://www.nagahitoyuki.com/). [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Macaroni-salad.jpg). Local asset: `reviewed-commons-133355879.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
 - **macaroni cheese** — Andy Li. [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.en); [source](https://commons.wikimedia.org/wiki/File:Macaroni_cheese_-_The_Kew_Greenhouse_Cafe_2025-05-14.jpg). Local asset: `reviewed-commons-165396758.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
 - **Macaroni jollof** — Halima Waziri. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Macaroni_jollof.jpg). Local asset: `reviewed-commons-162765155.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **fave dei morti** — Cantalamessa. [CC BY 3.0](https://creativecommons.org/licenses/by/3.0); [source](https://commons.wikimedia.org/wiki/File:Fave_dei_morti.JPG). Local asset: `reviewed-commons-2913135.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
