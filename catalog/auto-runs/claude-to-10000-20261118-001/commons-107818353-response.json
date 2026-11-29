@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWQ3EzY7SaBLEnp4v9Kc",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 3,\n    \"lighting\": 3,\n    \"composition\": 3,\n    \"appeal\": 2\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Thumbnail shows fried chicken and what appears to be cordon bleu preparation\",\n    \"Broccoli and mushrooms visible but small\",\n    \"Central fried item is prominent in phone view\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source metadata lists 'chicken cordon bleu' but the visual appearance and structure are ambiguous—the item described as cordon bleu does not clearly show the characteristic ham/cheese filling or typical breast construction\",\n    \"Cannot visually confirm the meat species in the breaded/fried items with certainty from photograph alone\",\n    \"Source describes 'fried chicken' and 'chicken cordon bleu' but visual differentiation between components is unclear; species cannot be confirmed from appearance\",\n    \"Plating appears institutional/buffet-style; image quality and lighting make definitive protein identification unreliable\"\n  ],\n  \"reason\": \"Rejection: Although the full photograph and phone thumbnail are both present and show a plated dish with fried items, vegetables, mashed potatoes and gravy, the image quality (soft focus, institutional lighting, low contrast) prevents sharp, confident identification of the protein components. The source metadata declares 'chicken' but the visual evidence does not clearly confirm meat species or the distinctive structural features of 'chicken cordon bleu' (ham and cheese filling visibility). Home cooking and buffet food are acceptable, but the photograph's sharpness score of 3 and unclear protein identity fail the acceptance threshold. Identity check fails because visual form cannot reliably match the specific source declarations.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1775,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 490,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}

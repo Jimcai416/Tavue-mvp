@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWQ3EDtnpGM5Y4JZD75m",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Sesame seed bun with visible lettuce and cheese\",\n    \"Pink cured meat slices (ham or similar)\",\n    \"Yellow cheese slice visible\",\n    \"Burger King branded wrapper and packaging visible\",\n    \"Sandwich on branded serving tray\"\n  ],\n  \"phone_observations\": [\n    \"Thumbnail clearly shows complete sandwich cross-section\",\n    \"Layers of ham, cheese and lettuce are visible and distinguishable\",\n    \"Sesame seed bun is prominent\",\n    \"Overall composition and food detail are clear\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Title claims 'chicken' but no chicken meat is visibly present in the sandwich—only pink cured meat (ham) and cheese are evident\",\n    \"Description identifies this as a 'chicken cordon bleu sandwich' but the visible contents show ham and cheese with no identifiable chicken\",\n    \"Source metadata contradicts the visible photograph: a cordon bleu sandwich should contain chicken and ham, but only ham is apparent\"\n  ],\n  \"reason\": \"Identity check fails. The source title and description claim this is a 'Burger King French chicken sandwich' and 'chicken cordon bleu sandwich', but the actual visible food shows only pink cured meat (ham), cheese, lettuce and a sesame seed bun—no chicken is identifiable in the photograph. The source description does not match the visible form of the dish. This contradiction prevents acceptance. No chicken protein can be supported from the visual evidence.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1734,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 476,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
