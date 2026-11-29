@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWTbc4o7E34R7Nw7Ex77",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"hold\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Finished, cooked noodle dish in white bowl\",\n    \"Rich golden-orange broth with visible pasta\",\n    \"Well-lit, naturally coloured soup\",\n    \"Appetising presentation with spoon\",\n    \"Sharp detail of pasta strands and broth\"\n  ],\n  \"phone_observations\": [\n    \"Thumbnail clearly shows noodle soup in white bowl\",\n    \"Broth colour and pasta form readable at 124×96\",\n    \"Bowl prominence and composition preserved\",\n    \"No clipping of essential food components\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Title references 'Domaća kuvana buranija' (traditional cooked buranija dish in Serbian/Bosnian), but source description is in Cyrillic (Традиционално јело од бураније). Exact canonical name unclear—buranija typically refers to a vegetable casserole, not a noodle soup. Identity mismatch between title form and apparent dish type.\",\n    \"No protein species (chicken, beef, pork, lamb, seafood, duck) explicitly named in title or description. Broth colour and noodle form alone do not establish species.\",\n    \"Metadata language conflict (Latin title vs Cyrillic description) and regional dish identity ambiguity require source clarification.\"\n  ],\n  \"reason\": \"Image quality, sharpness, lighting, and composition are strong (all ≥4). Photograph and phone thumbnail both show a finished, appetising noodle soup with good detail and appeal. However, identity check fails: the title 'Domaća kuvana buranija' traditionally refers to a vegetable casserole, not a noodle soup as depicted. The source description in Cyrillic does not resolve this contradiction. No protein species is explicitly named in the supplied title or description, only inferred from visual appearance. The metadata language inconsistency and dish-type ambiguity prevent confident canonical naming. Holding pending source clarification of exact dish identity and any explicit protein declarations.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1734,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 603,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
