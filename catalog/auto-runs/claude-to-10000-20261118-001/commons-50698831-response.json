@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChY54SzB3AvPsA9UGmbB6",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"hold\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 3,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Cooked fish fillet with golden-brown crust, seasoned appearance\",\n    \"Potato-based side dish with visible vegetables (red pepper, herbs, cream-coloured base)\",\n    \"Plated on white dish, restaurant/casual dining setting\",\n    \"Both full image and thumbnail show finished, exposed dish\"\n  ],\n  \"phone_observations\": [\n    \"Thumbnail clearly shows prominent seasoned fish fillet and creamy potato side\",\n    \"Essential components readable and appetising in phone view\",\n    \"No clipping of key food elements\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title states 'Pescado Con Papas Mayo' (Fish with Potato Mayo/Mayonnaise), but specific fish species is not identified in any metadata\",\n    \"Cannot determine whether the protein is a qualifying category (chicken/beef/pork/duck/lamb/seafood) without explicit species confirmation\",\n    \"Generic 'Pescado' (fish) does not constitute specific seafood identification per protocol\"\n  ],\n  \"reason\": \"Identity check fails: source title 'Pescado Con Papas Mayo' names 'Pescado' (generic fish) without species specification. Protocol requires exact source quote explicitly naming the animal for protein_evidence. Unspecified fish species cannot be accepted as evidence of a qualifying seafood category. All other checks pass and image quality is acceptable, but uncertainty about protein identity prevents acceptance.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1730,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 464,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}

@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChY53pmpvpngPdfgDJPoi",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": false,\n    \"photograph\": false,\n    \"phone\": false,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 2,\n    \"lighting\": 2,\n    \"composition\": 1,\n    \"appeal\": 1\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Thumbnail shows raw corn husks wrapped around indistinct pale filling\",\n    \"No cooked appearance; husks appear fresh/uncooked\",\n    \"Subject barely recognizable in phone view\",\n    \"No indication of finished, exposed, appetizing presentation\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source describes cooked humitas 'hervidas por media hora' (boiled for half hour) but image shows raw/uncooked wrapped corn husks\",\n    \"No finished dish visible—only preparation stage with wrapped but uncooked parcels\",\n    \"Severe discrepancy between source description (served hot with toppings) and actual raw wrapping visible\"\n  ],\n  \"reason\": \"Image shows raw preparation stage (uncooked wrapped corn husks), not a finished exposed dish. Source describes boiled humitas served hot, but photograph displays only the wrapping stage before cooking. Quality is poor (soft focus, inadequate lighting, unclear subject). Phone thumbnail fails to show any appetizing finished food. Fails identity check (preparation vs. finished dish), quality check (sharpness 2, appeal 1), and photograph authenticity check. This is a raw ingredient prep photo, not Tavue's standard of finished, photographic, exposed food.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1864,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 428,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}

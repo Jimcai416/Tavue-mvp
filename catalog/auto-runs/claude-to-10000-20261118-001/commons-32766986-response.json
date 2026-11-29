@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChY55656yXdyu1yBUV4Vo",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 3,\n    \"lighting\": 3,\n    \"composition\": 4,\n    \"appeal\": 2\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Whole fish clearly visible in phone thumbnail\",\n    \"Charred/burnt black skin visible on upper surface\",\n    \"Lime wedge and pale wrapping or plantain visible\",\n    \"Fish occupies prominent portion of frame\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Species of fish cannot be reliably determined from visual appearance alone\",\n    \"Exact dish name unknown; source metadata provides only generic regional description 'Comida típica, Amazonas' (typical food, Amazonas region)\",\n    \"No explicit dish title or specific preparation name provided in source\",\n    \"Fish appears charred/burnt rather than traditionally cooked, suggesting possible preparation method uncertainty\",\n    \"Pale ingredient wrapping fish unclear—possibly plantain, cassava, or other wrapping material, unconfirmed\"\n  ],\n  \"reason\": \"Source metadata provides only a generic regional category ('Comida típica, Amazonas') without naming a specific dish. The image shows a whole fish with charred skin, lime, and an unclear wrapping ingredient, but no source title or description explicitly identifies the dish name, preparation method, or fish species. Without a canonical dish name matching source documentation, identity cannot be verified. The 'author' and 'license' fields in metadata are administrative metadata, not dish description. Reject due to unidentifiable specific dish and absent species confirmation in source text.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1732,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 455,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
