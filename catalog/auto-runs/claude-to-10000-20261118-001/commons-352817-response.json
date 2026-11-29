@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWcjfD5DYe7SHdekRkwm",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 2\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Thumbnail shows ingredients laid out: olives, wooden bowl, oil bottle, garlic, utensils\",\n    \"No finished dish visible in phone thumbnail\",\n    \"Composition is ingredient-stage setup, not cooked food\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Anchoïade is a finished sauce/dip, but image shows raw ingredients before preparation\",\n    \"No visible finished, exposed, cooked anchoïade dish in either full photo or phone thumbnail\"\n  ],\n  \"reason\": \"Rejection: This is a preparation/ingredient photograph, not a finished dish. The source title references anchoïade (a Provençal anchovy and garlic sauce), but the actual image shows only raw components (olives, garlic cloves, oil, wooden bowl) laid out on a table. Neither the full photograph nor the phone thumbnail shows an exposed, finished, cooked or prepared anchoïade ready to eat. Per guidelines, raw/preparation stages are explicitly rejected. A finished dish photo would show the actual sauce or spread in its final form.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1953,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 386,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}

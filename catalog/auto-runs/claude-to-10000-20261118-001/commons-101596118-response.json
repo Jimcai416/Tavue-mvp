@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWcjfCpjgc4DyB4ianhY",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Crouton-like golden fried bread pieces visible\",\n    \"Fresh romaine lettuce/little gems leaves prominent\",\n    \"White cheese (stated as parmigiano) grated over salad\",\n    \"Fine crispy garnish distributed across top\",\n    \"Natural plating on white bowl\",\n    \"Active consumption setting with fork\"\n  ],\n  \"phone_observations\": [\n    \"Salad bowl clearly visible in thumbnail centre\",\n    \"Golden fried bread components readable\",\n    \"Lettuce and cheese elements distinguishable\",\n    \"Overall composition matches full image\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Anchoïade is a French anchovy paste condiment; no anchovy or anchovy-based sauce visibly identifiable in the photograph itself\",\n    \"Source title lists 'anchoïade' but this would be a hidden/mixed component, not visually verifiable from the image\",\n    \"Meyer lemon mentioned in source title is not visually distinct in photograph\",\n    \"Sourdough croutons are plausible but cannot be definitively confirmed as sourdough rather than standard croutons from appearance alone\"\n  ],\n  \"reason\": \"While the photograph is sharp, well-lit, and appetising, the source title lists ingredients (anchoïade, meyer lemon, sourdough) that cannot be visually confirmed from the image. The instruction states: 'Hidden flavours may be source-declared; never claim they are visually proven.' However, identity verification requires that the visible form matches the exact source title. The visible components are: lettuce, parmigiano, and fried bread pieces—but the source title's specific ingredient claims (particularly anchoïade as a named component) are not demonstrable from the photograph. This creates ambiguity about whether the dish identity can be reliably verified from visual evidence alone. The canonical name requires exact matching of source title/description with visible form; the gap between source claims and visual confirmation is too significant.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1742,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 588,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
