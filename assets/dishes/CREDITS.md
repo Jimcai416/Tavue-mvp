@@ -15956,3 +15956,8 @@ Godfroy, Marion (1977-....). Auteur du commentaire. [Public domain](https://crea
 
 - **Spotted Dick** — Tracy. [CC BY 2.0](https://creativecommons.org/licenses/by/2.0); [source](https://commons.wikimedia.org/wiki/File:SpottedDick.jpg). Local asset: `reviewed-commons-30742398.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
 - **Homemade spotted dick pudding** — [Jem Stone  from Chailey](https://www.flickr.com/people/37996637875@N01). [CC BY 2.0](https://creativecommons.org/licenses/by/2.0); [source](https://commons.wikimedia.org/wiki/File:Spotted_dick.jpg). Local asset: `reviewed-commons-4155866.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Chicken Cordon Bleu** — Ralff Nestor Nacor. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Chicken_Cordon_Bleu,_Dec_2025.jpg). Local asset: `reviewed-commons-180636816.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Crispy, Creamy Chicken Cordon Bleu, fried chicken and Lumpiang Shanghai** — Roderick Suñaz Sumalinog. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:The_bulk_in_plate.jpg). Local asset: `reviewed-commons-143131432.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.

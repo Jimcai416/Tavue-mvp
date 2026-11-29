@@ -189413,5 +189413,53 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "height": 716,
     "requiresExactMenuName": true,
     "authorUrl": "https://www.flickr.com/people/37996637875@N01"
+  },
+  {
+    "id": "commons-180636816",
+    "title": "File:Chicken Cordon Bleu, Dec 2025.jpg",
+    "author": "Ralff Nestor Nacor",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chicken_Cordon_Bleu,_Dec_2025.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/b/bc/Chicken_Cordon_Bleu%2C_Dec_2025.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "6f81e76e6a8e04dcbe6a1784c8aecca19263bc2d",
+    "name": "Chicken Cordon Bleu",
+    "aliases": [],
+    "proteins": [
+      "chicken"
+    ],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-180636816.jpg",
+    "assetSha256": "4737a533c123d29613945196c45e16c6da571526f42be9f881c3a89b1b632929",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 723,
+    "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-143131432",
+    "title": "File:The bulk in plate.jpg",
+    "author": "Roderick Suñaz Sumalinog",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_bulk_in_plate.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/8/8f/The_bulk_in_plate.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "6144de4862a047b42391060d41e6435dc62ea6e4",
+    "name": "Crispy, Creamy Chicken Cordon Bleu, fried chicken and Lumpiang Shanghai",
+    "aliases": [],
+    "proteins": [
+      "chicken"
+    ],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-143131432.jpg",
+    "assetSha256": "7a27035969a8965d3b0d08b591f2b0ae193ff7816debe7478e6f02c37fac679b",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 720,
+    "requiresExactMenuName": true
   }
 ];
