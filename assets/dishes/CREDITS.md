@@ -15983,3 +15983,7 @@ Godfroy, Marion (1977-....). Auteur du commentaire. [Public domain](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **fave dei morti** — Cantalamessa. [CC BY 3.0](https://creativecommons.org/licenses/by/3.0); [source](https://commons.wikimedia.org/wiki/File:Fave_dei_morti.JPG). Local asset: `reviewed-commons-2913135.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Poulet à la comtoise** — Ludovic Péron. [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0); [source](https://commons.wikimedia.org/wiki/File:Poulet_%C3%A0_la_comtoise.jpg). Local asset: `reviewed-commons-18181246.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.

@@ -189618,5 +189618,29 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 720,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-18181246",
+    "title": "File:Poulet à la comtoise.jpg",
+    "author": "Ludovic Péron",
+    "license": "CC BY-SA 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Poulet_%C3%A0_la_comtoise.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f6/Poulet_%C3%A0_la_comtoise.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "375d37e6934ff376fd5a58ae9f38cff0fb016af5",
+    "name": "Poulet à la comtoise",
+    "aliases": [],
+    "proteins": [
+      "chicken"
+    ],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-18181246.jpg",
+    "assetSha256": "a785b352ef5343b0a348daf51c3e47f3353e725cac82d5ac06053389ccc2457b",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 640,
+    "requiresExactMenuName": true
   }
 ];
