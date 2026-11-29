@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWVnPDAzGeLfb9cois4H",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 3\n  },\n  \"visible_support\": [\n    \"Elbow macaroni pasta visible throughout\",\n    \"Pale creamy sauce coating pasta\",\n    \"Green vegetable strips (courgette) scattered across surface\",\n    \"Pink/pale meat pieces (tonijn/tuna) distributed throughout\",\n    \"Dish presented in white bowl with blue rim\"\n  ],\n  \"phone_observations\": [\n    \"Thumbnail shows similar composition to full image\",\n    \"Pasta and ingredients clearly readable at reduced size\",\n    \"Cream-coloured sauce and green vegetables visible\",\n    \"Overall dish identity preserved in thumbnail\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title states 'tonijn' (Dutch for tuna) but tuna is not an allowed protein category (chicken/beef/pork/duck/lamb/seafood only); tuna is seafood but requires explicit English confirmation in source, not translation from Dutch\",\n    \"Source description mentions 'appel' (apple) which is not visible in photograph; discrepancy between source claim and visual evidence\",\n    \"Pink/pale meat pieces appear consistent with tuna but cannot be definitively identified as seafood category from appearance alone without English-language source confirmation\"\n  ],\n  \"reason\": \"Reject due to protein identification failure. Source metadata is in Dutch ('tonijn' = tuna, 'courgette' = zucchini, 'appel' = apple). Although tuna is seafood (an allowed category), the source title does not explicitly state 'tuna' or 'seafood' in English, and I cannot infer species from appearance or translate source metadata into instruction. Additionally, the source claims apple ('appel') as an ingredient but no apple is visually evident in the photograph—this source-to-visual contradiction creates uncertainty about accuracy. All checks cannot be confirmed true due to protein evidence requirement unmet and undisclosed source-visual discrepancy.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1972,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 562,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
