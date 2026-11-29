@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWexnroH4CpzJkGPAbrX",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Yellow/golden protein cubes visible with green herb garnish and red peppers\",\n    \"Characteristic tofu texture and appearance consistent with source title\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title declares 'Tofu Caccatore' but tofu is not an allowed protein category (only chicken/beef/pork/duck/lamb/seafood accepted)\",\n    \"No animal protein explicitly named in title or description that matches canonical protein categories\"\n  ],\n  \"reason\": \"Rejection: The source title explicitly identifies this as 'Spicy Tofu Caccatore'. Tofu (soy protein) is not within the allowed protein categories (chicken, beef, pork, duck, lamb, seafood). The photograph quality, sharpness, lighting and composition are all acceptable, and the image clearly shows a finished, exposed dish with sharp detail and appetising appearance. However, identity check fails because the declared protein does not match any canonical category. No animal protein is named in the source metadata. This dish cannot be accepted under the current protein classification rules.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1736,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 386,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}

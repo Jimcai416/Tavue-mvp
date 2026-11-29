@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWeyGsmarwTryVR8EqMr",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": false,\n    \"photograph\": false,\n    \"phone\": false,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 2,\n    \"lighting\": 2,\n    \"composition\": 1,\n    \"appeal\": 1\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Thumbnail shows interior counter/bar area only\",\n    \"No finished food dish visible in phone thumbnail\",\n    \"Counter clutter and architectural elements dominate\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"No finished, exposed food photograph present\",\n    \"Image is of restaurant interior/counter, not a plated dish\",\n    \"No readable food components in either full image or thumbnail\"\n  ],\n  \"reason\": \"Rejection: This is an interior photograph of a restaurant counter/bar area (Lardo, Portland), not a photograph of a finished food dish. The source image shows no prepared food, no dish, no plated meal, or recognizable food subject. The thumbnail contains only counter architecture and interior decor. The full photograph is severely out of focus (sharpness 2), poorly lit with excessive glare and warm cast (lighting 2), and compositionally focused on the venue interior rather than food (composition 1). This fails the fundamental requirement of accepting 'a finished, exposed, likely photographic dish' and violates the rejection criterion 'tiny subjects' and 'raw/preparation stages'—this is neither. No food identity, quality, or appeal can be assessed. Automatic intake criteria not met.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1525,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 417,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}

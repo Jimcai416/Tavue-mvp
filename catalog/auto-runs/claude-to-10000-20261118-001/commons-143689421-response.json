@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWexr14LqDgwXVoXRNhS",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 3\n  },\n  \"visible_support\": [\n    \"Translucent cured pork fat (lardo) sliced and arranged on polenta base\",\n    \"Golden polenta substrate with visible seasoning\",\n    \"Finished plated dish in restaurant setting\",\n    \"Natural colour and texture of cured pork fat\"\n  ],\n  \"phone_observations\": [\n    \"Lardo slices clearly visible and prominent in thumbnail\",\n    \"Polenta base distinguishable\",\n    \"Overall composition readable at small size\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title describes 'Lardo' but lardo is rendered pork fat, not a named protein animal in the allowed category (chicken/beef/pork/duck/lamb/seafood). The source does not explicitly state 'pork' as the animal species—it uses the Italian cured product name 'lardo' instead.\"\n  ],\n  \"reason\": \"Although the photograph shows a finished, well-presented dish with sharp detail, natural colour, and good composition, the identity check fails. The source title/description supplies only 'Lardo with polenta' without an explicit statement naming 'pork' as the protein. Lardo is a traditional Italian cured product (rendered and cured pork fat), but the source does not include the animal qualifier 'pork' in its title or description. Per protocol, protein evidence requires an exact source quote explicitly naming the animal; tradition, appearance, and product category alone do not constitute visual proof. The protein_evidence map must remain empty, triggering a hold for identity verification—but since no explicit pork statement is present in the supplied metadata, this is a rejection rather than a hold.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1741,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 510,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
