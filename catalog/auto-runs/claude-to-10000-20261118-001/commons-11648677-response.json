@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChXWo41fS4Vvze2bPGwAt",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 5,\n    \"lighting\": 5,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Orange/amber spherical preserve on spoon against neutral background\",\n    \"Glossy, translucent gel texture consistent with jam\",\n    \"Sharp detail and natural colour in both full image and phone thumbnail\"\n  ],\n  \"phone_observations\": [\n    \"Spoon with preserve clearly visible and readable\",\n    \"Orange colour and spherical structure prominent in thumbnail\",\n    \"No clipping of essential subject matter\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title/description states 'cloudberry jam' but metadata filename is 'Homemade cloudberry jam.jpg' — no independent visual verification possible that this is specifically cloudberry rather than another amber jam\",\n    \"Cloudberries are a fruit preserve, not a finished dish suitable for Tavue food review (jam/preserve without context of serving as component of a larger prepared dish)\"\n  ],\n  \"reason\": \"Reject: This is a jar preserve (cloudberry jam) photographed in isolation on a spoon, not a finished, exposed, prepared dish. Jams and preserves alone do not constitute a complete food item for review. While the photograph is sharp, well-lit, and the thumbnail is clear, the subject fails the identity criterion—it is a condiment/preserve component rather than a recognizable finished dish. Tavue reviews prepared food photographs, not ingredients or condiments in isolation.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1633,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 445,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
