@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWMNC4M2xcqbxFvQEBL7",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 5,\n    \"lighting\": 4,\n    \"composition\": 5,\n    \"appeal\": 5\n  },\n  \"visible_support\": [\n    \"Golden-brown fried pastries with powdered sugar coating\",\n    \"Central jam or red filling visible in each pastry\",\n    \"Multiple specimens clearly arranged on white surface\",\n    \"Natural daylight with strong definition and colour saturation\"\n  ],\n  \"phone_observations\": [\n    \"Thumbnail clearly shows jam-filled pastries with powdered sugar\",\n    \"Central red filling visible and distinct\",\n    \"Multiple items well-represented in frame\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title contains 'Bauernkrapfen' and 'Bayerische Kücherl' (Bavarian pastries/doughnuts), but description field uses German regional names without English translation or verification of exact dish identity\",\n    \"Metadata title includes filename elements ('File:', image identifier) which are explicitly untrusted per instructions\",\n    \"No canonical English dish name or verified regional variant phrase supplied in source description\"\n  ],\n  \"reason\": \"Reject: Identity check fails. The source metadata mixes untrusted filename elements ('File:') with German regional pastry names ('Bauernkrapfen', 'Bayerische Kücherl') that lack a canonical verified English equivalent or standard Tavue-recognized dish phrase. The description does not provide a clear, unambiguous dish identity suitable for canonical_name extraction. While photograph and phone thumbnail quality are excellent and the finished pastries are appetising and sharply detailed, the absence of a verifiable, standardized dish identity in English prevents acceptance. All other checks pass, but identity is mandatory.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1765,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 493,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}

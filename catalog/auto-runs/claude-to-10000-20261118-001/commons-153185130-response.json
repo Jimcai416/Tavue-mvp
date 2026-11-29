@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChWMMUK8S1tdKGqsyrue6",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": false,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 3,\n    \"lighting\": 3,\n    \"composition\": 2,\n    \"appeal\": 2\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Thumbnail shows active food preparation/cooking in progress, not a finished plated dish\",\n    \"Woman operating deep-fry equipment with basket visible\",\n    \"Raw or mid-cooking stage food visible in fryer basket\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title references 'Bauernkrapfen' (farmer's doughnuts) but the image shows preparation/production stage, not finished food\",\n    \"Cannot determine final appearance, colour, or appeal of completed dish from preparation photograph\",\n    \"No finished, plated, or exposed dish visible for review\"\n  ],\n  \"reason\": \"Image shows active food preparation/production in a commercial or farmers' market setting, not a finished, exposed, plated dish suitable for menu photography review. The source describes preparation of Bauernkrapfen in Wolfern, Austria, but the photograph captures the cooking process itself rather than a completed appetising dish. Essential identity cannot be established from preparation stage alone. Phone thumbnail confirms preparation-stage content. Rejects per guidelines: 'raw/preparation stages' are not acceptable.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1639,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 389,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
