@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChXmWe353xozLWrey3S1N",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Golden-brown breaded topping visible in both full image and thumbnail\",\n    \"Creamy pale sauce base clearly visible\",\n    \"White plate presentation consistent across both views\",\n    \"Natural food photography with warm lighting\"\n  ],\n  \"phone_observations\": [\n    \"Thumbnail shows breaded topping and creamy base with green vegetable pieces\",\n    \"Essential components readable: textured crust and underlying creamed dish\",\n    \"Adequate detail for identification purposes\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title states 'Cauliflower Au Gratin' but visible form in full image shows what appears to be a creamed preparation with cauliflower florets visible in the creamy base layer, topped with breadcrumb crust. The base mixture's exact composition (whether pureed, chopped, or whole florets) is not fully clear from the angle shown.\",\n    \"Green items visible could be leeks, celery, or peppers, but cannot be definitively identified as integral to the named dish rather than incidental garnish or accidental inclusion.\",\n    \"No protein animals are explicitly named in the source title or visible as discrete components (no visible meat, seafood, or poultry chunks).\"\n  ],\n  \"reason\": \"While the photograph is sharp, well-lit, and appetisingly composed, the identity check fails because the visible form does not unambiguously match 'Cauliflower Au Gratin' as described in the source. The dish shown appears to contain a creamed vegetable base (likely cauliflower) with a breadcrumb topping, but the specific preparation method, consistency, and exact vegetable composition are not clearly enough established from the provided image to confidently confirm the canonical title. The presence of what may be leeks or other additions introduces ambiguity. Under strict review criteria, this requires hold pending clarification, but given the metadata contradiction risk and inability to fully verify the exact dish variant, rejection is appropriate.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1734,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 579,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
