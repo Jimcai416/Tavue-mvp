@@ -189461,5 +189461,27 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 720,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-180813487",
+    "title": "File:Cherry Cream Choux Bun - Caffè Nero 2025-12-28.jpg",
+    "author": "Andy Li",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cherry_Cream_Choux_Bun_-_Caff%C3%A8_Nero_2025-12-28.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a3/Cherry_Cream_Choux_Bun_-_Caff%C3%A8_Nero_2025-12-28.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "ef068e1276c463e236e9e208ab98fe82c15c22c0",
+    "name": "Cherry Cream Choux Bun",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-180813487.jpg",
+    "assetSha256": "be22c660130f739243086ed441fb48215940200120497aad45057bd58dc4d28d",
+    "reviewedAt": "2026-11-29",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 723,
+    "requiresExactMenuName": true
   }
 ];

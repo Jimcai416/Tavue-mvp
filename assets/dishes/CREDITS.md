@@ -15961,3 +15961,7 @@ Godfroy, Marion (1977-....). Auteur du commentaire. [Public domain](https://crea
 
 - **Chicken Cordon Bleu** — Ralff Nestor Nacor. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Chicken_Cordon_Bleu,_Dec_2025.jpg). Local asset: `reviewed-commons-180636816.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
 - **Crispy, Creamy Chicken Cordon Bleu, fried chicken and Lumpiang Shanghai** — Roderick Suñaz Sumalinog. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:The_bulk_in_plate.jpg). Local asset: `reviewed-commons-143131432.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Cherry Cream Choux Bun** — Andy Li. [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.en); [source](https://commons.wikimedia.org/wiki/File:Cherry_Cream_Choux_Bun_-_Caff%C3%A8_Nero_2025-12-28.jpg). Local asset: `reviewed-commons-180813487.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
