@@ -192390,5 +192390,27 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 720,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-132315106",
+    "title": "File:Ktayef en pièce montée.jpg",
+    "author": "Ridaiss",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ktayef_en_pi%C3%A8ce_mont%C3%A9e.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/7/77/Ktayef_en_pi%C3%A8ce_mont%C3%A9e.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "7b690d607e8def5f27448e66c11b657829218c26",
+    "name": "Ktayef d'origine Algérien en pièces montée fait aux amandes et noix",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-132315106.jpg",
+    "assetSha256": "b73ef3660b6220639d4ded17518c30bf7c8b4ed16427f6b0de7e5993181fb981",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 720,
+    "requiresExactMenuName": true
   }
 ];
