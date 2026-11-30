@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChZC1fduzggHh7faKnaQ1",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": false,\n    \"photograph\": false,\n    \"phone\": false,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 2,\n    \"appeal\": 1\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Raw meat pieces on white plate visible in thumbnail\",\n    \"Uncooked surface texture evident\",\n    \"No finished dish characteristics apparent\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title describes 'marinated beef tenderloin' but photograph shows raw meat pieces, not a finished cooked dish\",\n    \"Title mentions 'common houseflies on beef tenderloin'—image hygiene and presentation is severely compromised\",\n    \"No evidence of cooking, seasoning application, or dish completion\",\n    \"Raw preparation stage, not a finished exposed dish suitable for food review\"\n  ],\n  \"reason\": \"Reject: This is a raw meat preparation, not a finished dish. The source description itself acknowledges the presence of common houseflies on the meat, which indicates a food safety concern and presentation unsuitable for Tavue review. The photograph shows raw, uncooked beef pieces in a preparation or display stage, not a finished, cooked, appetising dish. Composition score reflects disorganised arrangement of raw pieces. Appeal score reflects raw state and hygiene concerns. This fails the core requirement of showing 'a finished, exposed, likely photographic dish.'\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 2272,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 408,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}

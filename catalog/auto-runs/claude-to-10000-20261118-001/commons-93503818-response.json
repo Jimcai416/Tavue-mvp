@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChZC1GdoiMUvQLqyUxVkB",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": false,\n    \"photograph\": false,\n    \"phone\": false,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 3,\n    \"composition\": 2,\n    \"appeal\": 1\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Raw meat slices on white plate visible in thumbnail\",\n    \"Green foliage background present\",\n    \"No evidence of cooking, plating as finished dish, or appetizing preparation\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source metadata explicitly states 'Common houseflies on beef tenderloin' — this is a contamination/hygiene failure, not a finished dish\",\n    \"Photograph shows raw or uncooked meat arranged on a plate, not a prepared/exposed finished dish\",\n    \"Title describes a preparation stage with visible contamination, not a served food item\",\n    \"No evidence this was ever cooked or intended as a finished plated dish\"\n  ],\n  \"reason\": \"Rejection on multiple grounds: (1) Subject is raw/preparation-stage meat with visible contamination (houseflies explicitly noted in source title), not a finished, cooked, or appetizing prepared dish. (2) The image documents a food safety failure rather than cuisine. (3) Phone thumbnail shows uncooked meat arrangement lacking the finished, appetizing presentation required. (4) Quality score for appeal is critically low (1/5) due to contamination context. (5) This fails the fundamental requirement of being a 'finished, exposed, likely photographic dish' suitable for a food photography database.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 2272,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 436,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}

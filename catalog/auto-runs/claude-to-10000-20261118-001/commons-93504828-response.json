@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChZC23amaPff6TV2jKKE2",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": false,\n    \"photograph\": false,\n    \"phone\": false,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 2,\n    \"lighting\": 2,\n    \"composition\": 2,\n    \"appeal\": 1\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Thumbnail shows a cream-coloured sauce in a pan with green onion/scallion garnish\",\n    \"Subject is in mid-cooking stage, not a finished plated dish\",\n    \"Sauce appears incomplete or still being prepared\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title mentions 'beef tenderloin' but no beef is visibly identifiable in either image—only a creamy sauce in a wok/pan\",\n    \"Description claims 'Pan seared beef tenderloin' but the full source image shows only sauce preparation with no recognizable meat visible\",\n    \"Alleged 'stir fry' appears to be a sauce-based cooking stage, not a finished dish\",\n    \"Green peppers mentioned in description are not clearly visible as distinct components\"\n  ],\n  \"reason\": \"Rejection: Image shows a preparation/cooking stage (sauce in a wok) rather than a finished, exposed, plated dish. No beef or other protein is visibly present to match the source title 'Stir fry corn beef tenderloin'. The photograph fails the essential requirement of depicting a finished, appetizing dish with readable components. Phone thumbnail confirms the subject is mid-preparation, not a final presentation. Source description contradicts visible content—no recognizable beef tenderloin is evident. Quality, sharpness, and appeal scores all fall below threshold. Identity cannot be verified from visible content.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 2314,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 462,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
