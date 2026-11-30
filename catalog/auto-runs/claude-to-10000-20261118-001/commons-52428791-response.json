@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChZMjX1E2KVw5dDDQ2wQz",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"hold\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 5,\n    \"lighting\": 4,\n    \"composition\": 5,\n    \"appeal\": 5\n  },\n  \"visible_support\": [\n    \"Cooked fish fillet with golden-brown seared skin, clearly visible and prominent\",\n    \"Diced orange carrot garnish with red pepper strip and dark purple onion slice\",\n    \"Leeks and green herb garnish (fennel fronds visible)\",\n    \"Orange/amber sauce pooled on white plate\",\n    \"Fine dining plated presentation\"\n  ],\n  \"phone_observations\": [\n    \"Finished cooked dish clearly visible in thumbnail\",\n    \"Fish protein and vegetable components readable\",\n    \"Sauce visible at plate edge\",\n    \"Adequate detail for recognition of main elements\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title 'Baudroie en nage de légumes' is French; 'Baudroie' typically means monkfish, but this appears to be a white fish fillet with seared skin—visual confirmation of species is not possible\",\n    \"No explicit English-language source description provided; relying on untrusted metadata title alone\",\n    \"Fish species cannot be visually confirmed with certainty from appearance alone\"\n  ],\n  \"reason\": \"The photograph is sharp, well-lit, appetising, and shows a finished cooked dish with prominent fish fillet and vegetable components that photograph well in the phone thumbnail. However, the source title is in French metadata ('Baudroie' = monkfish in French), and no explicit English source description confirms the fish species. The rule requires that protein_evidence values be exact case-sensitive substrings from a supplied title or description, and the identity check requires exact agreement with source title/description in readable form. Since the only source identifier provided is a French filename title, and 'Baudroie' is a French common name rather than an exact English species declaration, the protein cannot be verified as matching one of the allowed categories (chicken/beef/pork/duck/lamb/seafood with explicit source quote naming). The identity check fails because the source metadata is untrusted and no authoritative English description confirms the dish name or fish species. Hold pending explicit English-language source confirmation of the specific fish species and dish name.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1622,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 612,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
