@@ -16246,3 +16246,8 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Poulet jaune au vinaigre d'Orléans** — Arnaud 25. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Poulet_jaune_au_vinaigre_d%27Orl%C3%A9ans.jpg). Local asset: `reviewed-commons-73217691.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Florentines** — KKPCW（Kyu3）. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Family-mart_Florentines_-_1.jpg). Local asset: `reviewed-commons-129344372.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Florentine** — KKPCW（Kyu3）. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Family-mart_Florentines_-_2.jpg). Local asset: `reviewed-commons-129344374.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
