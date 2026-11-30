@@ -16194,3 +16194,7 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 - **Potage Crécy soup** — [Geoff Peters  from Vancouver, BC, Canada](https://www.flickr.com/people/54359128@N00). [CC BY 2.0](https://creativecommons.org/licenses/by/2.0); [source](https://commons.wikimedia.org/wiki/File:Potage_Cr%C3%A9cy_soup.jpg). Local asset: `reviewed-commons-45466814.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
 - **Potage de celeri** — Gerda Arendt. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Potage_de_celeri,_Paris.jpg). Local asset: `reviewed-commons-113028199.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
 - **Potage lies (pumpkin)** — 663highland. [CC BY 2.5](https://creativecommons.org/licenses/by/2.5); [source](https://commons.wikimedia.org/wiki/File:Potage_lies_pumpkin01n3200.jpg). Local asset: `reviewed-commons-5580232.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Fried Capelli d'angelo with mushroom and dried tomato** — Peachyeung316. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Fried_Capelli_d%27angelo_with_mushroom_and_dried_tomato.jpg). Local asset: `reviewed-commons-119163121.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.

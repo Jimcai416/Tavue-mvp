@@ -191563,5 +191563,27 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 640,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-119163121",
+    "title": "File:Fried Capelli d'angelo with mushroom and dried tomato.jpg",
+    "author": "Peachyeung316",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fried_Capelli_d%27angelo_with_mushroom_and_dried_tomato.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/3/31/Fried_Capelli_d%27angelo_with_mushroom_and_dried_tomato.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "fba6e4660d78069734edd58eb249274e564111e7",
+    "name": "Fried Capelli d'angelo with mushroom and dried tomato",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-119163121.jpg",
+    "assetSha256": "1a15c6b1e87e3bf5ad4bd5c049cd53031bbaab304af32e7012113fec8769f71d",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 720,
+    "requiresExactMenuName": true
   }
 ];
