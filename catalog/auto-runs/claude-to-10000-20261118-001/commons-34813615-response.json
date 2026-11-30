@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChZXj72W6hLF9r7xAdFpA",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"hold\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 5,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Golden-brown baked pastry layers visible\",\n    \"Layered structure consistent with lasagna\",\n    \"Meat filling visible between pasta sheets\",\n    \"Natural colour and appetising appearance\"\n  ],\n  \"phone_observations\": [\n    \"Layered pasta and filling clearly visible in thumbnail\",\n    \"Golden-brown top surface prominent\",\n    \"Sufficient detail to identify as baked lasagna dish\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title 'Lasagna Napoletana' and description 'Lasagna al forno classica napoletana' do not specify the type of meat or protein used in the filling\",\n    \"Meat species cannot be determined visually from the photograph alone\",\n    \"No explicit protein naming in source metadata (chicken/beef/pork/duck/lamb/seafood not stated)\"\n  ],\n  \"reason\": \"Photograph quality, sharpness, composition and phone thumbnail are all excellent. The dish is clearly a finished, baked lasagna with visible layered structure and appetising appearance. However, the identity check fails because the source title and description provide no explicit animal protein identification. The meat filling is visible but its species (beef, pork, or other) cannot be determined from appearance alone, and the source provides no qualifying protein descriptor. Per protocol, ambiguous or unspecified protein requires holding pending clarification of the exact filling composition.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1621,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 453,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
