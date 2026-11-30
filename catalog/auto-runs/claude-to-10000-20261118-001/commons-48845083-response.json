@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChYRpcvWx7Zn3GvVtKrKh",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"hold\",\n  \"canonical_name\": null,\n  \"evidence_quote\": \"Crème brûlée vanille et lavande\",\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Golden caramelised sugar crust visible on surface\",\n    \"White ramekin with classic crème brûlée presentation\",\n    \"Dollop of cream garnish visible in centre\",\n    \"Speckled caramel pattern consistent with brûléed sugar\",\n    \"Professional plating with accompanying glassware\"\n  ],\n  \"phone_observations\": [\n    \"Thumbnail clearly shows caramelised sugar surface\",\n    \"White plate and cream dollop legible\",\n    \"Dish identity readable in thumbnail\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Lavande (lavender) is claimed in title but not visually verifiable in photograph—no purple crystals, lavender buds, or distinctive purple-tinted sugar visible. Only vanilla-compatible golden caramel crust is evident.\",\n    \"Hidden flavour profile cannot be confirmed from visual inspection alone. Source declares both vanilla and lavender, but only the caramelised sugar is photographically demonstrable.\"\n  ],\n  \"reason\": \"Image quality, sharpness, lighting, composition and appeal all meet standards (scores ≥4). The photograph clearly shows a finished, properly brûléed crème brûlée with appetising presentation and readable detail in the phone thumbnail. However, the title declares 'vanille et lavande' (vanilla and lavender), and while vanilla is consistent with the visible golden caramel crust, lavender is a hidden flavour with no visual evidence in the photograph (no visible lavender buds, crystals, or distinctive visual markers). Per protocol, hidden flavours are permitted only as source-declared elements, but the asymmetry between the two declared flavours—one standard (vanilla, implied by classic crème brûlée) and one specialty (lavender)—creates ambiguity. The source description does not explicitly state 'contains lavender' or provide sufficient corroborating detail. This triggers a hold for identity certainty rather than outright rejection, as the core dish (crème brûlée) is unambiguous, but the complete variant qualification cannot be visually or textually confirmed with full confidence.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1748,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 628,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
