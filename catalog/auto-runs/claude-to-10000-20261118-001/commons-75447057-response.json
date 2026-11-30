@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChYkWFf3wBnGHWoxNG3Ge",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Yellow-green creamy soup base\",\n    \"Toasted bread croutons scattered across surface\",\n    \"Fresh green herb garnish (chives or parsley)\",\n    \"Black pepper specks\",\n    \"White bowl on red-checked cloth background\"\n  ],\n  \"phone_observations\": [\n    \"Soup and croutons clearly visible in thumbnail\",\n    \"Yellow-green colour preserved\",\n    \"Croutons prominent and readable\",\n    \"Garnish visible as small green flecks\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title contains only filename 'Lauch-Kartoffel-Suppe' (leek-potato soup) without explicit regional variant or specific dish name\",\n    \"Description provides only an external recipe URL without a canonical dish name or confirmed ingredients\",\n    \"No animal proteins explicitly named in source metadata\",\n    \"Cannot confirm if this is a vegetarian or cream-based soup without access to recipe content\"\n  ],\n  \"reason\": \"Rejection: The source metadata lacks a proper canonical dish name. The title is a filename ('File:Lauch-Kartoffel-Suppe') and the description provides only an external recipe hyperlink, neither of which constitutes explicit source documentation of the finished dish identity. The dish appears to be a leek-potato soup with croutons and is well-photographed with good quality in both full and thumbnail views, but without a clear, authoritative source description to verify the exact dish name, variant qualifiers, and ingredient composition, identity cannot be confirmed. A specific, formal dish description from the source is required.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1713,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 501,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
