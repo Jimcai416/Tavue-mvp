@@ -191878,5 +191878,27 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 720,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-104292009",
+    "title": "File:Bisbe blanc Empordà.jpg",
+    "author": "El Mono Español",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bisbe_blanc_Empord%C3%A0.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/3/35/Bisbe_blanc_Empord%C3%A0.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "0840b0f8977bcf1a68105b939a0baf0ac57405b4",
+    "name": "Bisbe blanco, embutido casero del Empurdán",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-104292009.jpg",
+    "assetSha256": "3713ded085e44d1df2db6a717d581d342cc2319c9ff780bb806ce8256c205f0d",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 725,
+    "requiresExactMenuName": true
   }
 ];

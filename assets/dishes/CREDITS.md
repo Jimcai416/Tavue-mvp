@@ -16238,3 +16238,7 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 
 - **Fagioli all'uccelletto** — [Michela Simoncini](https://www.flickr.com/photos/comunicati/). [CC BY 2.0](https://creativecommons.org/licenses/by/2.0); [source](https://commons.wikimedia.org/wiki/File:Fagioli_all%27uccelletto.jpg). Local asset: `reviewed-commons-87605599.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
 - **Fagioli all'uccelletto, aglio, pomodoro, salvia** — Catia Giaccherini. [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0); [source](https://commons.wikimedia.org/wiki/File:Side_dishes_14.jpg). Local asset: `reviewed-commons-31085576.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Bisbe blanco, embutido casero del Empurdán** — El Mono Español. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Bisbe_blanc_Empord%C3%A0.jpg). Local asset: `reviewed-commons-104292009.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
