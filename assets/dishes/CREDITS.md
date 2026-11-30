@@ -16223,3 +16223,7 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Galettes lyonnaises** — Romainbehar. [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.en); [source](https://commons.wikimedia.org/wiki/File:Lyon_5e_-_Rue_Adolphe_Max_-_P%C3%A2tisserie_Perroudon_-_Galettes_lyonnaises.jpg). Local asset: `reviewed-commons-99901115.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Calamarata** — Camelia.boban. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Calamarata_03.jpg). Local asset: `reviewed-commons-100581848.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.

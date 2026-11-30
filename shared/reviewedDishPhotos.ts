@@ -191744,5 +191744,27 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 720,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-100581848",
+    "title": "File:Calamarata 03.jpg",
+    "author": "Camelia.boban",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Calamarata_03.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/8/83/Calamarata_03.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "d0c53c3500f205be437a04de2e3aa38ef4b6d918",
+    "name": "Calamarata",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-100581848.jpg",
+    "assetSha256": "c820d1ba0f00cfd3a786488a75760f265e63975d7269f26801d2e9125df429de",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 720,
+    "requiresExactMenuName": true
   }
 ];
