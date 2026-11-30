@@ -16173,3 +16173,9 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Omelette de la mère Poulard** — Arnaud 25. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Omelette_m%C3%A8re_Poulard_06.jpg). Local asset: `reviewed-commons-123422645.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **jihočeská kulajda s houbami, zastřeným vejcem a snítkou kopru** — Radek Schenk. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Jihoceska_kulajda.jpg). Local asset: `reviewed-commons-116472261.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Kulajda** — Christian Michelides. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Kulajda.jpg). Local asset: `reviewed-commons-45340188.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Extra krémová kulajda** — 01x07x2022000. [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.en); [source](https://commons.wikimedia.org/wiki/File:Kulajda_-2024-.JPG). Local asset: `reviewed-commons-148760731.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
