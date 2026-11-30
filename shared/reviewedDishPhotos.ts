@@ -191224,5 +191224,27 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "height": 720,
     "requiresExactMenuName": true,
     "authorUrl": "https://www.flickr.com/photos/51811984@N02"
+  },
+  {
+    "id": "commons-65381283",
+    "title": "File:Gaufre de bruxelles.jpg",
+    "author": "Biagiob.",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gaufre_de_bruxelles.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/7/76/Gaufre_de_bruxelles.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "95ce96e257cdec721c4fc01e09b714678168902c",
+    "name": "gaufre con crema di pistacchio e scaglie di pistacchio",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-65381283.jpg",
+    "assetSha256": "c087d7762ce9f81600d7bb03acfb3e6777f965b2b44b5b204500c7b41e69e2ef",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 720,
+    "height": 714,
+    "requiresExactMenuName": true
   }
 ];

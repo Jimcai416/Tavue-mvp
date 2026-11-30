@@ -16161,3 +16161,7 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Escargot à la Bourguignonne** — [eatingeast](https://www.flickr.com/photos/51811984@N02). [CC BY 2.0](https://creativecommons.org/licenses/by/2.0); [source](https://commons.wikimedia.org/wiki/File:Escargot_%C3%A0_la_Bourguignonne_-_eatingeast.jpg). Local asset: `reviewed-commons-11471728.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **gaufre con crema di pistacchio e scaglie di pistacchio** — Biagiob.. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Gaufre_de_bruxelles.jpg). Local asset: `reviewed-commons-65381283.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
