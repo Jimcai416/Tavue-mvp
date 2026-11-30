@@ -8501,4 +8501,5 @@ export const dishPhotoAssets: Record<string, ImageSourcePropType> = {
   'commons-128857508': require('../../assets/dishes/reviewed-commons-128857508.jpg'),
   'commons-35459335': require('../../assets/dishes/reviewed-commons-35459335.jpg'),
   'commons-136531898': require('../../assets/dishes/reviewed-commons-136531898.jpg'),
+  'commons-87517735': require('../../assets/dishes/reviewed-commons-87517735.jpg'),
 };

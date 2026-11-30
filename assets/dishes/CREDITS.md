@@ -16144,3 +16144,7 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 
 - **chestnut and parsnip soup** — [Alpha  from Melbourne, Australia](https://www.flickr.com/people/10559879@N00). [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0); [source](https://commons.wikimedia.org/wiki/File:Chestnut_and_parsnip_soup.jpg). Local asset: `reviewed-commons-35459335.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
 - **Imbuljuta (Sweet Chestnut Soup)** — [KNOW MALTA by Peter Grima](https://www.flickr.com/people/14752872@N03). [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0); [source](https://commons.wikimedia.org/wiki/File:IMBULJUTA._(4235897347).jpg). Local asset: `reviewed-commons-136531898.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Spaghetti nero di seppia** — 毒島みるく. [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.en); [source](https://commons.wikimedia.org/wiki/File:Spaghetti_(nero_di_seppia)_of_Saizeriya.jpg). Local asset: `reviewed-commons-87517735.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.

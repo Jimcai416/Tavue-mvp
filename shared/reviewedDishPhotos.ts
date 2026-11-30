@@ -191113,5 +191113,27 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "height": 720,
     "requiresExactMenuName": true,
     "authorUrl": "https://www.flickr.com/people/14752872@N03"
+  },
+  {
+    "id": "commons-87517735",
+    "title": "File:Spaghetti (nero di seppia) of Saizeriya.jpg",
+    "author": "毒島みるく",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Spaghetti_(nero_di_seppia)_of_Saizeriya.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/f/fa/Spaghetti_%28nero_di_seppia%29_of_Saizeriya.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "bfe303446ce59dd1759bab4ade895ba5b8ff09e1",
+    "name": "Spaghetti nero di seppia",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-87517735.jpg",
+    "assetSha256": "435120a60ebbcedb55f25e5ff89ba2dd70ff3ef26727d5a00558253148249e46",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 842,
+    "requiresExactMenuName": true
   }
 ];
