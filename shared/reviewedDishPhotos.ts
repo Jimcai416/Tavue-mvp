@@ -190824,5 +190824,27 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 883,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-95354147",
+    "title": "File:Lasagne ai funghi.jpg",
+    "author": "Daviele1",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lasagne_ai_funghi.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/0/09/Lasagne_ai_funghi.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "78dcbf0204c9744b1f473e4b265325d4a5f2dc6e",
+    "name": "Lasagne ai funghi",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-95354147.jpg",
+    "assetSha256": "a0ad15d034a530601015221f94c9d1a886182f97493147905ff28c75063ffe3e",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 720,
+    "height": 960,
+    "requiresExactMenuName": true
   }
 ];
