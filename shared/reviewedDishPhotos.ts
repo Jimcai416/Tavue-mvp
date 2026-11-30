@@ -192434,5 +192434,27 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 720,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-5807163",
+    "title": "File:Bar bonillo.jpg",
+    "author": "Jbinthe",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bar_bonillo.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/8/83/Bar_bonillo.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "20dff4061239ef55d058cea13ceed088e0f2e078",
+    "name": "Flamenquines",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-5807163.jpg",
+    "assetSha256": "3141d774c1a25fd2832d48d2f8afc057bb04b57d5bbc3874ff6e8f43059bb907",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 720,
+    "requiresExactMenuName": true
   }
 ];
