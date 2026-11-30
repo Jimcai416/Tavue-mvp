@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChZKwCwNo5W7mPaYDdLCQ",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 5,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Pearl sugar and almond topping clearly visible\",\n    \"Golden-brown baked dome consistent with Colomba Pasquale\",\n    \"Crumb texture visible in cross-section\",\n    \"Natural lighting with warm tones\"\n  ],\n  \"phone_observations\": [\n    \"Subject is prominent and sharp in thumbnail\",\n    \"Essential features (topping, dome shape, colour) readable\",\n    \"No clipping of critical food elements\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title contains 'File:' prefix and date notation, not a clean canonical name\",\n    \"Source metadata is a Wikipedia article header, not a primary dish identifier\",\n    \"Metadata appears to be content description rather than authoritative dish title for Tavue intake\"\n  ],\n  \"reason\": \"While the photograph is of excellent quality and clearly shows a finished, appetising Colomba Pasquale with sharp detail, prominent presentation, and readable features in both full image and phone thumbnail, the source title format ('File:La Ni Colomba Pasquale, March 2011.jpg') violates the requirement that canonical_name be copied from source title or description without filename conventions, dates, or file prefixes. The supplied metadata is a Wikipedia article description rather than a primary dish identifier. Identity check fails due to source format unsuitability for Tavue intake workflow. A clean, properly formatted source title is required.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 2160,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 457,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}

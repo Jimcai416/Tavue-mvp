@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChZKvEkWA2LCsEe5VT111",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"hold\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Golden-brown toasted roll with sesame seeds\",\n    \"Pink cured meat (ham or similar)\",\n    \"Creamy white cheese\",\n    \"Green avocado slices\",\n    \"Dark roasted peppers or chiles\",\n    \"Served on disposable plate with parchment\",\n    \"Side dish in glass bowl with sauce/condiment\"\n  ],\n  \"phone_observations\": [\n    \"Sandwich clearly visible and prominent\",\n    \"Filled components readable: meat, cheese, avocado, peppers\",\n    \"Golden roll with sesame well-defined\",\n    \"Red table surface and plating context clear\",\n    \"Side condiment visible in background\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Pink cured meat species not explicitly named in source description—cannot confirm as chicken/beef/pork/duck/lamb/seafood without exact source quote\",\n    \"Source title 'torta de la barda' provides regional identity but does not specify meat ingredient in the description text supplied\",\n    \"Meat visible but unqualified in source metadata\"\n  ],\n  \"reason\": \"Image quality, sharpness, lighting, composition and phone thumbnail all meet standards. Dish identity matches regional description (Tamaulipas, Mexico torta). However, the protein check fails: the visible pink cured meat cannot be confirmed to a named species (chicken/beef/pork/duck/lamb/seafood) because the source title and description do not explicitly state the meat type. While 'torta de la barda' is a known dish, the protocol requires an exact source quote naming each protein category. Without that explicit statement in the supplied metadata, protein_evidence remains empty and identity check is incomplete. Hold for source clarification on meat ingredient.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1664,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 536,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
