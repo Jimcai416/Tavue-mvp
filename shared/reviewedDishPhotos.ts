@@ -192412,5 +192412,27 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 720,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-1507347",
+    "title": "File:Pain aux raisins.jpg",
+    "author": "User:Tepeyac",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pain_aux_raisins.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a4/Pain_aux_raisins.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "19fe16cb3fe012f647ab08f648df88f0e55e89d5",
+    "name": "Pain aux raisins",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-1507347.jpg",
+    "assetSha256": "e2f582ecf0fb775fa4beca08c1492e3b539b8fb51e8573964521cfe9aa9444ee",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 720,
+    "requiresExactMenuName": true
   }
 ];

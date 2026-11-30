@@ -16292,3 +16292,7 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Ktayef d'origine Algérien en pièces montée fait aux amandes et noix** — Ridaiss. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Ktayef_en_pi%C3%A8ce_mont%C3%A9e.jpg). Local asset: `reviewed-commons-132315106.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Pain aux raisins** — User:Tepeyac. [Public domain](https://creativecommons.org/publicdomain/mark/1.0/); [source](https://commons.wikimedia.org/wiki/File:Pain_aux_raisins.jpg). Local asset: `reviewed-commons-1507347.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
