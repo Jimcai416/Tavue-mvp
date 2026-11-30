@@ -16139,3 +16139,8 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Crème brûlée vanille** — [Benoît Prieur](https://www.wikidata.org/wiki/Q42790984). [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.en); [source](https://commons.wikimedia.org/wiki/File:Cr%C3%A8me_br%C3%BBl%C3%A9e_vanille_(Le_Caf%C3%A9_Fran%C3%A7ais)_f%C3%A9vrier_2023.jpg). Local asset: `reviewed-commons-128857508.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **chestnut and parsnip soup** — [Alpha  from Melbourne, Australia](https://www.flickr.com/people/10559879@N00). [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0); [source](https://commons.wikimedia.org/wiki/File:Chestnut_and_parsnip_soup.jpg). Local asset: `reviewed-commons-35459335.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Imbuljuta (Sweet Chestnut Soup)** — [KNOW MALTA by Peter Grima](https://www.flickr.com/people/14752872@N03). [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0); [source](https://commons.wikimedia.org/wiki/File:IMBULJUTA._(4235897347).jpg). Local asset: `reviewed-commons-136531898.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
