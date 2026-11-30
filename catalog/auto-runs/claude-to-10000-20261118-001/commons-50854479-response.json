@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChZqLPYPKGhqhkoWzm7xD",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"hold\",\n  \"canonical_name\": null,\n  \"evidence_quote\": \"Tortiglioni with celery and salamella\",\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Tube pasta (tortiglioni) clearly visible\",\n    \"Diced celery visible in the ragù\",\n    \"Brown meat ragù sauce throughout\",\n    \"Finished, exposed dish on white plate\",\n    \"Natural colour and appetising presentation\"\n  ],\n  \"phone_observations\": [\n    \"Tube pasta and meat ragù prominent in thumbnail\",\n    \"Essential components readable at small scale\",\n    \"Dish well-centred and identifiable\",\n    \"No clipping of key elements\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Salamella species unspecified – salamella is a generic Italian sausage term that may refer to pork or other meats; species not explicitly named in source\",\n    \"Visible meat in ragù cannot be confirmed as salamella alone without explicit ingredient confirmation\",\n    \"Source title does not contain a direct animal species declaration for the protein component\"\n  ],\n  \"reason\": \"Image quality, sharpness, lighting, composition and phone thumbnail all meet criteria. Dish is finished, naturally coloured and appetising. However, identity check fails: 'salamella' is an ambiguous meat term whose species (pork, beef, mixed) is not explicitly declared in the source title. Per protocol, ambiguous meat species trigger a hold. The pasta and celery are visually confirmed, but the protein cannot be accepted without explicit species naming in the source description.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1679,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 468,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
