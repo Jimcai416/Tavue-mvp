@@ -16336,3 +16336,7 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Chicken Kyiv** — Grandmaster Huon. [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.en); [source](https://commons.wikimedia.org/wiki/File:Chicken_Kyiv.jpg). Local asset: `reviewed-commons-158178209.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Plato de tripitas** — Carlillasa. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Plato_de_tripitas.jpg). Local asset: `reviewed-commons-136654585.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
