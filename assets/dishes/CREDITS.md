@@ -16131,3 +16131,7 @@ Godfroy, Marion (1977-....). Auteur du commentaire. [Public domain](https://crea
 - **Mustamakkara** — אלי שני.
  
 Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); [source](https://commons.wikimedia.org/wiki/File:Mustamakkara1_(1).jpg). Local asset: `reviewed-commons-11142017.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Macarrones gratinados** — Juan Emilio Prades Bel. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0); [source](https://commons.wikimedia.org/wiki/File:Macarrones_gratinados.jpg). Local asset: `reviewed-commons-143598587.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
