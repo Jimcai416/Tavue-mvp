@@ -16284,3 +16284,7 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Millefeuille with mascarpone cream filling** — PROPOLI87. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Millefoglie_con_ripieno_di_crema_al_mascarpone.jpg). Local asset: `reviewed-commons-113560652.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Çoban salata** — Atacameño. [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); [source](https://commons.wikimedia.org/wiki/File:Bira_ve_%C3%A7oban_salata.jpg). Local asset: `reviewed-commons-4453196.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
