@@ -191246,5 +191246,28 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 720,
     "height": 714,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-86943593",
+    "title": "File:Pâtés en croute - Carrefour Market (Rillieux-la-Pape).jpg",
+    "author": "Benoît Prieur",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:P%C3%A2t%C3%A9s_en_croute_-_Carrefour_Market_(Rillieux-la-Pape).jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5a/P%C3%A2t%C3%A9s_en_croute_-_Carrefour_Market_%28Rillieux-la-Pape%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "924f5fdd1da1faa3fef85998d5a28a00d717f705",
+    "name": "Pâtés en croute",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-86943593.jpg",
+    "assetSha256": "dc78bb0477fc9b53e0206e7e5a0919a192d1349dcf6575c143a318a70743d75d",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 633,
+    "requiresExactMenuName": true,
+    "authorUrl": "https://www.wikidata.org/wiki/Q42790984"
   }
 ];
