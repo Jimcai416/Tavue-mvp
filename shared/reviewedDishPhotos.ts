@@ -192346,5 +192346,27 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 640,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-113560652",
+    "title": "File:Millefoglie con ripieno di crema al mascarpone.jpg",
+    "author": "PROPOLI87",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Millefoglie_con_ripieno_di_crema_al_mascarpone.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/b/be/Millefoglie_con_ripieno_di_crema_al_mascarpone.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "55c409498e31900395c86134e23d22cd36526d2c",
+    "name": "Millefeuille with mascarpone cream filling",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-113560652.jpg",
+    "assetSha256": "0dc50f3ee943f71da37450ea2fc1a075dd7fda7a27125fbd7911a15799859de0",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 554,
+    "requiresExactMenuName": true
   }
 ];
