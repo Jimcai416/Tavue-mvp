@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChZ41gWa1wSrTFsDyvTwh",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"hold\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Cooked meat pieces in a metal serving bowl\",\n    \"Multiple flatbreads arranged around the meat\",\n    \"Natural outdoor lighting with daylight visible\",\n    \"Home/street food setting with casual presentation\",\n    \"Brown-cooked meat consistent with grilled kebab\"\n  ],\n  \"phone_observations\": [\n    \"Thumbnail clearly shows folded flatbread wrapping cooked meat\",\n    \"Meat and bread are both prominent and readable\",\n    \"Natural colour rendering in phone view\",\n    \"Essential components visible despite size reduction\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title states 'Lamb kebab' but image shows meat in a bowl with separate flatbreads, not assembled kebabs or skewers\",\n    \"Meat species cannot be visually confirmed as lamb specifically—colouring and texture are consistent with lamb but also with beef or other dark meat\",\n    \"No explicit visual evidence of lamb in the photograph itself; species declared only in source title\",\n    \"Presentation (loose meat in bowl + separate bread) does not match typical kebab assembly form\"\n  ],\n  \"reason\": \"Identity check fails: source declares 'Lamb kebab' but the photograph shows loose cooked meat in a serving bowl with flatbreads arranged separately, not a recognisable kebab form (skewered, assembled, or sandwich-style). Lamb species cannot be visually confirmed from the image alone—the meat colour and texture could represent multiple species. Per protocol, ambiguous meat species or source contradictions between description and visible form require hold. The photograph quality, sharpness, lighting, and phone thumbnail are all adequate, but the dish identity cannot be verified against the source claim.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1726,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 520,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}

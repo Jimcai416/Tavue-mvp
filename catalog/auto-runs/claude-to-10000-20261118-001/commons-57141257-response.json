@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChZ426RjeSLonHeLhNohU",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"hold\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Skewered meat cubes, heavily charred and grilled\",\n    \"Accompanied by grilled potatoes, broccoli, cauliflower, and orange carrot pieces\",\n    \"Served on ornate metal plate with patterned rim\",\n    \"Golden naan bread visible in background\",\n    \"Natural indoor lighting, warm colour cast\"\n  ],\n  \"phone_observations\": [\n    \"Thumbnail clearly shows kebab skewer with charred meat pieces\",\n    \"Grilled vegetables visible beneath meat\",\n    \"Essential dish components readable and prominent\",\n    \"Natural colour and appetising presentation\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title states 'Lamb Kebab' but description states 'Kebab mutton'. These are contradictory: lamb is young sheep; mutton is meat from mature sheep. The instructions specify to hold on ambiguous meat species including 'mutton that might mean goat'. The source itself contains internal contradiction between title and description.\",\n    \"No visible explicit confirmation of species (lamb vs. mutton vs. other) from the photograph alone\"\n  ],\n  \"reason\": \"Source metadata is internally contradictory: title claims 'Lamb Kebab' while description says 'Kebab mutton'. Mutton designation creates ambiguity per instructions (mutton may refer to goat or mature sheep vs. young lamb). The instructions require holding on doubtful species identification and source contradictions. Photograph quality and composition are strong, but identity verification fails due to metadata conflict. Protein evidence cannot be established with an exact case-sensitive source quote when the source itself contradicts whether this is lamb or mutton.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1558,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 515,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
