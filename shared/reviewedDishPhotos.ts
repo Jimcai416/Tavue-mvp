@@ -191269,5 +191269,27 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "height": 633,
     "requiresExactMenuName": true,
     "authorUrl": "https://www.wikidata.org/wiki/Q42790984"
+  },
+  {
+    "id": "commons-123422645",
+    "title": "File:Omelette mère Poulard 06.jpg",
+    "author": "Arnaud 25",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Omelette_m%C3%A8re_Poulard_06.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/5/51/Omelette_m%C3%A8re_Poulard_06.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "2ebbb68269f12bae3260ba944fe924ef846d9efc",
+    "name": "Omelette de la mère Poulard",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-123422645.jpg",
+    "assetSha256": "230086846666c51b88afe9548a8611b1a9049c2b0a731347b3312e2323096666",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 720,
+    "requiresExactMenuName": true
   }
 ];
