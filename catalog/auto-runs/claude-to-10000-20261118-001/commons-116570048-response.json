@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011Cha18xpwJkgH7CHbLtVuD",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"hold\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 5,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Cooked sliced meat in centre, pale pink interior consistent with cured pork\",\n    \"Yellow rice base, mixed vegetable side (peas, carrots, green beans, corn)\",\n    \"Plated presentation on white dish with red checkered tablecloth\"\n  ],\n  \"phone_observations\": [\n    \"Thumbnail clearly shows sliced meat, yellow rice, vegetable mix\",\n    \"Meat colour and texture visible and consistent with full image\",\n    \"Essential components readable in phone thumbnail\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title 'light Kassler' is ambiguous: does not explicitly state meat species. Kassler traditionally refers to cured pork (specifically smoked pork loin or similar), but 'light' may indicate a variant or preparation style. The visible meat appears consistent with cured pork but species is not explicitly named in title/description.\",\n    \"No explicit confirmation in source metadata that the meat is pork, beef, or other named protein category. Title assumes prior knowledge of Kassler as a dish type.\"\n  ],\n  \"reason\": \"Photograph quality, composition and phone thumbnail are all strong (all checks pass except identity). However, identity check fails because the source title/description does not explicitly name the meat species. While 'Kassler' conventionally refers to cured pork loin, the metadata does not state 'pork' outright. Per protocol, ambiguous or inferred meat species (including traditional/conventional but undeclared animals) must be held. The source quote 'light Kassler' does not contain an explicit protein identifier required for protein_evidence mapping. Hold pending explicit species declaration in source.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1584,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 516,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
