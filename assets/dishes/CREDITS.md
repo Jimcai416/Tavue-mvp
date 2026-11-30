@@ -16324,3 +16324,11 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Škvarkové pečivo (Pagáč)** — Pohled 111. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:%C5%A0kvarkov%C3%A9_pe%C4%8Divo_(Pag%C3%A1%C4%8D)_01.jpg). Local asset: `reviewed-commons-73587897.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Рогалики с вареньем** — User:Zserghei. [Public domain](https://creativecommons.org/publicdomain/mark/1.0/); [source](https://commons.wikimedia.org/wiki/File:Rogaliki.jpg). Local asset: `reviewed-commons-1233031.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Rogaliki** — Aw58. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Rogaliki_-_2024.02.23.jpg). Local asset: `reviewed-commons-146215375.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Rogaliki z dżemem** — Aw58. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Rogaliki_z_d%C5%BCemem_-_2024.02.23.jpg). Local asset: `reviewed-commons-146178845.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Rogaliki z nadzieniem** — Aw58. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0); [source](https://commons.wikimedia.org/wiki/File:Rogaliki_z_nadzieniem_-_05.11.2025.jpg). Local asset: `reviewed-commons-178225628.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Rogaliki z nadzieniem owocowym** — Aw58. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Rogaliki_z_nadzieniem_owocowym_-_2023.01.27.jpg). Local asset: `reviewed-commons-135711447.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
