@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChZxUYGYGcSWTas6PsF7G",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": false,\n    \"photograph\": false,\n    \"phone\": false,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 2,\n    \"lighting\": 3,\n    \"composition\": 1,\n    \"appeal\": 1\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Two people in kitchen, not a finished dish\",\n    \"Subject is mushrooms being held, not plated food\",\n    \"No prepared risotto visible in phone thumbnail\",\n    \"People and setting dominate; food is secondary and tiny\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"The image is a documentary/social photo, not a food photograph\",\n    \"The risotto dish is claimed in description but not shown\",\n    \"Only raw foraged mushrooms are visible, not the finished prepared dish\"\n  ],\n  \"reason\": \"Reject: This is a documentary photograph of people in a kitchen discussing foraged mushrooms, not a photograph of a finished, exposed, plated dish. The risotto mentioned in the description is not visible or prepared in either the full image or the phone thumbnail. The food subject (mushrooms) is tiny, held in hand, and raw/unprepared. The composition and framing prioritize people and setting over any finished food. The image fails identity (no risotto shown), quality (no appetising finished dish), photograph (social/documentary intent), and phone (food clipped/absent/tiny). This does not meet the standard for a food photograph of a prepared dish.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1800,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 413,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
