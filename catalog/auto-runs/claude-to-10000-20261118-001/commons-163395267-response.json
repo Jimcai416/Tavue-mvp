@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChZDnb8ApMWmRMafZVutv",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 2\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Raw, ungutted fish on a metal tray with fisherman in blue shirt visible\",\n    \"Essential subject is uncooked/unfinished seafood at preparation/market stage\",\n    \"No plated dish evident; fish are whole and raw\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Title mentions 'Poisson Rouget Senegal' (Red Mullet/Rouget) but source description is minimal and does not confirm dish preparation\",\n    \"Image shows raw fish, not a finished cooked dish\"\n  ],\n  \"reason\": \"Rejection: This image documents raw, whole fish at the market or catch stage, not a finished, cooked, plated dish. The subject is ungutted seafood awaiting preparation. The thumbnail shows the same raw state. While the photograph is sharp and well-composed, it does not meet the core requirement of depicting 'a finished, exposed, likely photographic dish.' The fisherman and preparation context confirm this is a preparation/supply stage, not table-ready food. Home cooking and street food are welcome, but only when presented as consumable finished dishes.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1635,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 399,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}

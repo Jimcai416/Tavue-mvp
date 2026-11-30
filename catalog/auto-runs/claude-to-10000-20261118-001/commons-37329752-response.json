@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChZDnKPNbwPTrGG1s3gc9",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": false,\n    \"photograph\": false,\n    \"phone\": false,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 1,\n    \"lighting\": 2,\n    \"composition\": 1,\n    \"appeal\": 0\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Image shows an open book or manuscript page, not a food dish\",\n    \"Central subject is a white/cream-coloured text page with binding spine\",\n    \"Metal fastener or binding element visible horizontally across pages\",\n    \"No recognisable food subject in phone thumbnail\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Title references a historical pastry instruction book ('Le Livre de Pâtisserie') but the image is a photograph of the book itself, not a finished dish\",\n    \"This appears to be an illustration or documentation plate from a 19th-century text, not a prepared food photograph\"\n  ],\n  \"reason\": \"Rejection: This is a photograph of a historical cookbook or manuscript page, not a finished, exposed food dish. The subject is a book with printed text on wooden surface, not an appetising prepared meal. It fails identity (no dish visible), photograph quality (this is a document/library image, heavily compressed/artifacted, not food photography), phone thumbnail clarity (unidentifiable as food), and all appeal criteria. No food is present to review.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1599,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 390,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
