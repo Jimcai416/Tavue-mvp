@@ -16087,3 +16087,8 @@ Godfroy, Marion (1977-....). Auteur du commentaire. [Public domain](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **bugne** — © Marie-Lan Nguyen /  Wikimedia Commons. [CC BY 2.5](https://creativecommons.org/licenses/by/2.5); [source](https://commons.wikimedia.org/wiki/File:Bugne_white_background.jpg). Local asset: `reviewed-commons-24154339.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Quesillo cheese in green tomato sauce** — [Ulises Estrada](https://www.flickr.com/photos/96212491@N00). [CC BY 2.0](https://creativecommons.org/licenses/by/2.0); [source](https://commons.wikimedia.org/wiki/File:Quesillo_en_salsa_verde.jpg). Local asset: `reviewed-commons-6867380.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Tortelli Cremaschi** — Chiabase. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Tortelli_Cremaschi_piatto_tipico_Crema.jpg). Local asset: `reviewed-commons-108447266.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
