@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChYmdmf9c5axLnLVJgMHV",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 3,\n    \"composition\": 4,\n    \"appeal\": 2\n  },\n  \"visible_support\": [\n    \"Stainless steel pot containing a cream-coloured broth or soup\",\n    \"Multiple tubular objects (plantain and taro root) partially submerged in liquid\",\n    \"Visible spoon handle suggesting active cooking stage\",\n    \"Beige/tan colour consistent with ground taro and plantain preparation\"\n  ],\n  \"phone_observations\": [\n    \"Thumbnail shows incomplete dish in cooking vessel\",\n    \"Broth and ingredient pieces visible but not plated or finished\",\n    \"Active preparation state evident from pot presence and liquid state\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Title claims 'Potage de tarot et la banane plantain' but no meat is visible or declared in source metadata\",\n    \"Image shows dish in mid-cooking stage within pot, not a finished plated dish\",\n    \"No protein (chicken/beef/pork/duck/lamb/seafood) explicitly named in title or description\",\n    \"Unclear whether this is vegetable potage or if meat is present but not visible in liquid\"\n  ],\n  \"reason\": \"Reject: image shows preparation/cooking stage (ingredients in pot with broth) rather than a finished, exposed, plated dish. The subject is in an active cooking vessel, not a completed food photograph suitable for intake. Additionally, no protein category can be supported from the source metadata—the title references only taro and plantain with no meat declaration. Phone thumbnail confirms the incomplete state of the dish.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1528,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 472,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
