@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChZ6HM5xBhobLLAZ8CfBb",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 3\n  },\n  \"visible_support\": [\n    \"Sliced sandwich halves stacked on white plate\",\n    \"Golden-brown fried filling visible between bread slices\",\n    \"Green parsley garnish\",\n    \"White ceramic plate with sauce well\",\n    \"Natural daylight photography\"\n  ],\n  \"phone_observations\": [\n    \"Sandwich halves clearly visible in thumbnail\",\n    \"Fried filling distinguishable\",\n    \"Plate and garnish readable at reduced size\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Title claims 'Whitebait fritter sandwich' but whitebait is a fish species (small immature fish), not an allowed protein category. Source does not name an allowed protein (chicken/beef/pork/duck/lamb/seafood)\",\n    \"Whitebait does not map to any canonical protein category in the allowed list\",\n    \"Cannot visually confirm specific fish species from photograph alone\"\n  ],\n  \"reason\": \"Reject: Identity cannot be accepted. The source title 'Whitebait fritter sandwich' names whitebait as the protein, which is a specific small fish species that does not fall within the allowed protein categories (chicken/beef/pork/duck/lamb/seafood as exact source-quoted categories). Whitebait is neither a broad category nor explicitly quoted as 'seafood' in the source. The dish quality and photograph are acceptable, but protein identity is unresolvable within the constraint system.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1733,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 463,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
