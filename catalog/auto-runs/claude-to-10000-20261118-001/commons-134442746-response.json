@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChYJd2ZfhoNs5LMqQMBN5",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 5,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Dry, uncooked elbow pasta shape visible in both source and thumbnail\",\n    \"Bright yellow durum wheat semolina colour typical of dried pasta\",\n    \"Characteristic hollow tube centre of elbow/rigatoni-type pasta\",\n    \"Sharp focus and natural lighting throughout\"\n  ],\n  \"phone_observations\": [\n    \"Thumbnail shows uncooked dried pasta pieces clearly\",\n    \"No sauce, seasoning, or preparation visible\",\n    \"Raw ingredient stage only\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title states 'Chifferi Elbows' but image shows elbow/rigatoni-style tubular pasta, not chifferi (which is a tightly coiled shape). Title-to-visible-form mismatch creates identity doubt.\",\n    \"Image is uncooked dried pasta, not a finished dish\"\n  ],\n  \"reason\": \"Rejection: This is a raw, uncooked dried pasta ingredient, not a finished, cooked, or prepared dish. The instructions explicitly reject raw/preparation stages. Additionally, there is a source identity contradiction: 'Chifferi Elbows' is a confused or incorrect descriptor—chifferi and elbow are distinct pasta shapes, and the visible pasta appears to be standard elbow or rigatoni tubes, not the tight spiral coil characteristic of chifferi. This identity mismatch prevents canonical acceptance. A finished pasta dish would be required.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 2025,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 466,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
