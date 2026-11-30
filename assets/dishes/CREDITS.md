@@ -16096,3 +16096,10 @@ Godfroy, Marion (1977-....). Auteur du commentaire. [Public domain](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Tortelli fritti con marmellata** — Rizzelli Stefania. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Tortelli_fritti_Modenesi_con_marmellata.jpg). Local asset: `reviewed-commons-115849925.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Pan de muerto** — [Gobierno CDMX](https://www.flickr.com/people/140660272@N07). [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.en); [source](https://commons.wikimedia.org/wiki/File:Entrega_de_pan_de_muerto_2991_(46061194481).jpg). Local asset: `reviewed-commons-75039066.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Pan de Muerto de Putla de Guerrero** — Obkilios. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Pan_de_Muerto_de_Putla_de_Guerrero.jpg). Local asset: `reviewed-commons-63839452.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Pan de muerto cubierto de ajonjolí (arriba) o azúcar (abajo)** — MaríaJoséFelgueresPlanells. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Pan_de_muerto_artesanal.jpg). Local asset: `reviewed-commons-36680546.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Pan de muerto con azúcar** — Wotancito. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Pan_de_muerto_con_az%C3%BAcar.jpg). Local asset: `reviewed-commons-95157936.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
