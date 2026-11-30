@@ -16300,3 +16300,7 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Flamenquines** — Jbinthe. [Public domain](https://creativecommons.org/publicdomain/mark/1.0/); [source](https://commons.wikimedia.org/wiki/File:Bar_bonillo.jpg). Local asset: `reviewed-commons-5807163.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Spaghetti alla Pescatora** — Anagoria. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:20240509_Corfu_RestaurantAglio_e_Olio_Spaghetti_alla_Pescatora_anagoria.jpg). Local asset: `reviewed-commons-178145493.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.

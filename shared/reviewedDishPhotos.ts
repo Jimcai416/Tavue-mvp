@@ -192456,5 +192456,27 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 720,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-178145493",
+    "title": "File:20240509 Corfu RestaurantAglio e Olio Spaghetti alla Pescatora anagoria.jpg",
+    "author": "Anagoria",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:20240509_Corfu_RestaurantAglio_e_Olio_Spaghetti_alla_Pescatora_anagoria.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/1/1e/20240509_Corfu_RestaurantAglio_e_Olio_Spaghetti_alla_Pescatora_anagoria.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "de826dbc3dd94b6811677336f6cc76928057b543",
+    "name": "Spaghetti alla Pescatora",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-178145493.jpg",
+    "assetSha256": "3dc882c8d11ee4addef0e376a77ec43fc207efa65e035ef5ec0cdb909afc6175",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 960,
+    "requiresExactMenuName": true
   }
 ];
