@@ -16227,3 +16227,9 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Calamarata** — Camelia.boban. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Calamarata_03.jpg). Local asset: `reviewed-commons-100581848.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Petit fours from Moeller's Bakery** — Gabriellablopez2. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Moeller%27s_petit_fours.jpg). Local asset: `reviewed-commons-111405327.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Petit Fours mit Rosen** — Dr. Bernd Gross. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Petit_Fours_mit_Rosen_in_Fulda_1.JPG). Local asset: `reviewed-commons-41164154.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **petit fours** — [smalljude  from Wellington, New Zealand](https://www.flickr.com/people/35569413@N00). [CC BY 2.0](https://creativecommons.org/licenses/by/2.0); [source](https://commons.wikimedia.org/wiki/File:Petit_fours_(6670873273).jpg). Local asset: `reviewed-commons-35003412.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
