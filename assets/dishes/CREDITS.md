@@ -16198,3 +16198,7 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Fried Capelli d'angelo with mushroom and dried tomato** — Peachyeung316. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Fried_Capelli_d%27angelo_with_mushroom_and_dried_tomato.jpg). Local asset: `reviewed-commons-119163121.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Cipolline in agrodolce all'aceto balsamico** — Catia Giaccherini. [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0); [source](https://commons.wikimedia.org/wiki/File:Side_dishes_11.jpg). Local asset: `reviewed-commons-31085572.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
