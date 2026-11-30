@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChYkioADWWKP3Jc12JTU9",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": false,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 3,\n    \"appeal\": 2\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Thumbnail shows a small circular container with marinated meat mixture\",\n    \"Dominant brown/tan colour consistent with marinade\",\n    \"Insufficient detail to identify specific components or finished dish form\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title 'Carne Fiesta' is a marketing/brand name, not a specific dish description\",\n    \"German description translates to 'This is what Carne Fiesta looks like after it has been in the marinade overnight' — indicates raw/preparation stage, not a finished exposed dish\",\n    \"The photograph shows marinating meat in a marinade container, not a plated, cooked, or finished food presentation\",\n    \"No protein species explicitly named in source material\",\n    \"Marinade stage does not meet 'finished, exposed, likely photographic dish' requirement\"\n  ],\n  \"reason\": \"Rejection: The source description explicitly identifies this as meat during a marinating/preparation stage ('nach einer Nacht in der Beize gelegen hat' = 'after spending a night in the marinade'), not a finished dish. The image shows raw or uncooked meat in marinade within a container, which violates the requirement for a finished, exposed, photographic dish. Additionally, 'Carne Fiesta' is a brand/marketing name without specific dish identity, and no protein species is explicitly named in the source. The photograph documents a preparation stage, not a served food product.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1635,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 473,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
