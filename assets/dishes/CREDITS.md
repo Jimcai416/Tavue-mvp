@@ -16219,3 +16219,7 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Steak & Kidney Pie** — [CharmaineZoe's Marvelous Melange  from England](https://www.flickr.com/people/53499099@N00). [CC BY 2.0](https://creativecommons.org/licenses/by/2.0); [source](https://commons.wikimedia.org/wiki/File:Steak_%26_Kidney_Pie_-_3_3_2019_(46779063185).jpg). Local asset: `reviewed-commons-87634991.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Galettes lyonnaises** — Romainbehar. [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.en); [source](https://commons.wikimedia.org/wiki/File:Lyon_5e_-_Rue_Adolphe_Max_-_P%C3%A2tisserie_Perroudon_-_Galettes_lyonnaises.jpg). Local asset: `reviewed-commons-99901115.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
