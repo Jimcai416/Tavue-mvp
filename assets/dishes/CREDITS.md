@@ -16092,3 +16092,7 @@ Godfroy, Marion (1977-....). Auteur du commentaire. [Public domain](https://crea
 
 - **Quesillo cheese in green tomato sauce** — [Ulises Estrada](https://www.flickr.com/photos/96212491@N00). [CC BY 2.0](https://creativecommons.org/licenses/by/2.0); [source](https://commons.wikimedia.org/wiki/File:Quesillo_en_salsa_verde.jpg). Local asset: `reviewed-commons-6867380.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
 - **Tortelli Cremaschi** — Chiabase. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Tortelli_Cremaschi_piatto_tipico_Crema.jpg). Local asset: `reviewed-commons-108447266.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Tortelli fritti con marmellata** — Rizzelli Stefania. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Tortelli_fritti_Modenesi_con_marmellata.jpg). Local asset: `reviewed-commons-115849925.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
