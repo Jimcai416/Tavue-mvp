@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChYduUYX8T2j6YCoNGpS3",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": false,\n    \"photograph\": false,\n    \"phone\": false,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 2,\n    \"lighting\": 2,\n    \"composition\": 1,\n    \"appeal\": 0\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Image is a monochromatic historical scene photograph, not a food photograph\",\n    \"Shows interior space with multiple people in period clothing\",\n    \"No food subject visible in phone thumbnail\",\n    \"No plated dish, meal components, or food preparation visible\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Title references 'Tripes d'or' (golden tripe, a French film) but this is a scene from the film, not a food photograph\",\n    \"No actual dish or food subject is present in either the full image or thumbnail\"\n  ],\n  \"reason\": \"This is a historical film still or stage scene photograph, not a food photograph. Despite the title referencing a dish name ('Tripes d'or'), the image shows an interior scene with people in period costume and no visible food subject. The photograph fails all acceptance criteria: it contains no finished, exposed dish; no food is prominent or readable in the phone thumbnail; this is a documentary/theatrical image, not food photography. It does not meet the requirement of a photographic dish with visible, appetising food components.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1559,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 388,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
