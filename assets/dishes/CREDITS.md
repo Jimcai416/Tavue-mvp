@@ -16125,3 +16125,9 @@ Godfroy, Marion (1977-....). Auteur du commentaire. [Public domain](https://crea
 - **Flan casero de postre** — Juan Emilio Prades Bel. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Flan_casero_de_postre.jpg). Local asset: `reviewed-commons-120302884.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
 - **Flan casero en recipiente** — Horacio Cambeiro. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Flan_casero_en_recipiente.jpg). Local asset: `reviewed-commons-160946382.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
 - **Porción de flan casero con caramelo** — Horacio Cambeiro. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Porci%C3%B3n_de_flan_casero_con_caramelo.jpg). Local asset: `reviewed-commons-161123025.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Mustamakkara** — אלי שני.
+ 
+Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/); [source](https://commons.wikimedia.org/wiki/File:Mustamakkara1_(1).jpg). Local asset: `reviewed-commons-11142017.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
