@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChYrTGU2smqkYWSjippDU",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Large tube pasta (paccheri) visible and prominent\",\n    \"Pale shellfish pieces intermixed throughout\",\n    \"Green herb garnish (parsley) scattered across dish\",\n    \"Natural plating on ceramic surface\",\n    \"Finished, cooked appearance with glossy pasta\"\n  ],\n  \"phone_observations\": [\n    \"Thumbnail clearly shows paccheri tubes and pale shellfish components\",\n    \"Garnish visible at this resolution\",\n    \"Dish identity readable in phone view\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source identifies shellfish as 'razor clams' but no protein category 'seafood' is permitted per instructions—only chicken/beef/pork/duck/lamb/seafood allowed, and 'seafood' cannot be used as a key without an exact animal species name that matches an allowed category\",\n    \"Razor clams (cannolicchi) are not in the allowed protein list (chicken/beef/pork/duck/lamb/seafood)\",\n    \"Cannot verify species identity from image alone; shellfish type is source-declared only\"\n  ],\n  \"reason\": \"Rejection: The source description identifies the shellfish as 'razor clams' (cannolicchi), which is not an allowed protein category. The permitted categories are chicken/beef/pork/duck/lamb, and while 'seafood' is listed as allowed in the instructions, the specific species (razor clams) cannot be mapped to a standard allowed category key. Per protocol, unknown meat species or species outside the approved list requires a hold, but this is a shellfish/mollusc category not included in the food review framework. The dish cannot be accepted without a resolvable protein category.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1532,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 523,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}

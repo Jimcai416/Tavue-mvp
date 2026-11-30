@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChYrSryAQkEGkr2AruFXW",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 5,\n    \"lighting\": 4,\n    \"composition\": 5,\n    \"appeal\": 3\n  },\n  \"visible_support\": [\n    \"Raw shrimp in shell on white plate (left)\",\n    \"Paccheri pasta tubes in white bowl (centre)\",\n    \"Fresh zucchini/courgettes (right)\",\n    \"Lemon halves (centre-top)\",\n    \"Olive oil in small bowl (bottom right)\"\n  ],\n  \"phone_observations\": [\n    \"Shrimp, pasta and ingredients visible in thumbnail\",\n    \"Raw/preparation stage evident\",\n    \"No finished dish plating shown\"\n  ],\n  \"protein_evidence\": {\n    \"seafood\": \"gamberi\"\n  },\n  \"uncertainties\": [\n    \"Image shows ingredient preparation, not a finished cooked dish\",\n    \"Shrimp is raw and uncooked\",\n    \"Pasta is uncooked\",\n    \"This is a mise en place / ingredient flat-lay, not a plated dish\"\n  ],\n  \"reason\": \"Rejection: This is a preparation/ingredients photograph, not a finished, exposed, cooked dish. The image shows raw shrimp in shell, uncooked paccheri pasta, fresh vegetables, and ingredients arranged for cooking demonstration. Identity matches source description of paccheri con gamberi components, but the subject matter is raw ingredients at the preparation stage, not a finished appetizing dish suitable for food photography review. Per guidelines, raw/preparation stages must be rejected regardless of ingredient quality or photographic sharpness.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1767,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 455,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
