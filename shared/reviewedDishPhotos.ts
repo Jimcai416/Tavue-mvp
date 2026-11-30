@@ -192548,5 +192548,27 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 720,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-11536468",
+    "title": "File:Nougat noir.JPG",
+    "author": "Véronique PAGNIER",
+    "license": "Public domain",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nougat_noir.JPG",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/1/16/Nougat_noir.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "0be4d20918a28fa0a3e4601a0152b017decdf0a6",
+    "name": "Dark nougat from St Didier, Vaucluse, France",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-11536468.jpg",
+    "assetSha256": "7a4b12ba47ccb214434750393dc47e79227818d0545e86c5d7731f713c7f362e",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 720,
+    "requiresExactMenuName": true
   }
 ];
