@@ -16103,3 +16103,7 @@ Godfroy, Marion (1977-....). Auteur du commentaire. [Public domain](https://crea
 - **Pan de Muerto de Putla de Guerrero** — Obkilios. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Pan_de_Muerto_de_Putla_de_Guerrero.jpg). Local asset: `reviewed-commons-63839452.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
 - **Pan de muerto cubierto de ajonjolí (arriba) o azúcar (abajo)** — MaríaJoséFelgueresPlanells. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Pan_de_muerto_artesanal.jpg). Local asset: `reviewed-commons-36680546.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
 - **Pan de muerto con azúcar** — Wotancito. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Pan_de_muerto_con_az%C3%BAcar.jpg). Local asset: `reviewed-commons-95157936.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Entremet chocolat et glaçage miroir** — Meriem_Mach. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Entremet_chocolat.jpg). Local asset: `reviewed-commons-127421161.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.

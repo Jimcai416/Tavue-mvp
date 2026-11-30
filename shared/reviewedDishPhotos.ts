@@ -190780,5 +190780,27 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 720,
     "height": 960,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-127421161",
+    "title": "File:Entremet chocolat.jpg",
+    "author": "Meriem_Mach",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Entremet_chocolat.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Entremet_chocolat.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "82e48bbf2b50c166e5b41b5550239f4d3af79808",
+    "name": "Entremet chocolat et glaçage miroir",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-127421161.jpg",
+    "assetSha256": "3d80776dbb7053eb11cf0886291b6347512401d000312bef3cc320ed4e88b5d2",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 960,
+    "requiresExactMenuName": true
   }
 ];
