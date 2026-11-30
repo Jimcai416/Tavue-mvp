@@ -16215,3 +16215,7 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 
 - **Mini cocotte courgette, potato, pine nut and toma cheese** — [Luca Nebuloni](https://www.flickr.com/people/7897906@N06). [CC BY 2.0](https://creativecommons.org/licenses/by/2.0); [source](https://commons.wikimedia.org/wiki/File:Mini_cocotte_courgette,_potato,_pine_nut_and_toma_cheese_(8367621193).jpg). Local asset: `reviewed-commons-57442746.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
 - **Oeuf cocotte** — Jpbrigand2. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Oeuf_cocotte.jpg). Local asset: `reviewed-commons-109245614.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Steak & Kidney Pie** — [CharmaineZoe's Marvelous Melange  from England](https://www.flickr.com/people/53499099@N00). [CC BY 2.0](https://creativecommons.org/licenses/by/2.0); [source](https://commons.wikimedia.org/wiki/File:Steak_%26_Kidney_Pie_-_3_3_2019_(46779063185).jpg). Local asset: `reviewed-commons-87634991.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.

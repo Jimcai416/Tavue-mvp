@@ -191699,5 +191699,28 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 640,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-87634991",
+    "title": "File:Steak & Kidney Pie - 3 3 2019 (46779063185).jpg",
+    "author": "CharmaineZoe's Marvelous Melange  from England",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Steak_%26_Kidney_Pie_-_3_3_2019_(46779063185).jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e4/Steak_%26_Kidney_Pie_-_3_3_2019_%2846779063185%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "f162df652dc9482be7a18076d6e746a8afa49c97",
+    "name": "Steak & Kidney Pie",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-87634991.jpg",
+    "assetSha256": "9dac6f4e106d97ec112edfbc06a9d5c148be7fb33285d0c1c0aaaf979d28792a",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 681,
+    "requiresExactMenuName": true,
+    "authorUrl": "https://www.flickr.com/people/53499099@N00"
   }
 ];
