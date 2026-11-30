@@ -16251,3 +16251,10 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 
 - **Florentines** — KKPCW（Kyu3）. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Family-mart_Florentines_-_1.jpg). Local asset: `reviewed-commons-129344372.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
 - **Florentine** — KKPCW（Kyu3）. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Family-mart_Florentines_-_2.jpg). Local asset: `reviewed-commons-129344374.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **cannolo topped with chocolate and almond** — ウィキ太郎 (Wiki Taro). [Public domain](https://creativecommons.org/publicdomain/mark/1.0/); [source](https://commons.wikimedia.org/wiki/File:A_cannolo_topped_with_chocolate_and_almond_at_Eataly_in_Tokyo_Station.jpg). Local asset: `reviewed-commons-76475568.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Cannolo Pistacchio** — Francesc Fort. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Cannolo_Pistacchio.jpg). Local asset: `reviewed-commons-88475035.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Cannolo Siciliano** — Andy Li. [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.en); [source](https://commons.wikimedia.org/wiki/File:Cannolo_Siciliano_-_Nanninella.jpg). Local asset: `reviewed-commons-127460177.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Cannolo, typical Sicilian sweet** — Auregann. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Cannolo_preparato_durante_Wiki_Loves_Sicilia_2024.jpg). Local asset: `reviewed-commons-153904816.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
