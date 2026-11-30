@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChZvqb739hpnMkqpiRPGe",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"hold\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Cooked meat pieces with visible texture and browning\",\n    \"Diced potato visible on plate\",\n    \"Green vegetables (olives or peppers) distributed throughout\",\n    \"Finished dish plated on white ceramic\",\n    \"Natural home/casual presentation\"\n  ],\n  \"phone_observations\": [\n    \"Thumbnail shows recognizable finished dish with distinct components\",\n    \"Meat, potato and vegetables clearly visible and readable\",\n    \"Appropriate centre-cover framing of main dish elements\",\n    \"No critical clipping of essential components\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Title states 'Tripitas típico de Bolivia' but source description uses only Spanish title without English translation or explicit ingredient declaration\",\n    \"Animal species not explicitly named in source metadata—'tripitas' refers to tripe/organ meats but specific animal (beef, pork, lamb) is not stated\",\n    \"Visible meat pieces appear to be offal/tripe but cannot confirm species from appearance alone\",\n    \"Green components appear to be olives or pickled peppers but not explicitly named in source\"\n  ],\n  \"reason\": \"Image quality, photograph authenticity, phone thumbnail readability and composition all pass. However, protein identity cannot be verified: the source title 'Tripitas típico de Bolivia' names a tripe-based dish but does not explicitly declare the animal species (beef, pork, lamb, etc.). Per protocol, unknown meat species and source contradictions require hold. The exact canonical name cannot be established without explicit species identification in source metadata.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1690,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 490,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}

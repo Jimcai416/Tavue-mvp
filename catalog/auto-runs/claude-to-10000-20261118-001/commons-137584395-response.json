@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChZvqb6HxWKcSjben3Q8X",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"hold\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Cooked, exposed dish with glistening surfaces\",\n    \"Multiple pale/tan tubular and folded segments visible\",\n    \"Served on plate with visible seasoning (black pepper specks)\",\n    \"Natural lighting, natural colours, appetising presentation\",\n    \"Phone thumbnail shows prominent cooked components clearly\"\n  ],\n  \"phone_observations\": [\n    \"Thumbnail clearly displays the cooked dish centrally\",\n    \"Multiple segments visible with consistent colour and texture\",\n    \"Seasoning visible on surfaces\",\n    \"Essential food components not clipped\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Species identity uncertain: 'tripitas' typically refers to small intestines, but animal species (bovine, porcine, ovine, or other) is not specified in source title or description\",\n    \"Source metadata labels this 'Comida típica de Bolivia' (typical Bolivian food) but provides no explicit animal qualifier\",\n    \"Visual appearance alone cannot definitively confirm intestinal anatomy or animal origin\"\n  ],\n  \"reason\": \"Image quality, photograph authenticity, composition, and phone thumbnail all pass. However, the canonical name cannot be confirmed because the source title/description ('Tripitas 2.jpg' with description 'Comida típica de Bolivia') does not explicitly specify the animal species. 'Tripitas' is a generic term for small intestines; the dish could be beef, pork, lamb, or other species. Per protocol, ambiguous meat species (including those where the specific animal is not explicitly named in source materials) must be held. No exact species-qualified quote is available from the source to support protein_evidence.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1484,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 512,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}

@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChZvr1qLH7GN3joJGMjoL",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 3,\n    \"composition\": 4,\n    \"appeal\": 2\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Raw ingredient preparation visible in large pan\",\n    \"Diced potatoes and meat pieces in early cooking stage\",\n    \"Vendor mid-preparation, not a finished plated dish\",\n    \"Street food preparation scene, not completed meal\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Meat species in pan cannot be reliably identified from raw/cooked state\",\n    \"Source title 'Vendedor de tripitas' (tripe vendor) suggests offal, but visible meat pieces do not definitively confirm tripe or species\",\n    \"Image shows preparation/cooking stage, not finished dish\"\n  ],\n  \"reason\": \"Rejection: Image depicts raw ingredient preparation and mid-cooking stage in a large communal pan, not a finished, exposed, plated food dish. The vendor is actively cooking/mixing ingredients. While this is street food documentation, Tavue requires finished, served dishes with appetizing presentation and sharp detail of the final product. The source description 'tripitas' (tripe/offal) cannot be visually confirmed from the raw ingredient state shown. This is a food preparation scene, not a dish review candidate.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1735,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 400,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
