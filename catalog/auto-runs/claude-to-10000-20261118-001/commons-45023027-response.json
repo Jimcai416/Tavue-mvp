@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChZ7Y71ACZW4vTTJBTghF",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Thumbnail shows sliced meat with herb butter, diced potatoes, and dark leafy component\",\n    \"Portion sizes and plating consistent with full image\",\n    \"Essential components visible and identifiable\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title states 'New York strip steak' but metadata key 'File:' prefix and Wikipedia-style filename indicate this is a Wikimedia Commons archive photograph, not a user-submitted dish photo\",\n    \"Source description contradicts title: title says 'Hash Brown Potatoes' but full image shows roasted/cubed potatoes, not hash browns\",\n    \"Source title says 'Creamed Spinach' but image shows dark sautéed spinach, not creamed preparation\",\n    \"Herb butter identified visually but source calls it 'Beurre Maitre d'Hotel'—a compound butter, which is a condiment/preparation aid, not a protein component\"\n  ],\n  \"reason\": \"Reject: Source metadata indicates this is a Wikimedia Commons archive image (File: prefix, photographer credit, CC BY 2.0 license) rather than a user-authorized submission to Tavue. Additionally, significant contradictions exist between the source title and visible content (hash browns vs. roasted potatoes; creamed vs. sautéed spinach). The meat species cannot be independently verified visually and relies entirely on the title claim. Per policy, archived/attributed photographs and source-description conflicts warrant rejection.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1779,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 483,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
