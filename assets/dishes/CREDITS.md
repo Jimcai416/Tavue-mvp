@@ -16242,3 +16242,7 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Bisbe blanco, embutido casero del Empurdán** — El Mono Español. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Bisbe_blanc_Empord%C3%A0.jpg). Local asset: `reviewed-commons-104292009.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Poulet jaune au vinaigre d'Orléans** — Arnaud 25. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Poulet_jaune_au_vinaigre_d%27Orl%C3%A9ans.jpg). Local asset: `reviewed-commons-73217691.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.

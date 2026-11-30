@@ -191900,5 +191900,29 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 725,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-73217691",
+    "title": "File:Poulet jaune au vinaigre d'Orléans.jpg",
+    "author": "Arnaud 25",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Poulet_jaune_au_vinaigre_d%27Orl%C3%A9ans.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/0/02/Poulet_jaune_au_vinaigre_d%27Orl%C3%A9ans.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "0186569509852b435b8510f0b66c520ab3a5e393",
+    "name": "Poulet jaune au vinaigre d'Orléans",
+    "aliases": [],
+    "proteins": [
+      "chicken"
+    ],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-73217691.jpg",
+    "assetSha256": "088836d0401a0ca37d6fd3442e735709f2f43eb8cbe867a6bf691691743af659",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 720,
+    "requiresExactMenuName": true
   }
 ];
