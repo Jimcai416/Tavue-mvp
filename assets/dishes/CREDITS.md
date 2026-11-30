@@ -16153,3 +16153,7 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 
 - **Kölscher Kaviar: Blootwoosch, Zwiebeln, Senf, Röggelchen** — © Superbass / CC BY-SA 4.0 (via Wikimedia Commons). [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:2018-07-28-K%C3%B6lscher_Kaviar-9852.jpg). Local asset: `reviewed-commons-71231881.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
 - **Halve Hahn (Röggelchen, Zwiebeln, Senf, mittelalter Holländer)** — © Superbass / CC BY-SA 4.0 (via Wikimedia Commons). [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:2018-10-28-Halve_Hahn-9087.jpg). Local asset: `reviewed-commons-73944824.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Jamón de Teruel con espárragos blancos** — Juan Emilio Prades Bel. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Jam%C3%B3n_de_Teruel_con_esp%C3%A1rragos_blancos.jpg). Local asset: `reviewed-commons-130200044.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.

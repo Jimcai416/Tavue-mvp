@@ -191179,5 +191179,27 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 640,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-130200044",
+    "title": "File:Jamón de Teruel con espárragos blancos.jpg",
+    "author": "Juan Emilio Prades Bel",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Jam%C3%B3n_de_Teruel_con_esp%C3%A1rragos_blancos.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/f/fe/Jam%C3%B3n_de_Teruel_con_esp%C3%A1rragos_blancos.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "333a1489dec3aa7282fce0a17a71b36d02ce2ba4",
+    "name": "Jamón de Teruel con espárragos blancos",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-130200044.jpg",
+    "assetSha256": "9f0079c58fd4d3962bfa7f6261f3897c1993166a3fc6453a313ded23650561b4",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 720,
+    "requiresExactMenuName": true
   }
 ];
