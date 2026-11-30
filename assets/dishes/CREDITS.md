@@ -16206,3 +16206,7 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Tapa de gambas blancas** — Xemenendura. [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0); [source](https://commons.wikimedia.org/wiki/File:Tapa_de_gambas_blancas.jpg). Local asset: `reviewed-commons-19516932.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Mini Cocotte with pumpkin, chestnut and gorgonzola** — [Luca Nebuloni  from Milan, Italy](https://www.flickr.com/people/7897906@N06). [CC BY 2.0](https://creativecommons.org/licenses/by/2.0); [source](https://commons.wikimedia.org/wiki/File:Mini_Cocotte_with_pumpkin,_chestnut_and_gorgonzola_(8313383971).jpg). Local asset: `reviewed-commons-50854469.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.

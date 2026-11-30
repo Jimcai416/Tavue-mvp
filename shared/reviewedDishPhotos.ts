@@ -191631,5 +191631,28 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 720,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-50854469",
+    "title": "File:Mini Cocotte with pumpkin, chestnut and gorgonzola (8313383971).jpg",
+    "author": "Luca Nebuloni  from Milan, Italy",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mini_Cocotte_with_pumpkin,_chestnut_and_gorgonzola_(8313383971).jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/1/13/Mini_Cocotte_with_pumpkin%2C_chestnut_and_gorgonzola_%288313383971%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "02e5948aac6bffdf52686cb609bb3e47d887c3b6",
+    "name": "Mini Cocotte with pumpkin, chestnut and gorgonzola",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-50854469.jpg",
+    "assetSha256": "ceaa3199e49e935ad7786ed86dade302be16828e8f4faf8369e3d4dfc62aaf74",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 640,
+    "requiresExactMenuName": true,
+    "authorUrl": "https://www.flickr.com/people/7897906@N06"
   }
 ];
