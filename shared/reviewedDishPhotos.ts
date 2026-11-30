@@ -192570,5 +192570,27 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 720,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-73587897",
+    "title": "File:Škvarkové pečivo (Pagáč) 01.jpg",
+    "author": "Pohled 111",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%C5%A0kvarkov%C3%A9_pe%C4%8Divo_(Pag%C3%A1%C4%8D)_01.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3f/%C5%A0kvarkov%C3%A9_pe%C4%8Divo_%28Pag%C3%A1%C4%8D%29_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "e285aa815c9eed40b8b321262cec3d75c6035123",
+    "name": "Škvarkové pečivo (Pagáč)",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-73587897.jpg",
+    "assetSha256": "d03a8e1e69be1659b46ff7b14204f6bd03439f8da99d89d2e80748934ae78dcb",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 720,
+    "requiresExactMenuName": true
   }
 ];

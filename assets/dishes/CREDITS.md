@@ -16320,3 +16320,7 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Dark nougat from St Didier, Vaucluse, France** — Véronique PAGNIER. [Public domain](https://creativecommons.org/publicdomain/mark/1.0/); [source](https://commons.wikimedia.org/wiki/File:Nougat_noir.JPG). Local asset: `reviewed-commons-11536468.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Škvarkové pečivo (Pagáč)** — Pohled 111. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:%C5%A0kvarkov%C3%A9_pe%C4%8Divo_(Pag%C3%A1%C4%8D)_01.jpg). Local asset: `reviewed-commons-73587897.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
