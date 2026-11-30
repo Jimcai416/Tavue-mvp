@@ -16304,3 +16304,7 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Spaghetti alla Pescatora** — Anagoria. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:20240509_Corfu_RestaurantAglio_e_Olio_Spaghetti_alla_Pescatora_anagoria.jpg). Local asset: `reviewed-commons-178145493.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Beef roulade with potato dumplings** — Benreis. [CC BY 3.0](https://creativecommons.org/licenses/by/3.0); [source](https://commons.wikimedia.org/wiki/File:Roulade_Kloesse_Zur_Linde_Wilmersreuth.JPG). Local asset: `reviewed-commons-48557055.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.

@@ -192478,5 +192478,29 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 960,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-48557055",
+    "title": "File:Roulade Kloesse Zur Linde Wilmersreuth.JPG",
+    "author": "Benreis",
+    "license": "CC BY 3.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Roulade_Kloesse_Zur_Linde_Wilmersreuth.JPG",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/9/96/Roulade_Kloesse_Zur_Linde_Wilmersreuth.JPG?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "bddef545ebc7f27f7375d8a12210710ebe14f43d",
+    "name": "Beef roulade with potato dumplings",
+    "aliases": [],
+    "proteins": [
+      "beef"
+    ],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-48557055.jpg",
+    "assetSha256": "8febf68170f204e7b114f3faa41bd5358ed794887451014d34490c18baf48233",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 690,
+    "requiresExactMenuName": true
   }
 ];
