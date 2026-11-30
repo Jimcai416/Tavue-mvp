@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChYcGNXiurqLE6sk2YM1Y",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": false,\n    \"photograph\": false,\n    \"phone\": false,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 2,\n    \"lighting\": 2,\n    \"composition\": 1,\n    \"appeal\": 1\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Thumbnail shows interior kitchen/dining space with copper cookware and decorative items\",\n    \"No finished dish is visible or prominent in the thumbnail\",\n    \"No food subject is identifiable in center-cover area\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"No finished, exposed dish visible in either image\",\n    \"Subject is a restaurant kitchen interior, not a food photograph\",\n    \"No readable food components in phone thumbnail\",\n    \"Image is an architectural/interior photograph, not a food photograph\"\n  ],\n  \"reason\": \"Rejection: This is an interior photograph of La Mère Poulard restaurant kitchen at Mont St Michel, showing copper cookware and dining space decoration. It is not a photograph of a finished dish. No food subject is visible, prominent, or appetising in either the full image or the phone thumbnail. The image fails identity (no dish), quality (no food present), photograph (interior architectural shot), and phone (no food visible in thumbnail) checks. This does not meet the requirement for a finished, exposed, likely photographic dish.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1747,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 383,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
