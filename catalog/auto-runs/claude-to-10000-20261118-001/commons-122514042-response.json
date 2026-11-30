@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChZRgmvHfnnTyZ6ngWi42",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Full image: pale, cooked squid/calamari strips with diced golden potatoes, red paprika seasoning, in a dark pan\",\n    \"Phone thumbnail: compact rendering of mixed squid and potato components with reddish seasoning\",\n    \"Both show finished, cooked state with natural colour and appetising presentation\"\n  ],\n  \"phone_observations\": [\n    \"Thumbnail shows recognisable mixed components at readable scale\",\n    \"Reddish seasoning visible throughout\",\n    \"Golden potato dice and pale protein clearly present\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title is 'Patatas Bravas' (potatoes with spicy sauce), but the full image shows prominent squid/calamari strips interspersed with potatoes—a significant identity mismatch\",\n    \"Classical patatas bravas is a potato-only dish; this appears to be a squid and potato preparation, contradicting the named dish\",\n    \"No explicit animal identifier in source description; squid/calamari species cannot be claimed without named source text\"\n  ],\n  \"reason\": \"Identity check fails: the full source photograph shows a mixed squid and potato dish, but the source title 'Patatas Bravas' refers only to potatoes with sauce. This is a substantial deviation from the named dish. The source description does not name any seafood or animal protein, so squid/calamari cannot be claimed in protein_evidence. The photograph quality, sharpness, lighting and composition are all acceptable, and the dish is finished and appetising, but the contradiction between title and visible content—and the absence of explicit animal naming in the source—means the identity check cannot pass.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1732,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 520,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
