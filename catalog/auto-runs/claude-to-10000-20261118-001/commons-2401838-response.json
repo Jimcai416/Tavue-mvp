@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChYNkLhkWPmSP9Dv4SdY4",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 3\n  },\n  \"visible_support\": [\n    \"Dark cooked sausage segments stacked on white plate with parchment\",\n    \"Deep red jam in white container consistent with lingonberry\",\n    \"Napkins and utensils present in both images\",\n    \"Finished, exposed dish at service stage\"\n  ],\n  \"phone_observations\": [\n    \"Sausage clearly visible and identifiable in thumbnail\",\n    \"Red jam accompaniment visible\",\n    \"Plate and service materials evident\",\n    \"Adequate detail for dish recognition\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title describes 'blood sausage' but sausage species cannot be definitively verified from appearance alone and blood sausage/offal-based products are not in the allowed protein category list\",\n    \"Protein categories (chicken/beef/pork/duck/lamb/seafood) do not include sausage as a named species and the animal source of this blood sausage is not explicitly stated in the title or description\",\n    \"No exact animal source quote (e.g., 'pork blood sausage') provided in source metadata\"\n  ],\n  \"reason\": \"While the photograph is sharp, well-lit, appetising and clearly shows a finished dish of blood sausage with lingonberry jam in proper service presentation, the protein cannot be supported. 'Blood sausage' is not an allowed protein category, and the source title does not explicitly name the animal species (pork, beef, etc.) from which the sausage is made. The instructions prohibit guessing animal species and require an exact source quote naming the protein. Without a source statement like 'pork blood sausage', the dish cannot be verified against the allowed protein categories and must be held.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1758,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 528,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}

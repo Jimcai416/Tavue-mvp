@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChYNkLhFdiaqeFNvBUAo5",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 3,\n    \"composition\": 4,\n    \"appeal\": 2\n  },\n  \"visible_support\": [\n    \"Dark cooked sausage segments in white disposable container\",\n    \"Aluminium foil wrapping visible in background\",\n    \"Grill kiosk setting evident from packaging\"\n  ],\n  \"phone_observations\": [\n    \"Sausage subject visible and prominent in thumbnail\",\n    \"Container and foil wrapping clearly shown\",\n    \"Dark colouring consistent across both images\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title describes 'blood sausage' but blood is not an allowed protein category\",\n    \"Species of meat in sausage not explicitly named in source description\",\n    \"Cannot verify which animal(s) contribute to mustamakkara composition from visual inspection alone\"\n  ],\n  \"reason\": \"Rejection: The source identifies this as mustamakkara (Finnish blood sausage). Blood sausage/blood as a protein category is not in the allowed set (chicken/beef/pork/duck/lamb/seafood). The description does not explicitly name which animal meat is in the sausage, only that it contains blood. Without an exact source quote naming a specific allowed protein species, protein_evidence cannot be populated. Per rules, unknown meat species or sausage with unspecified composition requires hold or rejection. The generic 'sausage' descriptor does not satisfy the requirement for an exact named animal quote.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1798,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 445,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
