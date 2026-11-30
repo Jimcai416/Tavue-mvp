@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChZDgR9VLAUxyS5uSBTr8",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"reject\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [],\n  \"phone_observations\": [\n    \"Thumbnail shows a bakery display case with multiple sandwich and pastry items\",\n    \"Items are stacked and displayed in rows behind glass\",\n    \"Individual sandwiches and baked goods are visible but not distinctly separated\",\n    \"No single finished dish is prominently featured for individual review\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title describes a display case collection, not a single identifiable dish\",\n    \"Multiple different sandwiches and pastries are present; no specific sandwich or pastry can be reliably identified as the subject\",\n    \"Sandwich fillings are not clearly readable from the photograph\",\n    \"Exact ingredients and regional variants cannot be determined from the image\",\n    \"No canonical dish name can be extracted from 'Display case of Pâtisserie Saveurs'\"\n  ],\n  \"reason\": \"This is a bakery display case photograph showing multiple items (sandwiches, pastries, breads) rather than a single finished dish. The source description is 'Display case of Pâtisserie Saveurs'—a collection title, not a specific dish identity. While the photograph quality is acceptable, the identity check fails because no single, distinct, identifiable finished dish can be isolated and matched to a canonical name. The composition is a retail display rather than a food photograph intended to review one dish. Tavue requires individual dish review with explicit identity match to source title/description.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1741,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 462,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
