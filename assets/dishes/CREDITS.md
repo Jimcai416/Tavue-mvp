@@ -16312,3 +16312,7 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Cellentani al sugo** — Marica Massaro. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Cellentani_al_sugo.jpg). Local asset: `reviewed-commons-164203493.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Ecuadorian beef empanadas** — Eruperti. [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.en); [source](https://commons.wikimedia.org/wiki/File:Empanada_de_carne_de_res.jpg). Local asset: `reviewed-commons-159387713.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.

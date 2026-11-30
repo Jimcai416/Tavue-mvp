@@ -192524,5 +192524,29 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 720,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-159387713",
+    "title": "File:Empanada de carne de res.jpg",
+    "author": "Eruperti",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Empanada_de_carne_de_res.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/d/dd/Empanada_de_carne_de_res.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "d67cb095f4d9daedc8fb7a7c0c969468e74e6a52",
+    "name": "Ecuadorian beef empanadas",
+    "aliases": [],
+    "proteins": [
+      "beef"
+    ],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-159387713.jpg",
+    "assetSha256": "28c3a6a1001caf5fab6f6359a3073043404a418d21fea0d3775553a5729f1f19",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 720,
+    "requiresExactMenuName": true
   }
 ];
