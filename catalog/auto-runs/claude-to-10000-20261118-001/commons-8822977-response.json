@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011ChYLiuXAbRYj5NbMkq6MM",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"hold\",\n  \"canonical_name\": null,\n  \"evidence_quote\": null,\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 4,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Cooked minced meat patty, browned and seared, right side of plate\",\n    \"Pasta salad components: corn pasta tubes, greens, red pepper strips, olives, visible in phone thumbnail\",\n    \"Plated presentation on black plate\",\n    \"Natural daylight or warm indoor lighting\"\n  ],\n  \"phone_observations\": [\n    \"Minced meat patty prominent in lower right\",\n    \"Pasta salad components clearly visible in upper left\",\n    \"Both dish elements discernible at thumbnail scale\",\n    \"Adequate contrast between components\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Title states 'Minced meat patties' but source does not specify meat species (beef, pork, lamb, etc.)\",\n    \"Description 'Minced meat patties and pasta salad' uses generic 'meat' without explicit animal identification\",\n    \"Species cannot be inferred from appearance alone\",\n    \"No explicit protein quote naming a specific animal present in source title or description\"\n  ],\n  \"reason\": \"Image quality, photography, and phone thumbnail all pass. However, the source title and description use only generic 'meat' and 'minced meat' without naming a specific animal species (chicken/beef/pork/duck/lamb/seafood). Per protocol, unknown or unspecified meat species requires hold. The canonical name cannot be established without explicit species identification in the source metadata.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1741,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 464,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
