@@ -1,6 +1,6 @@
 # Continuous Claude photo campaign
 
-Status: **planning**. Updated: 2026-11-30T14:01:01.691940+00:00.
+Status: **discovering**. Updated: 2026-11-30T14:01:12.866983+00:00.
 
 - Bundled approved photographs: **8,537 / 10,000**.
 - Newly integrated in this campaign: 6,468.
