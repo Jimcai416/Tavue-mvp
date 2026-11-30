@@ -16135,3 +16135,7 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Macarrones gratinados** — Juan Emilio Prades Bel. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0); [source](https://commons.wikimedia.org/wiki/File:Macarrones_gratinados.jpg). Local asset: `reviewed-commons-143598587.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Crème brûlée vanille** — [Benoît Prieur](https://www.wikidata.org/wiki/Q42790984). [CC0](https://creativecommons.org/publicdomain/zero/1.0/deed.en); [source](https://commons.wikimedia.org/wiki/File:Cr%C3%A8me_br%C3%BBl%C3%A9e_vanille_(Le_Caf%C3%A9_Fran%C3%A7ais)_f%C3%A9vrier_2023.jpg). Local asset: `reviewed-commons-128857508.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.

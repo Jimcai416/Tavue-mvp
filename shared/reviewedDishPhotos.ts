@@ -191044,5 +191044,28 @@ export const reviewedDishPhotos: DishPhoto[] = [
     "width": 960,
     "height": 720,
     "requiresExactMenuName": true
+  },
+  {
+    "id": "commons-128857508",
+    "title": "File:Crème brûlée vanille (Le Café Français) février 2023.jpg",
+    "author": "Benoît Prieur",
+    "license": "CC0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cr%C3%A8me_br%C3%BBl%C3%A9e_vanille_(Le_Caf%C3%A9_Fran%C3%A7ais)_f%C3%A9vrier_2023.jpg",
+    "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/1/11/Cr%C3%A8me_br%C3%BBl%C3%A9e_vanille_%28Le_Caf%C3%A9_Fran%C3%A7ais%29_f%C3%A9vrier_2023.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "commonsSha1": "c2f717514cb80932391796525fa36686dc7a1d0d",
+    "name": "Crème brûlée vanille",
+    "aliases": [],
+    "proteins": [],
+    "approved": true,
+    "kind": "photograph",
+    "asset": "reviewed-commons-128857508.jpg",
+    "assetSha256": "ea69f296d13aacff14e83059325b9738ef960dc4a012e509b854a84d2ebc7a1c",
+    "reviewedAt": "2026-11-30",
+    "reviewNote": "User-authorized automatic Claude API review (claude-haiku-4-5-20251001). Full source photograph and actual phone cover reviewed together; current source metadata and licence checked by code. Hidden recipe details are source-declared. Resized JPEG without additional physical crop or generation. Representative image; no allergen guarantee.",
+    "width": 960,
+    "height": 661,
+    "requiresExactMenuName": true,
+    "authorUrl": "https://www.wikidata.org/wiki/Q42790984"
   }
 ];
