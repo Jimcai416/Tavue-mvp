@@ -1,11 +1,11 @@
 # Continuous Claude photo campaign
 
-Status: **planning**. Updated: 2026-11-30T22:27:58.876050+00:00.
+Status: **planning**. Updated: 2026-11-30T22:28:30.100699+00:00.
 
 - Bundled approved photographs: **8,567 / 10,000**.
 - Newly integrated in this campaign: 6,498.
 - Candidates: 65,165; processed: 65,165; pending: 0.
-- Cumulative accounted/reserved API cost: **$546.595687 / $600.00**.
+- Cumulative accounted/reserved API cost: **$546.558580 / $600.00**.
 - This includes $9.440475 of verified prior usage; the allowance is not reset by rounds or restarts.
 - Search rounds started: 5390.
 - Search focus: Europe, with Spain, Italy and France first.
