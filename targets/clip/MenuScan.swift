@@ -45,6 +45,8 @@ enum MenuScanner {
         .flatMap { URL(string: $0) }
     private static let endpoint = (previewOrigin ?? URL(string: "https://dishlens-api.jimcai416.workers.dev")!)
         .appendingPathComponent("scan")
+    static let privacyURL = (previewOrigin ?? URL(string: "https://dishlens-api.jimcai416.workers.dev")!)
+        .appendingPathComponent("privacy")
 
     static func photoURL(_ asset: String?) -> URL? {
         guard let asset, UUID(uuidString: asset) != nil else { return nil }
