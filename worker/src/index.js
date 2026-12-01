@@ -784,7 +784,7 @@ function pageTemplate(title, body) {
   )}</h1></header>${body}</main></body></html>`;
 }
 
-function privacyPage(env) {
+export function privacyPage(env, geminiEnabled = false) {
   const contact = env.SUPPORT_EMAIL
     ? `<a href="mailto:${escapeHtml(env.SUPPORT_EMAIL)}">${escapeHtml(
         env.SUPPORT_EMAIL
@@ -794,12 +794,13 @@ function privacyPage(env) {
   return pageTemplate(
     "Privacy Policy",
     `
-<p class="meta">Effective 10 August 2026 · Tavue beta</p>
-<p>Tavue helps people understand restaurant menus. This policy explains the limited data used to provide and improve the beta.</p>
+<p class="meta">${geminiEnabled ? "Effective 1 December 2026 · Tavue 1.1" : "Effective 10 August 2026 · Tavue beta"}</p>
+<p>Tavue helps people understand restaurant menus. This policy explains the limited data used to provide and improve Tavue.</p>
 
 <h2>Menu scans</h2>
 <p>When you choose to scan, the menu photo is sent securely to Tavue’s Cloudflare-hosted service and then to Anthropic’s commercial API for menu recognition and translation. Tavue does not save the menu photo in its own storage. Anthropic normally deletes API inputs and outputs within 30 days, subject to limited safety, legal, and contractual exceptions.</p>
 <p>The resulting menu is returned to your device. Recent-menu history is stored locally on your device. To find representative dish images, Tavue may send short food-name search queries—not the menu photo or your identifier—to Brave Search or Google Programmable Search.</p>
+${geminiEnabled ? "<p>For missing dish illustrations, Tavue sends dish names and food details to Google’s paid Gemini API. Tavue does not send the original menu photo or your installation identifier to Gemini. Generated illustrations and dish-matching information are stored by Tavue on Cloudflare so the same dishes can reuse an existing illustration. This also applies when you scan with the Tavue App Clip.</p>" : ""}
 
 <h2>Order History and dish-photo drafts</h2>
 <p>When you open Show server, Tavue can save the selected dishes in Order History on your device. You may later choose a real photo for an ordered dish. In the 0.9 beta, that contribution photo is compressed and saved only on your device. It is not uploaded to Tavue, reviewed, displayed publicly, or used to grant scan credits yet. The app labels this state clearly. You can delete an Order History entry at any time; Tavue then removes both the entry and its associated dish-photo drafts from that device.</p>
