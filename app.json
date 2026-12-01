@@ -2,7 +2,7 @@
   "expo": {
     "name": "Tavue",
     "slug": "dishlens",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "default",
     "icon": "./assets/tavue-icon.png",
     "userInterfaceStyle": "light",
@@ -15,6 +15,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.playbook.dishlens",
+      "appleTeamId": "JPHT9663X6",
       "infoPlist": {
         "NSCameraUsageDescription": "Tavue uses the camera to scan menus and let you add real photos of dishes you ordered.",
         "NSPhotoLibraryUsageDescription": "Tavue lets you choose menu photos and real photos of dishes you ordered.",
@@ -46,6 +47,7 @@
       "backgroundColor": "#F7F3EE"
     },
     "plugins": [
+      "@bacons/apple-targets",
       [
         "expo-image-picker",
         {
