@@ -18,6 +18,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import { TAB_BAR_CONTENT_INSET } from "../components/BottomTabBar";
+import { useAdaptiveLayout } from "../components/AdaptiveLayout";
 import GlassSurface, { EdgeGlass } from "../components/GlassSurface";
 import { track } from "../lib/analytics";
 import {
@@ -256,6 +257,7 @@ export default function OrderHistoryScreen({
 }) {
   const t = useT();
   const insets = useSafeAreaInsets();
+  const { bottomNavOverlay } = useAdaptiveLayout();
   const [orders, setOrders] = useState<SavedOrder[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -544,7 +546,7 @@ export default function OrderHistoryScreen({
             styles.listContent,
             {
               paddingTop: insets.top + HEADER_HEIGHT + space(5),
-              paddingBottom: insets.bottom + TAB_BAR_CONTENT_INSET,
+              paddingBottom: insets.bottom + (bottomNavOverlay ? TAB_BAR_CONTENT_INSET : space(6)),
             },
           ]}
           ListHeaderComponent={

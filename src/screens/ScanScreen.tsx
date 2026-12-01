@@ -128,7 +128,7 @@ export default function ScanScreen({
 }) {
   const t = useT();
   const insets = useSafeAreaInsets();
-  const { contentWidth, sideNavigation, short } = useAdaptiveLayout();
+  const { bottomNavOverlay, contentWidth, sideNavigation, short } = useAdaptiveLayout();
   const usesTallHeroGlyphs = [
     "Chinese (Simplified)",
     "Chinese (Traditional)",
@@ -348,7 +348,7 @@ export default function ScanScreen({
     ? history
     : history.slice(0, DEFAULT_RECENT_COUNT);
   const useColumns = contentWidth >= 620 && history.length > 0;
-  const bottomPadding = insets.bottom + (sideNavigation ? space(6) : TAB_BAR_CONTENT_INSET);
+  const bottomPadding = insets.bottom + (bottomNavOverlay ? TAB_BAR_CONTENT_INSET : space(6));
 
   return (
     <View style={styles.container}>

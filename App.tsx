@@ -21,10 +21,9 @@ import OrderHistoryScreen from "./src/screens/OrderHistoryScreen";
 import ProfileScreen from "./src/screens/ProfileScreen";
 import { Screen, ScanResult } from "./src/types";
 import { colors } from "./src/theme";
-import { AmbientBackdrop } from "./src/components/GlassSurface";
-import AdaptiveLayout from "./src/components/AdaptiveLayout";
 import { GeneratedDishPhotoProvider } from "./src/components/GeneratedDishPhoto";
-import BottomTabBar, { type RootTab } from "./src/components/BottomTabBar";
+import type { RootTab } from "./src/components/BottomTabBar";
+import RootNavigation from "./src/components/RootNavigation";
 import { track } from "./src/lib/analytics";
 import { captureOperationalError, withMonitoring } from "./src/lib/monitoring";
 
@@ -182,11 +181,12 @@ function App() {
           <StatusBar
             barStyle="dark-content"
           />
-          <AmbientBackdrop />
-
-          <AdaptiveLayout navigation={screen.name !== "results" && !historyDetailOpen && !scanBusy ? (
-            <BottomTabBar activeTab={screen.name} compact={tabBarCompact} onSelect={showRootTab} />
-          ) : null}>
+          <RootNavigation
+            activeTab={screen.name === "results" ? "scan" : screen.name}
+            hidden={screen.name === "results" || historyDetailOpen || scanBusy}
+            compact={tabBarCompact}
+            onSelect={showRootTab}
+          >
           {screen.name === "scan" && (
             <ScanScreen
               onResult={showResults}
@@ -213,7 +213,7 @@ function App() {
             <ProfileScreen onTabBarCompactChange={setTabBarCompact} />
           )}
 
-          </AdaptiveLayout>
+          </RootNavigation>
         </View>
       </View>
     </SafeAreaProvider>

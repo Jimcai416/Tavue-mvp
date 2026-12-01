@@ -1,6 +1,6 @@
-import React, { createContext, useContext, useMemo } from "react";
+import React, { createContext, useContext, useMemo, useState } from "react";
 import { Image, StyleSheet, Text, View } from "react-native";
-import type { ImageSourcePropType, StyleProp, ViewStyle } from "react-native";
+import type { ImageResizeMode, ImageSourcePropType, StyleProp, ViewStyle } from "react-native";
 import type { Dish } from "../types";
 import { fonts } from "../theme";
 
@@ -26,7 +26,9 @@ const menuSignatures = [
 const GeneratedPhotoContext = createContext(false);
 
 function dishName(dish: Dish): string {
-  return dish.original_name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+  return dish.original_name
+    .replace(/(?:\s*[,·:–—-]\s*|\s+)(?:[$€£]\s*\d+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?\s*(?:USD|CAD|GBP|EUR))\s*$/iu, "")
+    .normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
     .replace(/[^a-z0-9]+/g, " ").trim();
 }
 
@@ -38,20 +40,34 @@ export function GeneratedDishPhotoProvider({ dishes, children }: React.PropsWith
   return <GeneratedPhotoContext.Provider value={enabled}>{children}</GeneratedPhotoContext.Provider>;
 }
 
-export function useGeneratedDishPhoto(dish: Dish | null): ImageSourcePropType | undefined {
+export function useDishImage(dish: Dish | null) {
   const enabled = useContext(GeneratedPhotoContext);
-  return enabled && dish && !dish.image_url ? photos.get(dishName(dish)) : undefined;
+  const [failedRemote, setFailedRemote] = useState<string>();
+  const [failedGenerated, setFailedGenerated] = useState<ImageSourcePropType>();
+  const uri = dish?.image_url?.trim();
+  const generatedSource = enabled && dish ? photos.get(dishName(dish)) : undefined;
+
+  if (uri && failedRemote !== uri) {
+    return { source: { uri }, generated: false, onError: () => setFailedRemote(uri) };
+  }
+  if (generatedSource && failedGenerated !== generatedSource) {
+    return { source: generatedSource, generated: true, onError: () => setFailedGenerated(generatedSource) };
+  }
+  return null;
 }
 
-export default function GeneratedDishPhoto({ source, style }: {
+export default function DishPhoto({ source, generated, style, resizeMode = "cover", onError }: {
   source: ImageSourcePropType;
+  generated: boolean;
   style: StyleProp<ViewStyle>;
+  resizeMode?: ImageResizeMode;
+  onError: () => void;
 }) {
   return (
     <View style={[styles.frame, style]}>
-      <Image source={source} style={styles.image} resizeMode="cover"
-        accessibilityLabel="AI-generated dish illustration by Gemini" />
-      <Text style={styles.badge} accessible={false}>AI</Text>
+      <Image source={source} style={styles.image} resizeMode={resizeMode} onError={onError}
+        accessibilityLabel={generated ? "AI-generated dish illustration by Gemini" : undefined} />
+      {generated && <Text style={styles.badge} accessible={false}>AI</Text>}
     </View>
   );
 }

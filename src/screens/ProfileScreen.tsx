@@ -2,6 +2,7 @@ import React from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TAB_BAR_CONTENT_INSET } from "../components/BottomTabBar";
+import { useAdaptiveLayout } from "../components/AdaptiveLayout";
 import GlassSurface, { EdgeGlass } from "../components/GlassSurface";
 import { useT } from "../lib/i18n";
 import { useTabBarMinimizeOnScroll } from "../lib/tabBarScroll";
@@ -25,6 +26,7 @@ export default function ProfileScreen({
 }) {
   const t = useT();
   const insets = useSafeAreaInsets();
+  const { bottomNavOverlay } = useAdaptiveLayout();
   const handleTabBarScroll = useTabBarMinimizeOnScroll(onTabBarCompactChange);
 
   return (
@@ -50,7 +52,7 @@ export default function ProfileScreen({
           styles.content,
           {
             paddingTop: insets.top + HEADER_HEIGHT + space(6),
-            paddingBottom: insets.bottom + TAB_BAR_CONTENT_INSET,
+            paddingBottom: insets.bottom + (bottomNavOverlay ? TAB_BAR_CONTENT_INSET : space(6)),
           },
         ]}
       >

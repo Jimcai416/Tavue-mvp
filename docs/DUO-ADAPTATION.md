@@ -25,9 +25,9 @@ Production's default image is intentionally unchanged; use `duo` for this test.
 - The home screen uses two columns when at least 620 content points and recent
   menus are available. Scan actions sit with the menu pass in the left column,
   and recent menus fill the right column.
-- The navigation rail sits at the right safe edge in wide windows and split
-  windows with sufficient width. Narrow portrait windows retain bottom
-  navigation. The scan header can use the full safe width above the rail.
+- On iOS, UIKit positions the native tab bar for the current window and device
+  pose. The app measures the tab screen's safe areas for its content. On Web
+  and Android, the existing adaptive navigation remains in use.
 - Menu results use two columns above 700 content points, one below it.
 - Horizontal system safe-area insets apply to the app content and navigation.
 - Short windows reduce the home ticket's typography and vertical padding.
