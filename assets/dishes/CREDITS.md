@@ -16340,3 +16340,8 @@ Original uploader was  שנילי  at  he.wikipedia. [CC BY-SA 3.0](https://crea
 ### Claude automatic intake claude-to-10000-20261118-001
 
 - **Plato de tripitas** — Carlillasa. [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0); [source](https://commons.wikimedia.org/wiki/File:Plato_de_tripitas.jpg). Local asset: `reviewed-commons-136654585.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+
+### Claude automatic intake claude-to-10000-20261118-001
+
+- **Fried Cheese Curds** — User: (WT-shared) WineCountryInn at  wts wikivoyage. [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0); [source](https://commons.wikimedia.org/wiki/File:Fried_Cheese_Curds_Green_Bay_Wisconsin.JPG). Local asset: `reviewed-commons-22986796.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
+- **Fritto di mozzarella** — [Franzconde](https://www.flickr.com/photos/79928508@N00/). [CC BY 2.0](https://creativecommons.org/licenses/by/2.0); [source](https://commons.wikimedia.org/wiki/File:Fritto_di_mozzarella.jpg). Local asset: `reviewed-commons-49039115.jpg`. Claude API reviewed full and phone images. Resized JPEG without additional pixel crop.
