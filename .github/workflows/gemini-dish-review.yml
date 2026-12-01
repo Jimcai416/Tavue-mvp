@@ -1,12 +1,8 @@
 name: Generate Gemini dish review images
 
 on:
-  workflow_dispatch:
-    inputs:
-      review_certificate:
-        description: Public PEM certificate for encrypting the review archive
-        required: true
-        type: string
+  push:
+    branches: [codex/gemini-dish-review-once-20261201]
 
 permissions:
   contents: read
@@ -17,7 +13,7 @@ concurrency:
 
 jobs:
   generate:
-    if: github.run_attempt == 1
+    if: github.event.created && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -28,7 +24,32 @@ jobs:
       - name: Generate and encrypt review batch
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          REVIEW_CERTIFICATE: ${{ inputs.review_certificate }}
+          REVIEW_CERTIFICATE: |
+            -----BEGIN CERTIFICATE-----
+            MIIEHTCCAoWgAwIBAgIUcricRIF9zE5IynwLnfEo8ZnO9pMwDQYJKoZIhvcNAQEL
+            BQAwHjEcMBoGA1UEAwwTVGF2dWUgR2VtaW5pIFJldmlldzAeFw0yNjEyMDEwMDI2
+            MTlaFw0yNzEyMDEwMDI2MTlaMB4xHDAaBgNVBAMME1RhdnVlIEdlbWluaSBSZXZp
+            ZXcwggGiMA0GCSqGSIb3DQEBAQUAA4IBjwAwggGKAoIBgQC6dqjMtiWhVCySsEjq
+            oLO7V1KQkkUoQWkrYluOIAt1z5wlJvs2/7cPnlf8lF1UGXYbr3EGF/9dFiwaHNEt
+            KXtITGYnC4yp6ncJnLd2iRdYziAmwkQK4NMtqzknO7Bn1N7UBuUQxg2x/RYKxYRs
+            fyD6uqBgzn0JIrOOq/R2xavY8XYAyzZ/2yW14c3rrCFXpHL/Ano2lkJOqoFSg8yo
+            GsvZXDSIvQyLnBOrwF3Dvvdbb5ELVzncZIvByaqWRMapWWaNA29P+rCAXEg+0IoA
+            +9Vuk71cRiCgI7x0lHfpTf1rtAYCuaY3+lHHMZ6CCRriZTCP1AYXY3ZXxdBtG0wK
+            GRTteLuczU+Vz6N7/X/4Fhwgb+vaWBd9jFhA/o5r9EBZfF6o0aRJLjyTZ6ywc+V9
+            b6eclIg9WJ+7eA7R3nliIJVa0lSKrmv1LuoNFk478IBJ8m4NKnv8z/9mIIfm209X
+            oiYSY5qoGDVPRCtFSQmn6M/V79k5OUFFAx6BcV/6i3MkxO8CAwEAAaNTMFEwHQYD
+            VR0OBBYEFIN9D1dRbzbvqJiJ51R2OOvfYpnxMB8GA1UdIwQYMBaAFIN9D1dRbzbv
+            qJiJ51R2OOvfYpnxMA8GA1UdEwEB/wQFMAMBAf8wDQYJKoZIhvcNAQELBQADggGB
+            AK0Tz6G8BgEPN2suowIlISM8bJ8BpYx66gt9GJhZ7cvw15Tsc6I0z1zVu71L9wRk
+            7EWmb7w+j738aL8PqxliHoKYdFAy+J9d63lfYOIed3Z1vCc2edllPU2MdZ9Ghz4j
+            4N6OZ9oDvu1Jig3Flf7DfFnxXyHu7iVIAD4gMYvVo0tTxTFGzjXrYCK7z6I+eGn0
+            pxsx2FiT019QMwQalazROpLkns+iEstffRfbZQE/HqnF3ZjmztpOeX4MsyxHRHl/
+            BLIbEUiSsF6u2Pk8Z2ycTeESNzbNfFAVKtzxBSHCUq1yMW+TOvX/GgK25Wm0DFVg
+            uORwnVTnuw+WNVEGN7NxtBUXWkHxUX7bLlBygp9e4bY4xaYK2bGV26j2ZFd4wN0i
+            5YNfCUXJc49ksJ0ACn6QMQhVTXfdVUiCTPmzcvHWB8/DuhceZlfL7cNkG1W6R56+
+            q78UIWEvByFRJMFVtck1Um9cK7ADWVj5a9pOs5Ee8oVo83EeKHo2c1DbU9ktMVvc
+            rQ==
+            -----END CERTIFICATE-----
         run: python3 scripts/photos/generate_gemini_review.py
 
       - name: Upload encrypted review archive
