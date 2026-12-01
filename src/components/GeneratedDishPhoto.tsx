@@ -49,7 +49,7 @@ export default function GeneratedDishPhoto({ source, style }: {
 }) {
   return (
     <View style={[styles.frame, style]}>
-      <Image source={source} style={StyleSheet.absoluteFill} resizeMode="cover"
+      <Image source={source} style={styles.image} resizeMode="cover"
         accessibilityLabel="AI-generated dish illustration by Gemini" />
       <Text style={styles.badge} accessible={false}>AI</Text>
     </View>
@@ -58,6 +58,7 @@ export default function GeneratedDishPhoto({ source, style }: {
 
 const styles = StyleSheet.create({
   frame: { overflow: "hidden" },
+  image: { width: "100%", height: "100%" },
   badge: {
     position: "absolute",
     right: 4,
