@@ -2,7 +2,7 @@
   <img src="./assets/tavue-icon.png" alt="Tavue app icon" width="128" />
   <h1>Tavue</h1>
   <p>Point Tavue at any restaurant menu. See every dish in your language.</p>
-  <p><strong>Version 0.9.0 · Order History and real-photo contributions</strong></p>
+  <p><strong>Version 1.1 · App Clip and automatic dish illustrations</strong></p>
 </div>
 
 Tavue turns a photo of a restaurant menu into a clear, visual guide. It
@@ -18,6 +18,10 @@ show the server.
 - Zero-install Web flow with mobile camera/photo upload and single-page deployment
 - Camera and photo-library menu scanning
 - Claude-powered OCR, translation and menu structuring
+- Tavue App Clip for scanning a printed menu and viewing translations and dish illustrations
+- On iOS, scans reuse approved reference photos and cached illustrations. Gemini
+  fills in eligible missing images as they are generated. AI illustrations are
+  labelled, and entries such as “Soup of the Day” can stay without an image.
 - Menu sections, dietary filters and compact visual dish cards
 - Dish explanations, ingredients, prices and ordering advice
 - Allergen and dietary guidance with a visible confirmation warning
@@ -31,24 +35,22 @@ show the server.
 - Restaurant confirmation and one real-photo contribution slot per ordered dish
 - Moderation-ready photo status and scan-credit reward records
 - Nine interface languages
-- Local history for the ten most recent menus
+- Local history for up to 250 menus on mobile and ten on Web
 - Liquid Glass navigation on supported iOS versions, with BlurView fallbacks
 
 The paywall prototype remains in the repository for future development, but it
 is not reachable and does not limit the beta.
 
-Contribution photos in v0.9.0 are compressed and saved only on the user's
-device. Cloud upload, accounts, review decisions and scan-credit grants remain
-disabled until the moderation backend is introduced in the next beta.
+Contribution photos are compressed and saved on the user's device.
 
-## Beta safeguards
-
-Version 0.9.0 retains the infrastructure required for controlled testing:
+## Privacy and safeguards
 
 - Privacy-safe, first-party product analytics through Cloudflare Analytics Engine
 - Sentry crash monitoring with PII, screenshots and menu content disabled
-- Per-install burst and daily scan limits
+- Per-install burst protection and configurable daily scan limits
 - Explicit consent before a menu image is sent for AI processing
+- Gemini receives dish names and food details for illustrations. The menu photo
+  goes to Anthropic for recognition and translation.
 - Hosted privacy policy, support and health endpoints
 - Android microphone permission explicitly blocked
 
@@ -97,10 +99,15 @@ npx wrangler secret put GOOGLE_CSE_KEY
 npx wrangler secret put GOOGLE_CSE_CX
 ```
 
-The beta requires an anonymous client ID, limits each installation to six scan
-attempts per minute and allows 20 scans per day. Daily counters use
-`SCAN_LIMITS` when configured, otherwise the existing `FEEDBACK` KV namespace
-with isolated `scan:` keys.
+The scan API requires an anonymous client ID and limits each installation to six
+scan attempts per minute. When a daily limit is configured, counters use
+`SCAN_LIMITS` or the existing `FEEDBACK` KV namespace with isolated `scan:` keys.
+
+The iOS 1.1 release build and App Clip use the separate dish illustration Worker
+configured in `worker/wrangler.gemini-preview.jsonc`. It calls the existing scan
+API for translation, queues missing illustrations under a monthly generation
+limit, and stores new Gemini images in Cloudflare R2. The Gemini API key stays
+in the Worker’s secrets.
 
 Worker endpoints:
 
@@ -143,8 +150,12 @@ src/
     privacy.ts
 worker/
   src/index.js
+  src/gemini-preview.ts
   analytics.sql
   wrangler.toml
+  wrangler.gemini-preview.jsonc
+targets/
+  clip/                     # native SwiftUI App Clip
 docs/
   APP-STORE-PRIVACY.md
   PRIVACY-POLICY.md
@@ -157,7 +168,3 @@ docs/
 - TestFlight and EAS instructions: [`docs/TESTFLIGHT.md`](docs/TESTFLIGHT.md)
 - App Store privacy answers: [`docs/APP-STORE-PRIVACY.md`](docs/APP-STORE-PRIVACY.md)
 - Privacy policy source: [`docs/PRIVACY-POLICY.md`](docs/PRIVACY-POLICY.md)
-
-Before a public release, complete physical-device accessibility testing, review
-photo-source licensing and replace the paywall prototype with the chosen
-billing implementation.
