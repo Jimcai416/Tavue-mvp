@@ -1,0 +1,41 @@
+name: Generate Gemini dish review images
+
+on:
+  workflow_dispatch:
+    inputs:
+      review_certificate:
+        description: Public PEM certificate for encrypting the review archive
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gemini-dish-review
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Generate and encrypt review batch
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          REVIEW_CERTIFICATE: ${{ inputs.review_certificate }}
+        run: python3 scripts/photos/generate_gemini_review.py
+
+      - name: Upload encrypted review archive
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: gemini-dish-review-${{ github.run_id }}
+          path: ${{ runner.temp }}/gemini-dish-review.zip.cms
+          if-no-files-found: error
+          retention-days: 7
