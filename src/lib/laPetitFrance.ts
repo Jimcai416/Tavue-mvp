@@ -9,6 +9,30 @@ export function normalizeDishName(name: string): string {
     .replace(/[^a-z0-9]+/g, " ").trim();
 }
 
+const illustrationSignatures = [
+  "crepe au fromage de chevre", "crepe au fromage de brie", "crevettes sauce boursin",
+  "champignon portabella au quatre fromages", "bruschetta de flageolets",
+];
+const frenchNameVariants: ReadonlyMap<string, string> = new Map([
+  ["champignon portabella aux quatre fromages", "champignon portabella au quatre fromages"],
+  ["poulet aux porto", "poulet au porto"],
+]);
+
+export function frenchIllustrationName(dish: Dish): string {
+  const name = normalizeDishName(dish.original_name);
+  const notes = [dish.description, ...(dish.ingredients || [])].join(" ");
+  if (name === "bruchetta de figuelets" && /\bflageolets?\b/i.test(notes)) return "bruschetta de flageolets";
+  if (name === "ris de veau a la madeira" && /\bsweetbreads\b/i.test(notes) && /\bmadeira\b/i.test(notes)) {
+    return "ris de veau a la reine";
+  }
+  return frenchNameVariants.get(name) ?? name;
+}
+
+export function hasFrenchIllustrations(dishes: Dish[]): boolean {
+  const names = new Set(dishes.map(frenchIllustrationName));
+  return illustrationSignatures.filter((name) => names.has(name)).length >= 3;
+}
+
 const menuAnchors = [
   "crepe au fromage de chevre",
   "crepe au fromage de brie",

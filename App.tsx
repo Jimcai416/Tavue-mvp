@@ -198,7 +198,7 @@ function App() {
           )}
 
           {screen.name === "results" && (
-            <GeneratedDishPhotoProvider dishes={screen.result.dishes}>
+            <GeneratedDishPhotoProvider dishes={screen.result.dishes} job={screen.result.photo_job}>
               <ResultsScreen result={screen.result} onBack={showScan} />
             </GeneratedDishPhotoProvider>
           )}

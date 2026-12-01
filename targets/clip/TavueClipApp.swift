@@ -33,6 +33,9 @@ private struct MenuView: View {
     @State private var menuName: String?
     @State private var sections: [MenuSection] = []
     @State private var selected: MenuCard?
+    @State private var photoJob: PhotoJob?
+    @State private var photoAssets: [String?] = []
+    @State private var pendingImages = 0
     @State private var error: String?
     @State private var cameraDenied = false
     private let accent = Color(red: 0.69, green: 0.26, blue: 0.20)
@@ -70,6 +73,9 @@ private struct MenuView: View {
             .frame(maxWidth: .infinity)
         }
         .background(paper.ignoresSafeArea())
+        .task(id: photoJob?.id) {
+            if let photoJob { await refreshPhotos(photoJob) }
+        }
         .fullScreenCover(isPresented: $cameraOpen) {
             CameraPicker { image in
                 cameraOpen = false
@@ -92,6 +98,8 @@ private struct MenuView: View {
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                             }
+                        } else if let url = generatedURL(for: card) {
+                            generatedImage(url, fullSize: true)
                         }
                         dishText(card.dish)
                     }.padding()
@@ -154,7 +162,7 @@ private struct MenuView: View {
                 Text(error).foregroundStyle(accent)
                 if pendingPhoto != nil {
                     Button("Retry translation") {
-                        if scanLanguage != language { sessionId = UUID().uuidString }
+                        if scanLanguage != language { sessionId = "scan-" + UUID().uuidString }
                         startScan()
                     }.tint(accent)
                 }
@@ -175,6 +183,11 @@ private struct MenuView: View {
             Text("AI-assisted. Confirm ingredients and allergens with restaurant staff.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            if pendingImages > 0 {
+                Text("Creating dish illustrations · \(pendingImages)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             ForEach(sections) { section in
                 Text(section.id)
                     .font(.system(.title2, design: .serif))
@@ -183,6 +196,7 @@ private struct MenuView: View {
                     Button { selected = card } label: {
                         HStack(alignment: .top, spacing: 12) {
                             if let photo = card.photo { dishImage(photo, fullSize: false) }
+                            else if let url = generatedURL(for: card) { generatedImage(url, fullSize: false) }
                             dishText(card.dish)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -219,7 +233,7 @@ private struct MenuView: View {
                 .scaledToFit()
                 .frame(maxWidth: .infinity, maxHeight: 440)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(alignment: .bottomTrailing) { photoBadge(photo) }
+                .overlay(alignment: .bottomTrailing) { photoBadge(generated: photo.credit == nil) }
         } else {
             Image(photo.asset)
                 .resizable()
@@ -227,19 +241,64 @@ private struct MenuView: View {
                 .frame(width: 94, height: 85)
                 .clipped()
                 .clipShape(RoundedRectangle(cornerRadius: 10))
-                .overlay(alignment: .bottomTrailing) { photoBadge(photo) }
+                .overlay(alignment: .bottomTrailing) { photoBadge(generated: photo.credit == nil) }
                 .accessibilityHidden(true)
         }
     }
 
-    private func photoBadge(_ photo: DishPhoto) -> some View {
-        Text(photo.credit == nil ? "AI" : "Reference")
+    private func generatedURL(for card: MenuCard) -> URL? {
+        guard photoAssets.indices.contains(card.id) else { return nil }
+        return MenuScanner.photoURL(photoAssets[card.id])
+    }
+
+    private func generatedImage(_ url: URL, fullSize: Bool) -> some View {
+        AsyncImage(url: url) { phase in
+            if let image = phase.image {
+                if fullSize {
+                    image.resizable().scaledToFit()
+                        .frame(maxWidth: .infinity, maxHeight: 440)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .overlay(alignment: .bottomTrailing) { photoBadge(generated: true) }
+                } else {
+                    image.resizable().scaledToFill()
+                        .frame(width: 94, height: 85)
+                        .clipped()
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .overlay(alignment: .bottomTrailing) { photoBadge(generated: true) }
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+    }
+
+    private func photoBadge(generated: Bool) -> some View {
+        Text(generated ? "AI" : "Reference")
             .font(.caption2.weight(.semibold))
             .foregroundStyle(.white)
             .padding(4)
             .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: 4))
             .padding(5)
-            .accessibilityLabel(photo.credit == nil ? "AI-generated illustration" : "Reference photo")
+            .accessibilityLabel(generated ? "AI-generated illustration" : "Reference photo")
+    }
+
+    @MainActor
+    private func refreshPhotos(_ job: PhotoJob) async {
+        var pending = job.pending
+        var delay = 1_500
+        while pending > 0 && !Task.isCancelled {
+            do {
+                guard let status = try await MenuScanner.photoStatus(job.id),
+                      !Task.isCancelled, photoJob?.id == job.id,
+                      status.images.count == job.images.count else { return }
+                photoAssets = status.images
+                delay = pending == status.pending ? min(delay + 500, 5_000) : 1_500
+                pending = status.pending
+                pendingImages = pending
+            } catch {
+                delay = min(delay * 2, 20_000)
+            }
+            if pending > 0 { try? await Task.sleep(for: .milliseconds(delay)) }
+        }
     }
 
     @MainActor
@@ -272,7 +331,7 @@ private struct MenuView: View {
         pendingPhoto = UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.82) { _ in
             image.draw(in: CGRect(origin: .zero, size: size))
         }
-        sessionId = UUID().uuidString
+        sessionId = "scan-" + UUID().uuidString
         startScan()
     }
 
@@ -303,6 +362,9 @@ private struct MenuView: View {
                 }
                 sections = groups
                 menuName = menu.cuisine
+                photoAssets = menu.photo_job?.images.count == menu.dishes.count ? menu.photo_job?.images ?? [] : []
+                pendingImages = menu.photo_job?.pending ?? 0
+                photoJob = menu.photo_job
                 self.pendingPhoto = nil
             } catch let failure as ScanFailure {
                 error = failure.localizedDescription

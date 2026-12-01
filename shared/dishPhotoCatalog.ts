@@ -41,6 +41,7 @@ export const dishPhotoCatalog: DishPhoto[] = [
     "aliases": [
       "Cacio e Pepe",
       "Pasta cacio e pepe",
+      "Bucatini Cacio e Pepe",
       "Tonnarelli cacio e pepe"
     ],
     "proteins": [],

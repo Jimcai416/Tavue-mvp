@@ -1,0 +1,12 @@
+{
+  "name": "tavue-gemini-preview",
+  "main": "src/gemini-preview.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "services": [{ "binding": "SCAN_API", "service": "dishlens-api" }],
+  "durable_objects": {
+    "bindings": [{ "name": "PHOTO_QUEUE", "class_name": "PhotoQueue" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PhotoQueue"] }]
+}

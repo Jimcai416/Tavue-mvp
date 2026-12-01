@@ -13,6 +13,7 @@ import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import DishCard from "../components/DishCard";
 import DishDetailSheet from "../components/DishDetailSheet";
+import { usePendingDishPhotos } from "../components/GeneratedDishPhoto";
 import GlassSurface, { EdgeGlass } from "../components/GlassSurface";
 import OrderSheet from "../components/OrderSheet";
 import OrderCart, { OrderLine, orderTotals } from "../components/OrderCart";
@@ -64,6 +65,7 @@ export default function ResultsScreen({
   onBack: () => void;
 }) {
   const t = useT();
+  const pendingPhotos = usePendingDishPhotos();
   const insets = useSafeAreaInsets();
   const { contentWidth } = useAdaptiveLayout();
   const columns = contentWidth >= 700 ? 2 : 1;
@@ -215,7 +217,10 @@ export default function ResultsScreen({
               <View style={styles.safetyIcon}>
                 <Text style={styles.safetyIconText}>AI</Text>
               </View>
-              <Text style={styles.safetyText}>{t("allergensNote")}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.safetyText}>{t("allergensNote")}</Text>
+                {pendingPhotos > 0 && <Text style={styles.safetyText}>{t("generatingDishPhotos")} · {pendingPhotos}</Text>}
+              </View>
             </View>
             {hasFoodProfile && (
               <Pressable style={styles.profileBanner} onPress={() => setFilter("forYou")}>

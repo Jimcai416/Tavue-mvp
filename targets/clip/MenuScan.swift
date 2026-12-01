@@ -3,6 +3,18 @@ import Foundation
 struct MenuScan: Decodable {
     let cuisine: String?
     var dishes: [Dish]
+    let photo_job: PhotoJob?
+}
+
+struct PhotoJob: Decodable {
+    let id: String
+    let images: [String?]
+    let pending: Int
+}
+
+struct PhotoJobStatus: Decodable {
+    let images: [String?]
+    let pending: Int
 }
 
 struct Dish: Decodable {
@@ -29,7 +41,25 @@ enum ScanFailure: LocalizedError {
 }
 
 enum MenuScanner {
-    private static let endpoint = URL(string: "https://dishlens-api.jimcai416.workers.dev/scan")!
+    private static let previewOrigin = (Bundle.main.object(forInfoDictionaryKey: "TavuePhotoPreviewOrigin") as? String)
+        .flatMap { URL(string: $0) }
+    private static let endpoint = (previewOrigin ?? URL(string: "https://dishlens-api.jimcai416.workers.dev")!)
+        .appendingPathComponent("scan")
+
+    static func photoURL(_ asset: String?) -> URL? {
+        guard let asset, UUID(uuidString: asset) != nil else { return nil }
+        return previewOrigin?.appendingPathComponent("dish-photos").appendingPathComponent(asset)
+    }
+
+    static func photoStatus(_ id: String) async throws -> PhotoJobStatus? {
+        guard id.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil,
+              let url = previewOrigin?.appendingPathComponent("photo-jobs").appendingPathComponent(id) else { return nil }
+        let (data, response) = try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 12))
+        guard let response = response as? HTTPURLResponse else { throw ScanFailure.unavailable }
+        if response.statusCode == 404 { return nil }
+        guard response.statusCode == 200 else { throw ScanFailure.unavailable }
+        return try JSONDecoder().decode(PhotoJobStatus.self, from: data)
+    }
 
     private struct Page: Encodable {
         let base64: String
