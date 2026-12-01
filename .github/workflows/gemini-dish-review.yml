@@ -7,6 +7,13 @@ on:
         description: Public PEM certificate for encrypting the review archive
         required: true
         type: string
+      menu:
+        description: Menu to generate
+        type: choice
+        default: european
+        options:
+          - european
+          - french
 
 permissions:
   contents: read
@@ -29,7 +36,13 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           REVIEW_CERTIFICATE: ${{ inputs.review_certificate }}
-        run: python3 scripts/photos/generate_gemini_review.py
+          REVIEW_MENU: ${{ inputs.menu }}
+        run: |
+          case "$REVIEW_MENU" in
+            european) python3 scripts/photos/generate_gemini_review.py ;;
+            french) python3 scripts/photos/gemini_french_menu.py ;;
+            *) exit 2 ;;
+          esac
 
       - name: Upload encrypted review archive
         if: ${{ !cancelled() }}

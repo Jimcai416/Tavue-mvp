@@ -62,11 +62,11 @@ def request_image(opener, key, prompt):
     return extension, data
 
 
-def generate(archive_path, key):
+def generate(archive_path, key, dishes):
     opener = urllib.request.build_opener(NoRedirect())
     results = []
     with zipfile.ZipFile(archive_path, "x") as archive:
-        for country, slug, dish, details in DISHES:
+        for country, slug, dish, details in dishes:
             prompt = (
                 f"Create one realistic editorial food photograph of {dish}. {details} "
                 "Show a clear, recognizable serving centered in a square crop. Use soft natural "
@@ -90,7 +90,7 @@ def generate(archive_path, key):
             result["file"] = filename
             print(f"{slug}: saved", flush=True)
         manifest = {"source": "AI-generated", "status": "pending_review", "model": MODEL,
-                    "planned_dishes": len(DISHES), "attempts": results}
+                    "planned_dishes": len(dishes), "attempts": results}
         archive.writestr("manifest.json", json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
     return len(results), sum(result["file"] is not None for result in results)
 
@@ -102,7 +102,9 @@ def encrypt(certificate, source, destination):
     ], check=True, capture_output=True)
 
 
-def main():
+def main(dishes=DISHES):
+    if not 1 <= len(dishes) <= 10:
+        raise SystemExit("A review batch must contain between 1 and 10 dishes.")
     key = os.environ.pop("GEMINI_API_KEY", "").strip()
     certificate = os.environ.get("REVIEW_CERTIFICATE", "").strip()
     if not key or not certificate.startswith("-----BEGIN CERTIFICATE-----"):
@@ -119,17 +121,17 @@ def main():
         except subprocess.CalledProcessError:
             raise SystemExit("The review certificate could not encrypt an archive.") from None
         archive = work / "review.zip"
-        attempted, saved = generate(archive, key)
+        attempted, saved = generate(archive, key, dishes)
         encrypted = work / "review.cms"
         encrypt(cert_path, archive, encrypted)
         with encrypted.open("rb") as source, output.open("xb") as destination:
             destination.write(source.read())
 
-    summary = f"Saved {saved}/{len(DISHES)} AI-generated review images across {attempted} requests."
+    summary = f"Saved {saved}/{len(dishes)} AI-generated review images across {attempted} requests."
     print(summary)
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as stream:
         stream.write(summary + " Download the encrypted artifact and open its manifest for details.\n")
-    return int(saved != len(DISHES))
+    return int(saved != len(dishes))
 
 
 if __name__ == "__main__":
