@@ -22,7 +22,7 @@ const TOTAL_ATTEMPTS = 140;
 const PARALLEL_IMAGES = 3;
 const MAX_SCAN_BYTES = 32_000_000;
 const MAX_IMAGE_BYTES = 1_800_000;
-const REQUEST_TIMEOUT = 45_000;
+const REQUEST_TIMEOUT = 50_000;
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const JOB_ID = /^[a-f0-9]{64}$/;
 
@@ -84,6 +84,7 @@ export class PhotoQueue extends DurableObject<Env> {
         created INTEGER NOT NULL, started INTEGER, asset TEXT UNIQUE, mime TEXT, image BLOB
       );
       CREATE INDEX IF NOT EXISTS photo_queue ON photos (status, created);
+      CREATE TABLE IF NOT EXISTS photo_attempt_retries (key TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS attempts (id TEXT PRIMARY KEY, count INTEGER NOT NULL);
     `);
   }
@@ -109,8 +110,15 @@ export class PhotoQueue extends DurableObject<Env> {
             "SELECT key FROM menu_photos WHERE menu = ? AND name = ?", menu, name,
           ).one().key;
         }
-        this.sql.exec("INSERT OR IGNORE INTO photos (key, status, prompt, created) VALUES (?, 'queued', ?, ?)",
-          keys[index], JSON.stringify(dish), now);
+        const key = keys[index];
+        const prompt = JSON.stringify(dish);
+        this.sql.exec("INSERT OR IGNORE INTO photos (key, status, prompt, created) VALUES (?, 'queued', ?, ?)", key, prompt, now);
+        // A fresh scan can recover a previous unavailable picture once.
+        const retry = this.sql.exec(
+          "INSERT OR IGNORE INTO photo_attempt_retries SELECT key FROM photos WHERE key = ? AND status = 'failed' RETURNING key", key,
+        ).toArray().length;
+        if (retry) this.sql.exec("UPDATE photos SET status = 'queued', prompt = ?, created = ?, started = NULL WHERE key = ?",
+          prompt, now, key);
       });
     });
     const id = await digest(JSON.stringify([client, keys]));
@@ -167,7 +175,7 @@ export class PhotoQueue extends DurableObject<Env> {
       }
       const limit = Math.min(PARALLEL_IMAGES, DAILY_ATTEMPTS - count(date), remaining);
       const photos = this.sql.exec<PhotoRow>(
-        "SELECT key, status, prompt, asset FROM photos WHERE status = 'queued' ORDER BY created, rowid LIMIT ?", limit,
+        "SELECT key, status, prompt, asset FROM photos WHERE status = 'queued' AND created <= ? ORDER BY created, rowid LIMIT ?", now, limit,
       ).toArray();
       if (photos.length) {
         for (const id of ["total", date]) this.sql.exec(
@@ -186,14 +194,22 @@ export class PhotoQueue extends DurableObject<Env> {
           crypto.randomUUID(), mime, bytes, key);
       } catch (error) {
         const reason = error instanceof Error && /^gemini_[a-z_0-9]+$/.test(error.message) ? error.message : "image_request_failed";
-        console.warn(JSON.stringify({ event: "preview_image_failed", reason }));
-        this.sql.exec("UPDATE photos SET status = 'failed', prompt = '' WHERE key = ?", key);
+        this.storage.transactionSync(() => {
+          const canRetry = /^(image_request_failed|gemini_http_(429|5\d\d))$/.test(reason);
+          const retry = canRetry && this.sql.exec("INSERT OR IGNORE INTO photo_attempt_retries VALUES (?) RETURNING key", key).toArray().length;
+          console.warn(JSON.stringify({ event: "preview_image_failed", reason, retry: Boolean(retry) }));
+          if (retry) this.sql.exec("UPDATE photos SET status = 'queued', created = ?, started = NULL WHERE key = ?", Date.now() + 5_000, key);
+          else this.sql.exec("UPDATE photos SET status = 'failed', prompt = '' WHERE key = ?", key);
+        });
       }
     }));
 
-    if (this.sql.exec("SELECT 1 FROM photos WHERE status = 'queued' LIMIT 1").toArray().length) {
+    const next = this.sql.exec<{ created: number }>(
+      "SELECT created FROM photos WHERE status = 'queued' ORDER BY created LIMIT 1",
+    ).toArray()[0];
+    if (next) {
       const tomorrow = Date.parse(`${date}T00:00:00Z`) + 86_400_000;
-      await this.storage.setAlarm(count(date) >= DAILY_ATTEMPTS ? tomorrow : Date.now() + 150);
+      await this.storage.setAlarm(count(date) >= DAILY_ATTEMPTS ? tomorrow : Math.max(Date.now() + 150, next.created));
     } else {
       await this.storage.deleteAlarm();
       // An enqueue could interleave with the delete while its transaction persisted.
