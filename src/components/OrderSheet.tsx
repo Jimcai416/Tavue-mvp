@@ -12,6 +12,7 @@ import { useT } from "../lib/i18n";
 import { convertedPriceForDish } from "../lib/currency";
 import { colors, fonts, radius, space } from "../theme";
 import DishPhoto, { useDishImage } from "./GeneratedDishPhoto";
+import DishPhotoCredit from "./DishPhotoCredit";
 
 // "Order this" chit. The screen is midnight; the captured card stays light
 // paper so it pops when shared into bright chat threads.
@@ -82,6 +83,7 @@ export default function OrderSheet({
           ) : null}
 
           <Text style={styles.wordmark}>Tavue</Text>
+          {photo?.attribution && <DishPhotoCredit photo={photo.attribution} exported />}
         </View>
 
         <Text style={styles.hint}>{t("orderHint")}</Text>

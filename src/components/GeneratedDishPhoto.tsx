@@ -3,6 +3,8 @@ import { Image, StyleSheet, Text, View } from "react-native";
 import type { ImageResizeMode, ImageSourcePropType, StyleProp, ViewStyle } from "react-native";
 import type { Dish } from "../types";
 import { fonts } from "../theme";
+import { resolveDishPhoto } from "../../shared/dishPhotos";
+import { dishPhotoAssets } from "../lib/dishPhotoAssets";
 
 const photos = new Map<string, ImageSourcePropType>([
   ["pate maison", require("../../assets/generated-dishes/fr-pate-maison.jpg")],
@@ -25,9 +27,12 @@ const menuSignatures = [
 ];
 const GeneratedPhotoContext = createContext(false);
 
+function stripPrice(name: string): string {
+  return name.replace(/(?:\s*[,·:–—-]\s*|\s+)(?:[$€£]\s*\d+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?\s*(?:USD|CAD|GBP|EUR))\s*$/iu, "");
+}
+
 function dishName(dish: Dish): string {
-  return dish.original_name
-    .replace(/(?:\s*[,·:–—-]\s*|\s+)(?:[$€£]\s*\d+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?\s*(?:USD|CAD|GBP|EUR))\s*$/iu, "")
+  return stripPrice(dish.original_name)
     .normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
     .replace(/[^a-z0-9]+/g, " ").trim();
 }
@@ -42,16 +47,18 @@ export function GeneratedDishPhotoProvider({ dishes, children }: React.PropsWith
 
 export function useDishImage(dish: Dish | null) {
   const enabled = useContext(GeneratedPhotoContext);
-  const [failedRemote, setFailedRemote] = useState<string>();
+  const [failedApprovedId, setFailedApprovedId] = useState<string>();
   const [failedGenerated, setFailedGenerated] = useState<ImageSourcePropType>();
-  const uri = dish?.image_url?.trim();
+  const approved = dish && resolveDishPhoto({ ...dish, original_name: stripPrice(dish.original_name) });
   const generatedSource = enabled && dish ? photos.get(dishName(dish)) : undefined;
 
-  if (uri && failedRemote !== uri) {
-    return { source: { uri }, generated: false, onError: () => setFailedRemote(uri) };
+  if (approved && failedApprovedId !== approved.id && dishPhotoAssets[approved.id]) {
+    return { source: dishPhotoAssets[approved.id], generated: false, attribution: approved,
+      onError: () => setFailedApprovedId(approved.id) };
   }
   if (generatedSource && failedGenerated !== generatedSource) {
-    return { source: generatedSource, generated: true, onError: () => setFailedGenerated(generatedSource) };
+    return { source: generatedSource, generated: true, attribution: null,
+      onError: () => setFailedGenerated(generatedSource) };
   }
   return null;
 }

@@ -16,6 +16,7 @@ import { convertedPriceForDish } from "../lib/currency";
 import { colors, fonts, radius, space } from "../theme";
 import { DishFlagPill } from "./DishCard";
 import DishPhoto, { useDishImage } from "./GeneratedDishPhoto";
+import DishPhotoCredit from "./DishPhotoCredit";
 
 export default function DishDetailSheet({
   dish,
@@ -58,6 +59,7 @@ export default function DishDetailSheet({
             {photo ? <DishPhoto {...photo} style={styles.fullPhoto} resizeMode="contain" /> : (
               <Text style={styles.fullPhotoUnavailable}>{t("dishPhotoUnavailable")}</Text>
             )}
+            {photo?.attribution && <DishPhotoCredit photo={photo.attribution} dark />}
           </SafeAreaView>
         </SafeAreaProvider>
       ) : (
@@ -74,9 +76,8 @@ export default function DishDetailSheet({
                 <DishPhoto {...photo} style={[styles.image, { height: Math.max(160, Math.min(320, height * 0.42)) }]} resizeMode="contain" />
                 <Text style={styles.photoExpandLabel}>{t("viewFullDishPhoto")} ↗</Text>
               </Pressable>
-            ) : dish.image_url ? (
-              <Text style={styles.photoUnavailable}>{t("dishPhotoUnavailable")}</Text>
             ) : null}
+            {photo?.attribution && <DishPhotoCredit photo={photo.attribution} />}
 
             <View style={styles.content}>
               <View style={styles.eyebrowRow}>
@@ -201,7 +202,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   photoExpandLabel: { alignSelf: "center", padding: space(2), color: colors.accentStrong, fontFamily: fonts.bodySemibold, fontSize: 12 },
-  photoUnavailable: { paddingHorizontal: space(5), paddingTop: space(4), color: colors.muted, fontFamily: fonts.body },
   photoViewer: { flex: 1, backgroundColor: "#171411" },
   photoViewerHeader: { flexDirection: "row", alignItems: "center", paddingHorizontal: space(4), gap: space(2) },
   photoViewerTitle: { flex: 1, color: "#fff", fontFamily: fonts.bodySemibold },
