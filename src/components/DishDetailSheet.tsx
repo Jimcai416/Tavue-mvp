@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import {
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StatusBar,
@@ -49,7 +50,7 @@ export default function DishDetailSheet({
       {photoOpen ? (
         <SafeAreaProvider style={styles.photoViewer}>
           <StatusBar barStyle="light-content" />
-          <SafeAreaView style={styles.photoViewer}>
+          <SafeAreaView style={styles.photoViewer} edges={Platform.OS === "web" ? [] : undefined}>
             <View style={styles.photoViewerHeader}>
               <Text style={styles.photoViewerTitle} numberOfLines={2}>{dish.original_name}</Text>
               <Pressable accessibilityRole="button" onPress={closePhoto} style={styles.photoViewerClose}>
