@@ -25,6 +25,7 @@ import { GeneratedDishPhotoProvider } from "./src/components/GeneratedDishPhoto"
 import type { RootTab } from "./src/components/BottomTabBar";
 import RootNavigation from "./src/components/RootNavigation";
 import { track } from "./src/lib/analytics";
+import { correctLaPetitFranceScan } from "./src/lib/laPetitFrance";
 import { captureOperationalError, withMonitoring } from "./src/lib/monitoring";
 
 const WEB_FONT_TIMEOUT_MS = 5_000;
@@ -94,11 +95,12 @@ function App() {
   }, []);
 
   const showResults = (result: ScanResult) => {
-    latestResult.current = result;
+    const correctedResult = correctLaPetitFranceScan(result);
+    latestResult.current = correctedResult;
     if (Platform.OS === "web" && typeof window !== "undefined") {
       window.history.pushState({ tavueScreen: "results" }, "", window.location.href);
     }
-    setScreen({ name: "results", result });
+    setScreen({ name: "results", result: correctedResult });
   };
 
   const showScan = () => {

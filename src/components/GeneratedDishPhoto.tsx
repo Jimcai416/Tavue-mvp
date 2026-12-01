@@ -5,6 +5,7 @@ import type { Dish } from "../types";
 import { fonts } from "../theme";
 import { resolveDishPhoto } from "../../shared/dishPhotos";
 import { dishPhotoAssets } from "../lib/dishPhotoAssets";
+import { normalizeDishName, stripDishPrice } from "../lib/laPetitFrance";
 
 const photos = new Map<string, ImageSourcePropType>([
   ["pate maison", require("../../assets/generated-dishes/fr-pate-maison.jpg")],
@@ -47,14 +48,8 @@ const frenchNameVariants: ReadonlyMap<string, string> = new Map([
   ["poulet aux porto", "poulet au porto"],
 ]);
 
-function stripPrice(name: string): string {
-  return name.replace(/(?:\s*[,·:–—-]\s*|\s+)(?:[$€£]\s*\d+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?\s*(?:USD|CAD|GBP|EUR))\s*$/iu, "");
-}
-
 function dishName(dish: Dish): string {
-  const name = stripPrice(dish.original_name)
-    .normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ").trim();
+  const name = normalizeDishName(dish.original_name);
   const notes = [dish.description, ...(dish.ingredients || [])].join(" ");
   if (name === "bruchetta de figuelets" && /\bflageolets?\b/i.test(notes)) {
     return "bruschetta de flageolets";
@@ -82,7 +77,7 @@ export function useDishImage(dish: Dish | null) {
   const name = dishName(dish);
   if (enabled && name === "soupe du jour") return null;
 
-  const approved = resolveDishPhoto({ ...dish, original_name: stripPrice(dish.original_name) });
+  const approved = resolveDishPhoto({ ...dish, original_name: stripDishPrice(dish.original_name) });
   const generatedSource = enabled ? photos.get(name) : undefined;
 
   if (approved && failedApprovedId !== approved.id && dishPhotoAssets[approved.id]) {
