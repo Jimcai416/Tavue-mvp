@@ -42,6 +42,7 @@ async function generate(env: Env, dish: Candidate) {
   const url = new URL(`/v1beta/models/${MODEL}:generateContent`, env.GEMINI_ORIGIN || GOOGLE_ORIGIN);
   const response = await fetch(url, {
     method: "POST",
+    redirect: "manual",
     headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY! },
     signal: AbortSignal.timeout(REQUEST_TIMEOUT),
     body: JSON.stringify({
@@ -226,12 +227,18 @@ export default {
       if (!/^[\w-]{12,128}$/.test(client) || !request.body) return json({ code: "invalid_scan_request" }, 400);
       if (Number(request.headers.get("content-length")) > MAX_SCAN_BYTES) return json({ code: "scan_too_large" }, 413);
       const scanRequest = {
-        method: "POST", body: request.body, redirect: "error",
+        method: "POST", body: request.body, redirect: "manual",
         headers: { "content-type": "application/json", "x-tavue-client": client },
       } satisfies RequestInit;
-      const upstream = env.SCAN_UPSTREAM
-        ? await fetch(env.SCAN_UPSTREAM, scanRequest)
-        : await env.SCAN_API.fetch(PRODUCTION_SCAN, scanRequest);
+      let upstream: Response;
+      try {
+        upstream = env.SCAN_UPSTREAM
+          ? await fetch(env.SCAN_UPSTREAM, scanRequest)
+          : await env.SCAN_API.fetch(new Request(PRODUCTION_SCAN, scanRequest));
+      } catch (error) {
+        console.warn(JSON.stringify({ event: "preview_scan_upstream_unavailable", type: error instanceof Error ? error.name : "unknown" }));
+        return json({ code: "scan_upstream_unavailable" }, 502);
+      }
       if (!upstream.ok) {
         return new Response(upstream.body, { status: upstream.status, headers: {
           ...cors, "content-type": "application/json", "cache-control": "no-store",
