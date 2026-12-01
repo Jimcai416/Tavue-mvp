@@ -4,6 +4,9 @@ from generate_gemini_review import main
 
 
 BATCHES = {
+    "french-provencale-review": (
+        ("fr", "poulet-provencale-menu", "Poulet à la Provençale", "Show sautéed chicken breast tenderloins with sliced garlic, leeks, tomatoes and visibly small caper buds in a light white wine pan sauce. The restaurant's recipe contains no olives. Plate just those ingredients, without extra garnish or side dishes."),
+    ),
     "french-remaining-a": (
         ("fr", "soupe-oignon", "Soupe à l’Oignon", "Show French onion soup in a small crock, caramelised onion broth beneath a slice of toast topped with melted, lightly browned Swiss cheese."),
         ("fr", "salade-douce-amere", "Salade Douce et Amère", "Show a mixed field-green salad tossed with thin folds of prosciutto, small sun-dried cherries and cassis vinaigrette."),

@@ -16,6 +16,7 @@ on:
           - french
           - french-remaining-a
           - french-remaining-b
+          - french-provencale-review
 
 permissions:
   contents: read
@@ -43,7 +44,7 @@ jobs:
           case "$REVIEW_MENU" in
             european) python3 scripts/photos/generate_gemini_review.py ;;
             french) python3 scripts/photos/gemini_french_menu.py ;;
-            french-remaining-a | french-remaining-b) python3 scripts/photos/gemini_french_remaining.py "$REVIEW_MENU" ;;
+            french-remaining-a | french-remaining-b | french-provencale-review) python3 scripts/photos/gemini_french_remaining.py "$REVIEW_MENU" ;;
             *) exit 2 ;;
           esac
 
