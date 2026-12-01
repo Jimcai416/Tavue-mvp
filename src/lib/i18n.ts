@@ -67,6 +67,7 @@ const EN: Strings = {
   privacyBody:
     "Tavue sends the menu photo securely to our service and Anthropic's AI to translate it. Tavue does not store the photo or use it for advertising. Anthropic may retain API inputs and outputs for up to 30 days.",
   privacyCancel: "Not now",
+  privacyGemini: "Google Gemini receives dish names and food details to create illustrations. Tavue does not send the menu photo or your device identifier to Gemini.",
   privacyViewPolicy: "Privacy policy",
   privacyContinue: "Continue",
   scanErrTitle: "Couldn't scan that",
@@ -264,6 +265,7 @@ const STRINGS: Record<string, Strings> = {
     unknownLanguage: "未知语言",
     allergensNote: "AI 辅助信息 · 配料和过敏原请向餐厅员工确认。",
     generatingDishPhotos: "正在生成菜品示意图",
+    privacyGemini: "Google Gemini 会收到菜名和菜品详情，用于生成示意图。Tavue 不会向 Gemini 发送菜单照片或你的设备标识符。",
     filterAll: "全部",
     filterForYou: "适合我",
     profileActive: "已启用你的饮食档案",
@@ -428,6 +430,7 @@ const STRINGS: Record<string, Strings> = {
     unknownLanguage: "未知語言",
     allergensNote: "AI 輔助資訊 · 配料和過敏原請向餐廳員工確認。",
     generatingDishPhotos: "正在生成菜品示意圖",
+    privacyGemini: "Google Gemini 會收到菜名和菜品詳情，用於生成示意圖。Tavue 不會向 Gemini 傳送菜單照片或你的裝置識別碼。",
     filterAll: "全部",
     filterForYou: "適合我",
     profileActive: "已啟用你的飲食檔案",

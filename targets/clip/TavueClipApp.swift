@@ -25,6 +25,9 @@ private struct MenuSection: Identifiable {
 
 private struct MenuView: View {
     @AppStorage("tavue.clip.language") private var language = "English"
+    @AppStorage("tavue.clip.aiProcessingConsent.v1") private var aiProcessingConsent = false
+    @Environment(\.openURL) private var openURL
+    @State private var showScanConsent = false
     @State private var cameraOpen = false
     @State private var busy = false
     @State private var pendingPhoto: Data?
@@ -119,6 +122,16 @@ private struct MenuView: View {
         } message: {
             Text("Allow Tavue to use the camera in Settings, then try again.")
         }
+        .alert("Before we analyse your menu", isPresented: $showScanConsent) {
+            Button("Not now", role: .cancel) {}
+            Button("Privacy policy") { openURL(MenuScanner.privacyURL) }
+            Button("Continue") {
+                aiProcessingConsent = true
+                Task { await openCamera() }
+            }
+        } message: {
+            Text("Tavue sends the menu photo to its service and Anthropic for translation. Google Gemini receives dish names and food details to create illustrations. The photo and your device identifier are not sent to Gemini.")
+        }
     }
 
     private var header: some View {
@@ -146,7 +159,8 @@ private struct MenuView: View {
     private var scanControls: some View {
         VStack(alignment: .leading, spacing: 12) {
             Button {
-                Task { await openCamera() }
+                if aiProcessingConsent { Task { await openCamera() } }
+                else { showScanConsent = true }
             } label: {
                 Label(sections.isEmpty ? "Scan a menu" : "Scan another menu", systemImage: "camera")
                     .font(.headline)
@@ -337,7 +351,7 @@ private struct MenuView: View {
 
     @MainActor
     private func startScan() {
-        guard !busy, let pendingPhoto else { return }
+        guard aiProcessingConsent, !busy, let pendingPhoto else { return }
         busy = true
         error = nil
         scanLanguage = language

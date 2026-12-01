@@ -2,9 +2,11 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Alert, Linking, Platform } from "react-native";
 import { API_URL } from "./api";
 import { readMigratedValue } from "./storage";
+import { PHOTO_PROCESSING_CONSENT_KEY, photoPreviewOrigin } from "./photoPreview";
 
-const AI_CONSENT_KEY = "tavue.aiProcessingConsent.v1";
-const LEGACY_AI_CONSENT_KEYS = ["carte.aiProcessingConsent.v1"];
+const AI_CONSENT_KEY = photoPreviewOrigin ? PHOTO_PROCESSING_CONSENT_KEY : "tavue.aiProcessingConsent.v1";
+const LEGACY_AI_CONSENT_KEYS = photoPreviewOrigin ? [] : ["carte.aiProcessingConsent.v1"];
+export const privacyPolicyUrl = `${photoPreviewOrigin || API_URL}/privacy`;
 
 type ConsentCopy = {
   title: string;
@@ -52,7 +54,7 @@ export async function ensureAiProcessingConsent(
         {
           text: copy.viewPolicy,
           onPress: () => {
-            Linking.openURL(`${API_URL}/privacy`).catch(() => {});
+            Linking.openURL(privacyPolicyUrl).catch(() => {});
             finish(false);
           },
         },

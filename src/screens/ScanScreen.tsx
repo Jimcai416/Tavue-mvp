@@ -22,6 +22,7 @@ import { prepareMenuImage } from "../lib/imagePreprocessing";
 import { track } from "../lib/analytics";
 import { captureOperationalError } from "../lib/monitoring";
 import { ensureAiProcessingConsent } from "../lib/privacy";
+import { photoPreviewOrigin } from "../lib/photoPreview";
 import { describeWhen, getHistory, SavedScan, saveScan } from "../lib/history";
 import {
   getLanguage,
@@ -185,7 +186,7 @@ export default function ScanScreen({
   async function pick(fromCamera: boolean) {
     const consented = await ensureAiProcessingConsent({
       title: t("privacyTitle"),
-      body: t("privacyBody"),
+      body: photoPreviewOrigin ? `${t("privacyBody")}\n\n${t("privacyGemini")}` : t("privacyBody"),
       cancel: t("privacyCancel"),
       viewPolicy: t("privacyViewPolicy"),
       continue: t("privacyContinue"),

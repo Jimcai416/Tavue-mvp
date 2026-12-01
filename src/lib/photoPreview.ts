@@ -1,6 +1,7 @@
 import type { PhotoJobStatus } from "../types";
 
 export const photoPreviewOrigin = process.env.EXPO_PUBLIC_TAVUE_PHOTO_PREVIEW;
+export const PHOTO_PROCESSING_CONSENT_KEY = "tavue.aiProcessingConsent.gemini.v1";
 const assetId = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
 
 export function previewImageUrl(asset: string | null | undefined) {

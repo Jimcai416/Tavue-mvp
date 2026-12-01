@@ -6,12 +6,11 @@ import { CurrencyCode } from "./currency";
 import { getClientId } from "./identity";
 import { saveScan } from "./history";
 import { API_CLIENT_HEADER } from "../config";
-import { photoPreviewOrigin } from "./photoPreview";
+import { PHOTO_PROCESSING_CONSENT_KEY, photoPreviewOrigin } from "./photoPreview";
 
 // Set this to your deployed Cloudflare Worker URL after `wrangler deploy`,
 // e.g. "https://dishlens-api.<your-subdomain>.workers.dev"
 export const API_URL = "https://dishlens-api.jimcai416.workers.dev";
-const SCAN_URL = `${photoPreviewOrigin || API_URL}/scan`;
 
 const QUEUE_KEY = "tavue.scanQueue.v1";
 const QUEUE_DIRECTORY = "tavue-scan-queue";
@@ -171,6 +170,8 @@ async function requestScan(
   signal?: AbortSignal
 ): Promise<ScanResult> {
   const clientId = await getClientId();
+  const photoConsent = photoPreviewOrigin && await AsyncStorage.getItem(PHOTO_PROCESSING_CONSENT_KEY);
+  const scanUrl = `${photoConsent === "accepted" ? photoPreviewOrigin : API_URL}/scan`;
   const request: RequestInit = {
     method: "POST",
     headers: {
@@ -188,14 +189,14 @@ async function requestScan(
 
   let res: Response;
   try {
-    res = await fetch(SCAN_URL, request);
+    res = await fetch(scanUrl, request);
   } catch (error: any) {
     if (error?.name === "AbortError" || signal?.aborted) throw error;
     // A weak connection can drop after the Worker already accepted the scan.
     // Retrying the same idempotent session recovers the completed result without
     // consuming another scan.
     await new Promise((resolve) => setTimeout(resolve, 800));
-    res = await fetch(SCAN_URL, request);
+    res = await fetch(scanUrl, request);
   }
 
   if (!res.ok) {

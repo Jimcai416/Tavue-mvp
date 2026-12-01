@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TAB_BAR_CONTENT_INSET } from "../components/BottomTabBar";
 import { useAdaptiveLayout } from "../components/AdaptiveLayout";
 import GlassSurface, { EdgeGlass } from "../components/GlassSurface";
-import { API_URL } from "../lib/api";
+import { privacyPolicyUrl } from "../lib/privacy";
 import { useT } from "../lib/i18n";
 import { useTabBarMinimizeOnScroll } from "../lib/tabBarScroll";
 import { colors, fonts, radius, shadow, space } from "../theme";
@@ -96,7 +96,7 @@ export default function ProfileScreen({
         </View>
 
         <Text style={styles.privacyNote}>{t("profilePrivacyNote")}</Text>
-        <Pressable accessibilityRole="link" onPress={() => { void Linking.openURL(`${API_URL}/privacy`).catch(() => {}); }}>
+        <Pressable accessibilityRole="link" onPress={() => { void Linking.openURL(privacyPolicyUrl).catch(() => {}); }}>
           <Text style={styles.privacyLink}>{t("privacyViewPolicy")}</Text>
         </Pressable>
       </ScrollView>
