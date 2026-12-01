@@ -1,0 +1,30 @@
+{
+  "model": "claude-haiku-4-5-20251001",
+  "id": "msg_011Cha3D6rVGuojkQdAvbz1T",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "text",
+      "text": "```json\n{\n  \"verdict\": \"hold\",\n  \"canonical_name\": null,\n  \"evidence_quote\": \"Fried cheese with tartar sauce, french fries, and beer in the Czech restaurant\",\n  \"checks\": {\n    \"identity\": false,\n    \"quality\": true,\n    \"photograph\": true,\n    \"phone\": true,\n    \"variant_preserved\": false\n  },\n  \"scores\": {\n    \"sharpness\": 4,\n    \"lighting\": 3,\n    \"composition\": 4,\n    \"appeal\": 4\n  },\n  \"visible_support\": [\n    \"Golden-brown fried breaded item, visually consistent with fried cheese\",\n    \"White creamy condiment on plate (described as tartar sauce)\",\n    \"Golden French fries, abundant and well-cooked\",\n    \"Fresh cucumber slice and red pepper visible\",\n    \"Dark beverage in glass consistent with beer\"\n  ],\n  \"phone_observations\": [\n    \"Fried main item clearly visible and prominent in thumbnail\",\n    \"French fries readable and well-represented\",\n    \"White sauce visible on left side of plate\",\n    \"Overall composition legible at reduced resolution\"\n  ],\n  \"protein_evidence\": {},\n  \"uncertainties\": [\n    \"Source title describes 'fried cheese' but cheese is not an allowed protein category; the dish identity cannot be confirmed without explicit protein declaration matching allowed categories (chicken/beef/pork/duck/lamb/seafood)\",\n    \"Metadata lists this as a Czech restaurant dish, but no source quote explicitly names any allowed protein species\",\n    \"Visual appearance is consistent with fried cheese, but no visual evidence can prove protein identity when source does not declare an allowed category\"\n  ],\n  \"reason\": \"Image quality, sharpness, composition and phone legibility all meet thresholds. However, the source identity ('Fried cheese') does not map to any allowed protein category (chicken/beef/pork/duck/lamb/seafood). Cheese is not a permitted protein entry. No source quote provides an explicit protein species declaration that matches allowed categories. Identity cannot be confirmed without valid protein evidence. Hold pending clarification of actual protein content.\"\n}\n```"
+    }
+  ],
+  "container": null,
+  "stop_reason": "end_turn",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 1743,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 509,
+    "service_tier": "standard",
+    "inference_geo": "not_available",
+    "speed": "standard"
+  },
+  "diagnostics": null
+}
