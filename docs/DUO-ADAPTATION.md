@@ -22,8 +22,12 @@ Production's default image is intentionally unchanged; use `duo` for this test.
 
 ## Layout behavior
 
-- Measured safe window width of 700 points or more enables the home split layout
-  and a custom side navigation rail. Narrow windows retain bottom navigation.
+- The home screen uses two columns when at least 620 content points and recent
+  menus are available. Scan actions sit with the menu pass in the left column,
+  and recent menus fill the right column.
+- The navigation rail sits at the right safe edge in wide windows and split
+  windows with sufficient width. Narrow portrait windows retain bottom
+  navigation. The scan header can use the full safe width above the rail.
 - Menu results use two columns above 700 content points, one below it.
 - Horizontal system safe-area insets apply to the app content and navigation.
 - Short windows reduce the home ticket's typography and vertical padding.

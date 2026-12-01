@@ -38,7 +38,7 @@ import {
   initCurrency,
   setCurrency,
 } from "../lib/currency";
-import { useAdaptiveLayout } from "../components/AdaptiveLayout";
+import { SIDE_NAVIGATION_WIDTH, useAdaptiveLayout } from "../components/AdaptiveLayout";
 import FeedbackSheet from "../components/FeedbackSheet";
 import FoodProfileSheet from "../components/FoodProfileSheet";
 import { TAB_BAR_CONTENT_INSET } from "../components/BottomTabBar";
@@ -539,6 +539,7 @@ export default function ScanScreen({
           styles.topMaterial,
           {
             height: insets.top + HOME_HEADER_HEIGHT,
+            right: sideNavigation ? -SIDE_NAVIGATION_WIDTH : 0,
             opacity: topGlassOpacity,
           },
         ]}
@@ -551,6 +552,7 @@ export default function ScanScreen({
           styles.topBar,
           {
             height: insets.top + HOME_HEADER_HEIGHT,
+            right: sideNavigation ? -SIDE_NAVIGATION_WIDTH : 0,
             paddingTop: insets.top + space(2),
           },
         ]}
