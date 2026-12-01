@@ -9,7 +9,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useT } from "../lib/i18n";
 import { colors, radius, space } from "../theme";
-import { useAdaptiveLayout } from "./AdaptiveLayout";
+import { SIDE_NAVIGATION_GAP, SIDE_NAVIGATION_WIDTH, useAdaptiveLayout } from "./AdaptiveLayout";
 import GlassSurface from "./GlassSurface";
 
 export type RootTab = "scan" | "orderHistory" | "profile";
@@ -66,7 +66,7 @@ export default function BottomTabBar({
   onSelect: (tab: RootTab) => void;
 }) {
   const insets = useSafeAreaInsets();
-  const { wide } = useAdaptiveLayout();
+  const { sideNavigation } = useAdaptiveLayout();
   const t = useT();
   const activeIndex = ROOT_TABS.indexOf(activeTab);
   const indicatorPosition = useRef(new Animated.Value(activeIndex)).current;
@@ -241,9 +241,9 @@ export default function BottomTabBar({
     [activeIndex, indicatorPosition, lensResponse, onSelect, tabLifts, tabStep]
   );
 
-  if (wide) {
+  if (sideNavigation) {
     return (
-      <View style={[styles.rail, { right: insets.right + 16, top: insets.top + 24, bottom: insets.bottom + 24 }]} pointerEvents="box-none">
+      <View style={[styles.rail, { right: insets.right + SIDE_NAVIGATION_GAP, top: insets.top, bottom: insets.bottom }]} pointerEvents="box-none">
         <GlassSurface style={styles.railGlass} contentStyle={styles.railTabs} intensity={18} clear>
           {tabs.map(tab => (
             <Pressable key={tab.id} accessibilityRole="tab" accessibilityLabel={tab.label}
@@ -260,7 +260,7 @@ export default function BottomTabBar({
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.layer, { height: Math.max(insets.bottom, space(2)) + 132 }]}
+      style={[styles.layer, { left: insets.left, right: insets.right, height: Math.max(insets.bottom, space(2)) + 132 }]}
     >
       <Animated.View
         pointerEvents="box-none"
@@ -377,7 +377,7 @@ export default function BottomTabBar({
 }
 
 const styles = StyleSheet.create({
-  rail: { position: "absolute", width: 56, justifyContent: "center", zIndex: 80 },
+  rail: { position: "absolute", width: SIDE_NAVIGATION_WIDTH - SIDE_NAVIGATION_GAP * 2, justifyContent: "center", zIndex: 80 },
   railGlass: { borderRadius: 28 },
   railTabs: { padding: 4, gap: 8 },
   railTab: { height: 48, alignItems: "center", justifyContent: "center", borderRadius: 24 },

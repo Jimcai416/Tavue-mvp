@@ -10,6 +10,7 @@ import {
 import { useT } from "../lib/i18n";
 import { Dish, DishFlag } from "../types";
 import { colors, fonts, radius, space } from "../theme";
+import GeneratedDishPhoto, { useGeneratedDishPhoto } from "./GeneratedDishPhoto";
 
 const FLAG_KEYS: Record<DishFlag, string> = {
   spicy: "flagSpicy",
@@ -71,6 +72,7 @@ export default function DishCard({
     event.stopPropagation();
     onAdd?.();
   }
+  const generatedPhoto = useGeneratedDishPhoto(dish);
 
   return (
     <Pressable
@@ -80,6 +82,8 @@ export default function DishCard({
       <View style={styles.imageWrap}>
         {dish.image_url ? (
           <Image source={{ uri: dish.image_url }} style={styles.image} resizeMode="cover" />
+        ) : generatedPhoto ? (
+          <GeneratedDishPhoto source={generatedPhoto} style={styles.image} />
         ) : (
           <View style={[styles.image, styles.placeholder]}>
             <Text style={styles.placeholderGlyph}>

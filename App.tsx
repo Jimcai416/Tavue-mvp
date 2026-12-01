@@ -23,6 +23,7 @@ import { Screen, ScanResult } from "./src/types";
 import { colors } from "./src/theme";
 import { AmbientBackdrop } from "./src/components/GlassSurface";
 import AdaptiveLayout from "./src/components/AdaptiveLayout";
+import { GeneratedDishPhotoProvider } from "./src/components/GeneratedDishPhoto";
 import BottomTabBar, { type RootTab } from "./src/components/BottomTabBar";
 import { track } from "./src/lib/analytics";
 import { captureOperationalError, withMonitoring } from "./src/lib/monitoring";
@@ -183,7 +184,9 @@ function App() {
           />
           <AmbientBackdrop />
 
-          <AdaptiveLayout hasNavigation={screen.name !== "results" && !historyDetailOpen && !scanBusy}>
+          <AdaptiveLayout navigation={screen.name !== "results" && !historyDetailOpen && !scanBusy ? (
+            <BottomTabBar activeTab={screen.name} compact={tabBarCompact} onSelect={showRootTab} />
+          ) : null}>
           {screen.name === "scan" && (
             <ScanScreen
               onResult={showResults}
@@ -193,10 +196,9 @@ function App() {
           )}
 
           {screen.name === "results" && (
-            <ResultsScreen
-              result={screen.result}
-              onBack={showScan}
-            />
+            <GeneratedDishPhotoProvider dishes={screen.result.dishes}>
+              <ResultsScreen result={screen.result} onBack={showScan} />
+            </GeneratedDishPhotoProvider>
           )}
 
           {screen.name === "orderHistory" && (
@@ -211,17 +213,6 @@ function App() {
             <ProfileScreen onTabBarCompactChange={setTabBarCompact} />
           )}
 
-          {(screen.name === "scan" ||
-            screen.name === "orderHistory" ||
-            screen.name === "profile") &&
-            !historyDetailOpen &&
-            !scanBusy && (
-              <BottomTabBar
-                activeTab={screen.name}
-                compact={tabBarCompact}
-                onSelect={showRootTab}
-              />
-            )}
           </AdaptiveLayout>
         </View>
       </View>

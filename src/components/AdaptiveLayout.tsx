@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const LayoutContext = createContext({
   wide: false,
+  sideNavigation: false,
   short: false,
   contentWidth: 390,
 });
@@ -12,8 +13,8 @@ export const useAdaptiveLayout = () => useContext(LayoutContext);
 // Measure the app window, including Web split windows, rather than a device model.
 export default function AdaptiveLayout({
   children,
-  hasNavigation,
-}: React.PropsWithChildren<{ hasNavigation: boolean }>) {
+  navigation,
+}: React.PropsWithChildren<{ navigation: React.ReactNode }>) {
   const window = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [size, setSize] = useState({
@@ -22,7 +23,9 @@ export default function AdaptiveLayout({
   });
   const width = size.width - insets.left - insets.right;
   const wide = width >= 700;
-  const rail = wide && hasNavigation ? 88 : 0;
+  const split = width >= 352 && size.width >= 430 && size.width >= size.height * 0.66;
+  const sideNavigation = Boolean(navigation) && (wide || split);
+  const rail = sideNavigation ? SIDE_NAVIGATION_WIDTH : 0;
   return (
     <View
       style={{ flex: 1 }}
@@ -37,6 +40,7 @@ export default function AdaptiveLayout({
       <LayoutContext.Provider
         value={{
           wide,
+          sideNavigation,
           short: size.height - insets.top - insets.bottom < 600,
           contentWidth: width - rail,
         }}
@@ -50,7 +54,11 @@ export default function AdaptiveLayout({
         >
           {children}
         </View>
+        {navigation}
       </LayoutContext.Provider>
     </View>
   );
 }
+
+export const SIDE_NAVIGATION_GAP = 8;
+export const SIDE_NAVIGATION_WIDTH = 48 + SIDE_NAVIGATION_GAP * 2;

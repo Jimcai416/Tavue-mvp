@@ -128,7 +128,7 @@ export default function ScanScreen({
 }) {
   const t = useT();
   const insets = useSafeAreaInsets();
-  const { wide, short } = useAdaptiveLayout();
+  const { contentWidth, sideNavigation, short } = useAdaptiveLayout();
   const usesTallHeroGlyphs = [
     "Chinese (Simplified)",
     "Chinese (Traditional)",
@@ -347,6 +347,8 @@ export default function ScanScreen({
   const visibleHistory = showAllHistory
     ? history
     : history.slice(0, DEFAULT_RECENT_COUNT);
+  const useColumns = contentWidth >= 620 && history.length > 0;
+  const bottomPadding = insets.bottom + (sideNavigation ? space(6) : TAB_BAR_CONTENT_INSET);
 
   return (
     <View style={styles.container}>
@@ -356,21 +358,22 @@ export default function ScanScreen({
           styles.scrollContent,
           {
             paddingTop: insets.top + HOME_HEADER_HEIGHT + space(4),
-            paddingBottom: insets.bottom + (wide ? space(6) : TAB_BAR_CONTENT_INSET),
+            paddingBottom: bottomPadding,
           },
         ]}
         onScroll={handleScroll}
         scrollEventThrottle={16}
         scrollIndicatorInsets={{
           top: insets.top + HOME_HEADER_HEIGHT,
-          bottom: insets.bottom + TAB_BAR_CONTENT_INSET,
+          bottom: bottomPadding,
         }}
       >
-        <View style={wide && styles.homeColumns}>
+        <View style={useColumns ? styles.homeColumns : contentWidth >= 620 && styles.centeredHome}>
+        <View style={useColumns && styles.scanColumn}>
         <Animated.View
           style={[
             styles.ticketMotion,
-            wide && styles.ticketWide,
+            useColumns && styles.ticketWide,
             shadow.glass,
             {
               opacity: ticketAnim,
@@ -434,8 +437,7 @@ export default function ScanScreen({
           </GlassSurface>
         </Animated.View>
 
-        <View style={wide && styles.actionColumn}>
-        <View style={styles.scanActions}>
+        <View style={[styles.scanActions, useColumns && styles.scanActionsWide]}>
           <Pressable style={styles.primaryBtn} onPress={() => pick(true)}>
             <View style={styles.buttonIcon}>
               <Text style={styles.buttonIconText}>⌁</Text>
@@ -457,9 +459,10 @@ export default function ScanScreen({
           </GlassSurface>
           <Text style={styles.footnote}>{t("footnote")}</Text>
         </View>
+        </View>
 
         {history.length > 0 && (
-          <View style={styles.recent}>
+          <View style={[styles.recent, useColumns && styles.recentColumn]}>
             <View style={styles.sectionTitleRow}>
               <Text style={styles.recentTitle}>{t("recent")}</Text>
               <Text style={styles.recentCount}>{history.length}</Text>
@@ -524,7 +527,6 @@ export default function ScanScreen({
           </View>
         )}
 
-        </View>
         </View>
         <Pressable onPress={() => setShowFeedback(true)} hitSlop={8}>
           <Text style={styles.bugLink}>{t("bugLink")}</Text>
@@ -703,9 +705,12 @@ export default function ScanScreen({
 }
 
 const styles = StyleSheet.create({
-  homeColumns: { flexDirection: "row", alignItems: "flex-start", paddingHorizontal: space(5), gap: space(6) },
-  ticketWide: { flex: 1, minWidth: 0, marginHorizontal: 0, marginTop: space(4) },
-  actionColumn: { flex: 1, minWidth: 0 },
+  homeColumns: { flexDirection: "row", alignItems: "flex-start", paddingHorizontal: space(5), gap: space(5) },
+  centeredHome: { width: "100%", maxWidth: 560, alignSelf: "center" },
+  scanColumn: { flex: 1, minWidth: 0 },
+  ticketWide: { marginHorizontal: 0 },
+  scanActionsWide: { paddingHorizontal: 0 },
+  recentColumn: { flex: 1, minWidth: 0, paddingHorizontal: 0, marginTop: 0 },
   ticketTopShort: { paddingVertical: space(3) },
   heroTitleShort: { fontSize: 30, lineHeight: 34 },
   container: { flex: 1, backgroundColor: "transparent" },

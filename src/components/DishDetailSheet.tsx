@@ -13,6 +13,7 @@ import { useT } from "../lib/i18n";
 import { convertedPriceForDish } from "../lib/currency";
 import { colors, fonts, radius, space } from "../theme";
 import { DishFlagPill } from "./DishCard";
+import GeneratedDishPhoto, { useGeneratedDishPhoto } from "./GeneratedDishPhoto";
 
 export default function DishDetailSheet({
   dish,
@@ -32,6 +33,7 @@ export default function DishDetailSheet({
   showConverted?: boolean;
 }) {
   const t = useT();
+  const generatedPhoto = useGeneratedDishPhoto(dish);
   if (!dish) return null;
   const convertedPrice = showConverted ? convertedPriceForDish(dish) : null;
 
@@ -47,6 +49,8 @@ export default function DishDetailSheet({
           >
             {dish.image_url ? (
               <Image source={{ uri: dish.image_url }} style={styles.image} resizeMode="cover" />
+            ) : generatedPhoto ? (
+              <GeneratedDishPhoto source={generatedPhoto} style={styles.image} />
             ) : (
               <View style={[styles.image, styles.placeholder]}>
                 <Text style={styles.placeholderGlyph}>
