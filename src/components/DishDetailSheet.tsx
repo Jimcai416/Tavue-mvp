@@ -1,18 +1,23 @@
-import React from "react";
+import React, { useState } from "react";
 import {
-  Image,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { Dish } from "../types";
 import { useT } from "../lib/i18n";
 import { convertedPriceForDish } from "../lib/currency";
 import { colors, fonts, radius, space } from "../theme";
 import { DishFlagPill } from "./DishCard";
+import DishPhoto, { useDishImage } from "./GeneratedDishPhoto";
+import DishPhotoCredit from "./DishPhotoCredit";
 
 export default function DishDetailSheet({
   dish,
@@ -32,11 +37,33 @@ export default function DishDetailSheet({
   showConverted?: boolean;
 }) {
   const t = useT();
+  const { height } = useWindowDimensions();
+  const [openedPhotoFor, setOpenedPhotoFor] = useState<Dish | null>(null);
+  const photo = useDishImage(dish);
   if (!dish) return null;
+  const photoOpen = openedPhotoFor === dish;
+  const closePhoto = () => setOpenedPhotoFor(null);
   const convertedPrice = showConverted ? convertedPriceForDish(dish) : null;
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible transparent animationType="slide" onRequestClose={photoOpen ? closePhoto : onClose}>
+      {photoOpen ? (
+        <SafeAreaProvider style={styles.photoViewer}>
+          <StatusBar barStyle="light-content" />
+          <SafeAreaView style={styles.photoViewer} edges={Platform.OS === "web" ? [] : undefined}>
+            <View style={styles.photoViewerHeader}>
+              <Text style={styles.photoViewerTitle} numberOfLines={2}>{dish.original_name}</Text>
+              <Pressable accessibilityRole="button" onPress={closePhoto} style={styles.photoViewerClose}>
+                <Text style={styles.photoViewerCloseText}>{t("done")}</Text>
+              </Pressable>
+            </View>
+            {photo ? <DishPhoto {...photo} style={styles.fullPhoto} resizeMode="contain" /> : (
+              <Text style={styles.fullPhotoUnavailable}>{t("dishPhotoUnavailable")}</Text>
+            )}
+            {photo?.attribution && <DishPhotoCredit photo={photo.attribution} dark />}
+          </SafeAreaView>
+        </SafeAreaProvider>
+      ) : (
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={() => {}}>
           <View style={styles.handle} />
@@ -45,15 +72,13 @@ export default function DishDetailSheet({
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollContent}
           >
-            {dish.image_url ? (
-              <Image source={{ uri: dish.image_url }} style={styles.image} resizeMode="cover" />
-            ) : (
-              <View style={[styles.image, styles.placeholder]}>
-                <Text style={styles.placeholderGlyph}>
-                  {dish.original_name.trim().slice(0, 1).toUpperCase()}
-                </Text>
-              </View>
-            )}
+            {photo ? (
+              <Pressable onPress={() => setOpenedPhotoFor(dish)} accessibilityRole="button" accessibilityLabel={t("viewFullDishPhoto")}>
+                <DishPhoto {...photo} style={[styles.image, { height: Math.max(160, Math.min(320, height * 0.42)) }]} resizeMode="contain" />
+                <Text style={styles.photoExpandLabel}>{t("viewFullDishPhoto")} ↗</Text>
+              </Pressable>
+            ) : null}
+            {photo?.attribution && <DishPhotoCredit photo={photo.attribution} />}
 
             <View style={styles.content}>
               <View style={styles.eyebrowRow}>
@@ -141,6 +166,7 @@ export default function DishDetailSheet({
           </View>
         </Pressable>
       </Pressable>
+      )}
     </Modal>
   );
 }
@@ -152,6 +178,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.overlay,
   },
   sheet: {
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
     maxHeight: "92%",
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.sheet,
@@ -171,15 +200,16 @@ const styles = StyleSheet.create({
   scrollContent: { paddingBottom: space(3) },
   image: {
     width: "100%",
-    height: 226,
     backgroundColor: colors.background,
   },
-  placeholder: { alignItems: "center", justifyContent: "center" },
-  placeholderGlyph: {
-    fontFamily: fonts.display,
-    fontSize: 82,
-    color: colors.lineStrong,
-  },
+  photoExpandLabel: { alignSelf: "center", padding: space(2), color: colors.accentStrong, fontFamily: fonts.bodySemibold, fontSize: 12 },
+  photoViewer: { flex: 1, backgroundColor: "#171411" },
+  photoViewerHeader: { flexDirection: "row", alignItems: "center", paddingHorizontal: space(4), gap: space(2) },
+  photoViewerTitle: { flex: 1, color: "#fff", fontFamily: fonts.bodySemibold },
+  photoViewerClose: { minHeight: 44, justifyContent: "center", paddingHorizontal: space(2) },
+  photoViewerCloseText: { color: "#fff", fontFamily: fonts.bodySemibold },
+  fullPhoto: { flex: 1, minHeight: 0, margin: space(2) },
+  fullPhotoUnavailable: { alignSelf: "center", marginTop: space(6), color: "#fff", fontFamily: fonts.body },
   content: { padding: space(5), paddingBottom: space(3) },
   eyebrowRow: {
     flexDirection: "row",

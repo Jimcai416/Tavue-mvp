@@ -21,9 +21,11 @@ import OrderHistoryScreen from "./src/screens/OrderHistoryScreen";
 import ProfileScreen from "./src/screens/ProfileScreen";
 import { Screen, ScanResult } from "./src/types";
 import { colors } from "./src/theme";
-import { AmbientBackdrop } from "./src/components/GlassSurface";
-import BottomTabBar, { type RootTab } from "./src/components/BottomTabBar";
+import { GeneratedDishPhotoProvider } from "./src/components/GeneratedDishPhoto";
+import type { RootTab } from "./src/components/BottomTabBar";
+import RootNavigation from "./src/components/RootNavigation";
 import { track } from "./src/lib/analytics";
+import { correctLaPetitFranceScan } from "./src/lib/laPetitFrance";
 import { captureOperationalError, withMonitoring } from "./src/lib/monitoring";
 
 const WEB_FONT_TIMEOUT_MS = 5_000;
@@ -93,11 +95,12 @@ function App() {
   }, []);
 
   const showResults = (result: ScanResult) => {
-    latestResult.current = result;
+    const correctedResult = correctLaPetitFranceScan(result);
+    latestResult.current = correctedResult;
     if (Platform.OS === "web" && typeof window !== "undefined") {
       window.history.pushState({ tavueScreen: "results" }, "", window.location.href);
     }
-    setScreen({ name: "results", result });
+    setScreen({ name: "results", result: correctedResult });
   };
 
   const showScan = () => {
@@ -179,11 +182,13 @@ function App() {
         >
           <StatusBar
             barStyle="dark-content"
-            backgroundColor="transparent"
-            translucent
           />
-          <AmbientBackdrop />
-
+          <RootNavigation
+            activeTab={screen.name === "results" ? "scan" : screen.name}
+            hidden={screen.name === "results" || historyDetailOpen || scanBusy}
+            compact={tabBarCompact}
+            onSelect={showRootTab}
+          >
           {screen.name === "scan" && (
             <ScanScreen
               onResult={showResults}
@@ -193,10 +198,9 @@ function App() {
           )}
 
           {screen.name === "results" && (
-            <ResultsScreen
-              result={screen.result}
-              onBack={showScan}
-            />
+            <GeneratedDishPhotoProvider dishes={screen.result.dishes} job={screen.result.photo_job}>
+              <ResultsScreen result={screen.result} onBack={showScan} />
+            </GeneratedDishPhotoProvider>
           )}
 
           {screen.name === "orderHistory" && (
@@ -211,17 +215,7 @@ function App() {
             <ProfileScreen onTabBarCompactChange={setTabBarCompact} />
           )}
 
-          {(screen.name === "scan" ||
-            screen.name === "orderHistory" ||
-            screen.name === "profile") &&
-            !historyDetailOpen &&
-            !scanBusy && (
-              <BottomTabBar
-                activeTab={screen.name}
-                compact={tabBarCompact}
-                onSelect={showRootTab}
-              />
-            )}
+          </RootNavigation>
         </View>
       </View>
     </SafeAreaProvider>
@@ -232,6 +226,7 @@ export default withMonitoring(App);
 
 const styles = StyleSheet.create({
   root: {
+    overflow: "hidden",
     flex: 1,
     width: "100%",
     backgroundColor: colors.background,
@@ -246,7 +241,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   webRoot: {
-    maxWidth: 640,
+    maxWidth: 1280,
     shadowColor: "#50352F",
     shadowOpacity: 0.12,
     shadowRadius: 32,

@@ -3,7 +3,6 @@ import {
   Modal,
   View,
   Text,
-  Image,
   StyleSheet,
   Pressable,
   Alert,
@@ -12,6 +11,8 @@ import { Dish } from "../types";
 import { useT } from "../lib/i18n";
 import { convertedPriceForDish } from "../lib/currency";
 import { colors, fonts, radius, space } from "../theme";
+import DishPhoto, { useDishImage } from "./GeneratedDishPhoto";
+import DishPhotoCredit from "./DishPhotoCredit";
 
 // "Order this" chit. The screen is midnight; the captured card stays light
 // paper so it pops when shared into bright chat threads.
@@ -27,7 +28,8 @@ export default function OrderSheet({
   showConverted?: boolean;
 }) {
   const t = useT();
-  const cardRef = useRef<View>(null);
+  const photo = useDishImage(dish);
+  const cardRef = useRef<React.ElementRef<typeof View>>(null);
 
   async function share() {
     try {
@@ -56,9 +58,7 @@ export default function OrderSheet({
         </Pressable>
 
         <View style={styles.card} ref={cardRef} collapsable={false}>
-          {dish.image_url ? (
-            <Image source={{ uri: dish.image_url }} style={styles.image} resizeMode="cover" />
-          ) : null}
+          {photo && <DishPhoto {...photo} style={styles.image} />}
 
           <Text
             style={styles.original}
@@ -83,6 +83,7 @@ export default function OrderSheet({
           ) : null}
 
           <Text style={styles.wordmark}>Tavue</Text>
+          {photo?.attribution && <DishPhotoCredit photo={photo.attribution} exported />}
         </View>
 
         <Text style={styles.hint}>{t("orderHint")}</Text>

@@ -38,6 +38,7 @@ import {
   initCurrency,
   setCurrency,
 } from "../lib/currency";
+import { SIDE_NAVIGATION_WIDTH, useAdaptiveLayout } from "../components/AdaptiveLayout";
 import FeedbackSheet from "../components/FeedbackSheet";
 import FoodProfileSheet from "../components/FoodProfileSheet";
 import { TAB_BAR_CONTENT_INSET } from "../components/BottomTabBar";
@@ -127,6 +128,7 @@ export default function ScanScreen({
 }) {
   const t = useT();
   const insets = useSafeAreaInsets();
+  const { bottomNavOverlay, contentWidth, sideNavigation, short } = useAdaptiveLayout();
   const usesTallHeroGlyphs = [
     "Chinese (Simplified)",
     "Chinese (Traditional)",
@@ -345,6 +347,8 @@ export default function ScanScreen({
   const visibleHistory = showAllHistory
     ? history
     : history.slice(0, DEFAULT_RECENT_COUNT);
+  const useColumns = contentWidth >= 620 && history.length > 0;
+  const bottomPadding = insets.bottom + (bottomNavOverlay ? TAB_BAR_CONTENT_INSET : space(6));
 
   return (
     <View style={styles.container}>
@@ -354,19 +358,22 @@ export default function ScanScreen({
           styles.scrollContent,
           {
             paddingTop: insets.top + HOME_HEADER_HEIGHT + space(4),
-            paddingBottom: insets.bottom + TAB_BAR_CONTENT_INSET,
+            paddingBottom: bottomPadding,
           },
         ]}
         onScroll={handleScroll}
         scrollEventThrottle={16}
         scrollIndicatorInsets={{
           top: insets.top + HOME_HEADER_HEIGHT,
-          bottom: insets.bottom + TAB_BAR_CONTENT_INSET,
+          bottom: bottomPadding,
         }}
       >
+        <View style={useColumns ? styles.homeColumns : contentWidth >= 620 && styles.centeredHome}>
+        <View style={useColumns && styles.scanColumn}>
         <Animated.View
           style={[
             styles.ticketMotion,
+            useColumns && styles.ticketWide,
             shadow.glass,
             {
               opacity: ticketAnim,
@@ -387,7 +394,7 @@ export default function ScanScreen({
             nativeGlass={false}
             interactive={false}
           >
-            <View style={styles.ticketTop}>
+            <View style={[styles.ticketTop, short && styles.ticketTopShort]}>
               <View style={styles.ticketLabelRow}>
                 <Text style={styles.mono}>MENU PASS</Text>
                 <Text style={styles.mono}>
@@ -396,7 +403,7 @@ export default function ScanScreen({
               </View>
 
               <Text
-                style={[styles.heroTitle, usesTallHeroGlyphs && styles.heroTitleTallGlyphs]}
+                style={[styles.heroTitle, short && styles.heroTitleShort, usesTallHeroGlyphs && styles.heroTitleTallGlyphs]}
               >
                 {t("heroTitle")}
               </Text>
@@ -430,7 +437,7 @@ export default function ScanScreen({
           </GlassSurface>
         </Animated.View>
 
-        <View style={styles.scanActions}>
+        <View style={[styles.scanActions, useColumns && styles.scanActionsWide]}>
           <Pressable style={styles.primaryBtn} onPress={() => pick(true)}>
             <View style={styles.buttonIcon}>
               <Text style={styles.buttonIconText}>⌁</Text>
@@ -452,9 +459,10 @@ export default function ScanScreen({
           </GlassSurface>
           <Text style={styles.footnote}>{t("footnote")}</Text>
         </View>
+        </View>
 
         {history.length > 0 && (
-          <View style={styles.recent}>
+          <View style={[styles.recent, useColumns && styles.recentColumn]}>
             <View style={styles.sectionTitleRow}>
               <Text style={styles.recentTitle}>{t("recent")}</Text>
               <Text style={styles.recentCount}>{history.length}</Text>
@@ -519,6 +527,7 @@ export default function ScanScreen({
           </View>
         )}
 
+        </View>
         <Pressable onPress={() => setShowFeedback(true)} hitSlop={8}>
           <Text style={styles.bugLink}>{t("bugLink")}</Text>
         </Pressable>
@@ -530,6 +539,7 @@ export default function ScanScreen({
           styles.topMaterial,
           {
             height: insets.top + HOME_HEADER_HEIGHT,
+            right: sideNavigation ? -SIDE_NAVIGATION_WIDTH : 0,
             opacity: topGlassOpacity,
           },
         ]}
@@ -542,6 +552,7 @@ export default function ScanScreen({
           styles.topBar,
           {
             height: insets.top + HOME_HEADER_HEIGHT,
+            right: sideNavigation ? -SIDE_NAVIGATION_WIDTH : 0,
             paddingTop: insets.top + space(2),
           },
         ]}
@@ -696,6 +707,14 @@ export default function ScanScreen({
 }
 
 const styles = StyleSheet.create({
+  homeColumns: { flexDirection: "row", alignItems: "flex-start", paddingHorizontal: space(5), gap: space(5) },
+  centeredHome: { width: "100%", maxWidth: 560, alignSelf: "center" },
+  scanColumn: { flex: 1, minWidth: 0 },
+  ticketWide: { marginHorizontal: 0 },
+  scanActionsWide: { paddingHorizontal: 0 },
+  recentColumn: { flex: 1, minWidth: 0, paddingHorizontal: 0, marginTop: 0 },
+  ticketTopShort: { paddingVertical: space(3) },
+  heroTitleShort: { fontSize: 30, lineHeight: 34 },
   container: { flex: 1, backgroundColor: "transparent" },
   scrollContent: { paddingBottom: space(8) },
   topMaterial: {
@@ -1064,7 +1083,7 @@ const styles = StyleSheet.create({
   },
   previewImage: { width: "100%", height: "100%" },
   previewShade: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: colors.imageShade,
   },
   scanLine: {

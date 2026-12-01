@@ -37,6 +37,17 @@ export interface ScanResult {
   menu_language: string;       // e.g. "Traditional Chinese"
   dishes: Dish[];
   page_count?: number;         // locally merged multi-page scan
+  photo_job?: PhotoJob;
+}
+
+export interface PhotoJobStatus {
+  images: (string | null)[];
+  pending: number;
+  unavailable: number;
+}
+
+export interface PhotoJob extends PhotoJobStatus {
+  id: string;
 }
 
 export type Screen =

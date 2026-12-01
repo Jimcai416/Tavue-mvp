@@ -1,8 +1,10 @@
 import React from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TAB_BAR_CONTENT_INSET } from "../components/BottomTabBar";
+import { useAdaptiveLayout } from "../components/AdaptiveLayout";
 import GlassSurface, { EdgeGlass } from "../components/GlassSurface";
+import { API_URL } from "../lib/api";
 import { useT } from "../lib/i18n";
 import { useTabBarMinimizeOnScroll } from "../lib/tabBarScroll";
 import { colors, fonts, radius, shadow, space } from "../theme";
@@ -25,6 +27,7 @@ export default function ProfileScreen({
 }) {
   const t = useT();
   const insets = useSafeAreaInsets();
+  const { bottomNavOverlay } = useAdaptiveLayout();
   const handleTabBarScroll = useTabBarMinimizeOnScroll(onTabBarCompactChange);
 
   return (
@@ -50,7 +53,7 @@ export default function ProfileScreen({
           styles.content,
           {
             paddingTop: insets.top + HEADER_HEIGHT + space(6),
-            paddingBottom: insets.bottom + TAB_BAR_CONTENT_INSET,
+            paddingBottom: insets.bottom + (bottomNavOverlay ? TAB_BAR_CONTENT_INSET : space(6)),
           },
         ]}
       >
@@ -93,6 +96,9 @@ export default function ProfileScreen({
         </View>
 
         <Text style={styles.privacyNote}>{t("profilePrivacyNote")}</Text>
+        <Pressable accessibilityRole="link" onPress={() => { void Linking.openURL(`${API_URL}/privacy`).catch(() => {}); }}>
+          <Text style={styles.privacyLink}>{t("privacyViewPolicy")}</Text>
+        </Pressable>
       </ScrollView>
     </View>
   );
@@ -238,5 +244,11 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: space(5),
     paddingHorizontal: space(3),
+  },
+  privacyLink: {
+    color: colors.accentStrong,
+    fontFamily: fonts.bodySemibold,
+    textAlign: "center",
+    paddingVertical: space(3.5),
   },
 });

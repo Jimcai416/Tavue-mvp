@@ -1,7 +1,6 @@
 import React from "react";
 import {
   GestureResponderEvent,
-  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -10,6 +9,7 @@ import {
 import { useT } from "../lib/i18n";
 import { Dish, DishFlag } from "../types";
 import { colors, fonts, radius, space } from "../theme";
+import DishPhoto, { useDishImage } from "./GeneratedDishPhoto";
 
 const FLAG_KEYS: Record<DishFlag, string> = {
   spicy: "flagSpicy",
@@ -71,6 +71,7 @@ export default function DishCard({
     event.stopPropagation();
     onAdd?.();
   }
+  const photo = useDishImage(dish);
 
   return (
     <Pressable
@@ -78,8 +79,8 @@ export default function DishCard({
       onPress={onPress}
     >
       <View style={styles.imageWrap}>
-        {dish.image_url ? (
-          <Image source={{ uri: dish.image_url }} style={styles.image} resizeMode="cover" />
+        {photo ? (
+          <DishPhoto {...photo} style={styles.image} />
         ) : (
           <View style={[styles.image, styles.placeholder]}>
             <Text style={styles.placeholderGlyph}>
