@@ -135,9 +135,12 @@ private struct MenuView: View {
     }
 
     private var header: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text("Tavue")
-                .font(.system(.largeTitle, design: .serif).weight(.semibold))
+        HStack {
+            Image("TavueBrand")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 120)
+                .accessibilityLabel("Tavue")
                 .accessibilityAddTraits(.isHeader)
             Spacer()
             Menu {

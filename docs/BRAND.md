@@ -33,21 +33,21 @@ organisation slug is an external Sentry migration, not an app rename.
 
 ## Logo
 
-The logo combines a capital T, a table/menu crossbar and a transparent V-shaped
-viewing aperture. Use the dimensional glass treatment for the app icon, splash
-and large brand moments. Use the flat or monochrome master below 80 px.
+Two terracotta menu leaves frame a T in the negative space. The horizontal
+lockup pairs this symbol with the Tavue wordmark.
 
-Core colours:
+Logo colours:
 
-- Warm Paper: `#FFF4E5`
-- Paper Highlight: `#FFFCF7`
-- Terracotta: `#D75E43`
-- Terracotta Light: `#F48F74`
-- Terracotta Deep: `#BD4533`
-- Ink: `#2B211D`
+- Warm Paper: `#FDF7EB`
+- Terracotta: `#A0361E`
+- Light Terracotta: `#C96B35`
+- Terracotta Overlap: `#82230B`
+- Ink: `#2E1308`
 
-Editable SVG masters live in `assets/brand/`. Production Expo PNGs live in
-`assets/` and are mapped in `app.json`.
+Editable SVG masters and the header PNG live in `assets/brand/`. The Expo
+launcher, splash, adaptive Android layers, and favicon are mapped in
+`app.json`. The App Clip uses the same launcher icon and includes the
+horizontal lockup in its asset catalog.
 
 ## Upgrade compatibility
 

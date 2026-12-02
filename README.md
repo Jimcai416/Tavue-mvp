@@ -1,6 +1,10 @@
 <div align="center">
-  <img src="./assets/tavue-icon.png" alt="Tavue app icon" width="128" />
-  <h1>Tavue</h1>
+  <h1>
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/brand/tavue-lockup-dark.svg" />
+      <img src="./assets/brand/tavue-lockup-horizontal.svg" alt="Tavue" width="260" />
+    </picture>
+  </h1>
   <p>Point Tavue at any restaurant menu. See every dish in your language.</p>
   <p><strong>Version 1.1 · App Clip and automatic dish illustrations</strong></p>
 </div>

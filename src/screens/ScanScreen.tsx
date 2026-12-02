@@ -309,7 +309,13 @@ export default function ScanScreen({
         ]}
       >
         <View style={styles.loadingTop}>
-          <Text style={styles.wordmark}>Tavue</Text>
+          <Image
+            source={require("../../assets/brand/tavue-lockup-horizontal.png")}
+            style={styles.wordmark}
+            resizeMode="contain"
+            accessible
+            accessibilityLabel="Tavue"
+          />
           <Pressable onPress={cancelScan} hitSlop={12}>
             <Text style={styles.cancelScan}>{t("cancelScan")}</Text>
           </Pressable>
@@ -559,7 +565,13 @@ export default function ScanScreen({
         ]}
       >
         <View>
-          <Text style={styles.wordmark}>Tavue</Text>
+          <Image
+            source={require("../../assets/brand/tavue-lockup-horizontal.png")}
+            style={styles.wordmark}
+            resizeMode="contain"
+            accessible
+            accessibilityLabel="Tavue"
+          />
           <Text style={styles.wordmarkSub}>MENU, MADE CLEAR</Text>
         </View>
         <View style={styles.topControls}>
@@ -744,10 +756,8 @@ const styles = StyleSheet.create({
     marginLeft: space(2),
   },
   wordmark: {
-    fontFamily: fonts.display,
-    fontSize: 31,
-    lineHeight: 32,
-    color: colors.text,
+    width: 108,
+    height: 29,
   },
   wordmarkSub: {
     fontFamily: fonts.mono,
