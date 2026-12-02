@@ -19,8 +19,8 @@ function withClipConfiguration(config) {
     if (!clip) throw new Error("TavueClip target was not generated");
 
     // EAS writes the remote build number to both plists after prebuild.
-    // Let the Clip plist supply it without an Xcode-generated default of 1.
-    clip.removeBuildSetting("CURRENT_PROJECT_VERSION");
+    // Build the Clip with that explicit plist so Xcode does not overwrite the version.
+    clip.setBuildSetting("GENERATE_INFOPLIST_FILE", "NO");
     await writeFile(projectPath, xcodeJson.build(project.toJSON()));
     return config;
   }]);
