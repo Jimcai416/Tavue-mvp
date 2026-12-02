@@ -18,7 +18,6 @@ import { DMSans_700Bold } from "@expo-google-fonts/dm-sans/700Bold";
 import ScanScreen from "./src/screens/ScanScreen";
 import ResultsScreen from "./src/screens/ResultsScreen";
 import OrderHistoryScreen from "./src/screens/OrderHistoryScreen";
-import ProfileScreen from "./src/screens/ProfileScreen";
 import { Screen, ScanResult } from "./src/types";
 import { colors } from "./src/theme";
 import { GeneratedDishPhotoProvider } from "./src/components/GeneratedDishPhoto";
@@ -83,8 +82,6 @@ function App() {
         setScreen({ name: "results", result: latestResult.current });
       } else if (destination === "orderHistory") {
         setScreen({ name: "orderHistory" });
-      } else if (destination === "profile") {
-        setScreen({ name: "profile" });
       } else {
         setScreen({ name: "scan" });
       }
@@ -124,7 +121,6 @@ function App() {
     }
     if (tab === "scan") setScreen({ name: "scan" });
     if (tab === "orderHistory") setScreen({ name: "orderHistory" });
-    if (tab === "profile") setScreen({ name: "profile" });
   };
 
   useEffect(() => {
@@ -212,10 +208,6 @@ function App() {
               onDetailChange={setHistoryDetailOpen}
               onTabBarCompactChange={setTabBarCompact}
             />
-          )}
-
-          {screen.name === "profile" && (
-            <ProfileScreen onTabBarCompactChange={setTabBarCompact} />
           )}
 
           </RootNavigation>

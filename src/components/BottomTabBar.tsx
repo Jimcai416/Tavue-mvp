@@ -12,11 +12,11 @@ import { colors, radius, space } from "../theme";
 import { SIDE_NAVIGATION_GAP, SIDE_NAVIGATION_WIDTH, useAdaptiveLayout } from "./AdaptiveLayout";
 import GlassSurface from "./GlassSurface";
 
-export type RootTab = "scan" | "orderHistory" | "profile";
+export type RootTab = "scan" | "orderHistory";
 
 export const TAB_BAR_CONTENT_INSET = 94;
 
-const ROOT_TABS: RootTab[] = ["scan", "orderHistory", "profile"];
+const ROOT_TABS: RootTab[] = ["scan", "orderHistory"];
 const TAB_GAP = space(1);
 const BAR_PADDING = 4;
 const BAR_HEIGHT = 52;
@@ -42,16 +42,6 @@ function HistoryGlyph({ active }: { active: boolean }) {
     <View style={[styles.historyGlyph, { borderColor: tint }]}>
       <View style={[styles.clockHand, { backgroundColor: tint }]} />
       <View style={[styles.clockMinute, { backgroundColor: tint }]} />
-    </View>
-  );
-}
-
-function ProfileGlyph({ active }: { active: boolean }) {
-  const tint = active ? colors.text : colors.muted;
-  return (
-    <View style={styles.profileGlyph}>
-      <View style={[styles.profileHead, { borderColor: tint }]} />
-      <View style={[styles.profileShoulders, { borderColor: tint }]} />
     </View>
   );
 }
@@ -89,11 +79,6 @@ export default function BottomTabBar({
       id: "orderHistory",
       label: t("tabHistory"),
       icon: (active) => <HistoryGlyph active={active} />,
-    },
-    {
-      id: "profile",
-      label: t("tabProfile"),
-      icon: (active) => <ProfileGlyph active={active} />,
     },
   ];
 
@@ -479,26 +464,5 @@ const styles = StyleSheet.create({
     top: 8.5,
     borderRadius: 1,
     transform: [{ rotate: "30deg" }],
-  },
-  profileGlyph: {
-    width: 22,
-    height: 20,
-    alignItems: "center",
-  },
-  profileHead: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    borderWidth: 1.5,
-  },
-  profileShoulders: {
-    position: "absolute",
-    bottom: 0,
-    width: 19,
-    height: 9,
-    borderWidth: 1.5,
-    borderBottomWidth: 0,
-    borderTopLeftRadius: 10,
-    borderTopRightRadius: 10,
   },
 });

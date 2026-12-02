@@ -11,7 +11,6 @@ import type { RootNavigationProps } from "./RootNavigation";
 const tabs = [
   { key: "scan", label: "tabScan", icon: "viewfinder" },
   { key: "orderHistory", label: "tabHistory", icon: "clock" },
-  { key: "profile", label: "tabProfile", icon: "person.crop.circle" },
 ] as const;
 
 function TabContent({ children }: React.PropsWithChildren) {
