@@ -48,10 +48,11 @@ export default function RootNavigation({
           ios={{ icon: { type: "sfSymbol", name: tab.icon }, overrideScrollViewContentInsetAdjustmentBehavior: false }}
         >
           {tab.key === activeTab && (tab.key === "scan" ? (
+            // Mounted native stack items stay active. UIKit chooses the top controller.
             <ScreenStack style={styles.stack}>
               <ScreenStackItem
                 screenId="scan"
-                activityState={detail ? 1 : 2}
+                activityState={2}
                 headerConfig={{ hidden: true, title: t("tabScan") }}
               >
                 <TabContent>{children}</TabContent>
