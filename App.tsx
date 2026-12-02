@@ -51,7 +51,7 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (Platform.OS === "web" || screen.name === "scan") return;
+    if (Platform.OS !== "android" || screen.name === "scan") return;
 
     const subscription = BackHandler.addEventListener(
       "hardwareBackPress",
@@ -188,19 +188,22 @@ function App() {
             hidden={screen.name === "results" || historyDetailOpen || scanBusy}
             compact={tabBarCompact}
             onSelect={showRootTab}
+            onDetailBack={showScan}
+            detail={screen.name === "results" ? (
+              <GeneratedDishPhotoProvider dishes={screen.result.dishes} job={screen.result.photo_job}>
+                <ResultsScreen
+                  result={screen.result}
+                  onBack={Platform.OS === "ios" ? undefined : showScan}
+                />
+              </GeneratedDishPhotoProvider>
+            ) : undefined}
           >
-          {screen.name === "scan" && (
+          {(screen.name === "scan" || screen.name === "results") && (
             <ScanScreen
               onResult={showResults}
               onBusyChange={setScanBusy}
               onTabBarCompactChange={setTabBarCompact}
             />
-          )}
-
-          {screen.name === "results" && (
-            <GeneratedDishPhotoProvider dishes={screen.result.dishes} job={screen.result.photo_job}>
-              <ResultsScreen result={screen.result} onBack={showScan} />
-            </GeneratedDishPhotoProvider>
           )}
 
           {screen.name === "orderHistory" && (

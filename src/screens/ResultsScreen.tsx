@@ -62,7 +62,7 @@ export default function ResultsScreen({
   onBack,
 }: {
   result: ScanResult;
-  onBack: () => void;
+  onBack?: () => void;
 }) {
   const t = useT();
   const pendingPhotos = usePendingDishPhotos();
@@ -359,11 +359,13 @@ export default function ResultsScreen({
           },
         ]}
       >
-        <GlassSurface style={styles.backGlass} intensity={46}>
-          <Pressable style={styles.backButton} onPress={onBack} hitSlop={10}>
-            <Text style={styles.backArrow}>‹</Text>
-          </Pressable>
-        </GlassSurface>
+        {onBack && (
+          <GlassSurface style={styles.backGlass} intensity={46}>
+            <Pressable style={styles.backButton} onPress={onBack} hitSlop={10}>
+              <Text style={styles.backArrow}>‹</Text>
+            </Pressable>
+          </GlassSurface>
+        )}
         <View style={styles.headerCopy}>
           <Text style={styles.headerEyebrow}>TAVUE · {t("menuGuide").toUpperCase()}</Text>
           <Text style={styles.headerTitle} numberOfLines={1}>

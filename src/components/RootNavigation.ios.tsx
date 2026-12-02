@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
-import { Tabs } from "react-native-screens";
+import { StyleSheet } from "react-native";
+import { ScreenStack, ScreenStackItem, Tabs } from "react-native-screens";
 import { useT } from "../lib/i18n";
 import { colors } from "../theme";
 import AdaptiveLayout from "./AdaptiveLayout";
@@ -13,7 +14,18 @@ const tabs = [
   { key: "profile", label: "tabProfile", icon: "person.crop.circle" },
 ] as const;
 
-export default function RootNavigation({ activeTab, hidden, onSelect, children }: RootNavigationProps) {
+function TabContent({ children }: React.PropsWithChildren) {
+  return (
+    <SafeAreaProvider>
+      <AmbientBackdrop />
+      <AdaptiveLayout navigation={null}>{children}</AdaptiveLayout>
+    </SafeAreaProvider>
+  );
+}
+
+export default function RootNavigation({
+  activeTab, hidden, onSelect, detail, onDetailBack, children,
+}: RootNavigationProps) {
   const t = useT();
   const [provenance, setProvenance] = useState(0);
 
@@ -36,14 +48,41 @@ export default function RootNavigation({ activeTab, hidden, onSelect, children }
           title={t(tab.label)}
           ios={{ icon: { type: "sfSymbol", name: tab.icon }, overrideScrollViewContentInsetAdjustmentBehavior: false }}
         >
-          {tab.key === activeTab && (
-            <SafeAreaProvider>
-              <AmbientBackdrop />
-              <AdaptiveLayout navigation={null}>{children}</AdaptiveLayout>
-            </SafeAreaProvider>
-          )}
+          {tab.key === activeTab && (tab.key === "scan" ? (
+            <ScreenStack style={styles.stack}>
+              <ScreenStackItem
+                screenId="scan"
+                activityState={detail ? 1 : 2}
+                headerConfig={{ hidden: true, title: t("tabScan") }}
+              >
+                <TabContent>{children}</TabContent>
+              </ScreenStackItem>
+              {detail && (
+                <ScreenStackItem
+                  screenId="results"
+                  activityState={2}
+                  onDismissed={onDetailBack}
+                  headerConfig={{
+                    backgroundColor: colors.background,
+                    color: colors.text,
+                    hideShadow: true,
+                    backButtonDisplayMode: "minimal",
+                  }}
+                >
+                  <TabContent>{detail}</TabContent>
+                </ScreenStackItem>
+              )}
+            </ScreenStack>
+          ) : (
+            <TabContent>{children}</TabContent>
+          ))}
         </Tabs.Screen>
       ))}
     </Tabs.Host>
   );
 }
+
+
+const styles = StyleSheet.create({
+  stack: { flex: 1 },
+});
