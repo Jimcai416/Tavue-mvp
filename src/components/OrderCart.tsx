@@ -1,9 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
+  Alert,
   FlatList,
   Modal,
   Platform,
   Pressable,
+  Share,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -18,7 +21,8 @@ import {
   formatMoney,
   parseMoney,
 } from "../lib/currency";
-import { colors, fonts, radius, space } from "../theme";
+import { fonts, radius, space, type ThemeColors } from "../theme";
+import { useThemeStyles } from "../appearance";
 
 export interface OrderLine {
   dish: Dish;
@@ -81,193 +85,169 @@ function usesLatinPromptFont(menuLanguage: string): boolean {
   ].some((script) => language.includes(script));
 }
 
+function serverHeadingFor(menuLanguage: string): string {
+  const language = menuLanguage.toLowerCase();
+  const headings = [
+    [/traditional chinese|cantonese/, "我們的點餐"],
+    [/chinese|mandarin/, "我们的点单"],
+    [/japanese/, "ご注文"],
+    [/korean/, "주문 내역"],
+    [/french/, "Notre commande"],
+    [/italian/, "Il nostro ordine"],
+    [/spanish/, "Nuestro pedido"],
+    [/thai/, "รายการสั่งอาหาร"],
+  ] as const;
+  return headings.find(([pattern]) => pattern.test(language))?.[1] ?? "Our order";
+}
+
 function ServerOrderView({
-  lines,
-  menuLanguage,
-  onBack,
-  onClose,
+  lines, menuLanguage, total, onBack, onClose,
 }: {
   lines: OrderLine[];
   menuLanguage: string;
+  total: string | null;
   onBack: () => void;
   onClose: () => void;
 }) {
+  const styles = useThemeStyles(createStyles);
   const t = useT();
   const insets = useSafeAreaInsets();
   const originalBrightness = useRef<number | null>(null);
+  const brightnessBusy = useRef(false);
+  const mounted = useRef(true);
   const [bright, setBright] = useState(false);
-  const itemCount = lines.reduce((sum, line) => sum + line.qty, 0);
+  const [shareStatus, setShareStatus] = useState<"copied" | "failed" | null>(null);
+  const heading = serverHeadingFor(menuLanguage);
+  const prompt = serverPromptFor(menuLanguage);
+  const shareAvailable = Platform.OS !== "web" ||
+    (typeof navigator !== "undefined" && typeof navigator.share === "function");
 
-  useKeepAwake("tavue-server-order");
+  useKeepAwake("tavue-server-order", { suppressDeactivateWarnings: true });
 
   useEffect(() => {
+    mounted.current = true;
     return () => {
-      if (Platform.OS !== "web" && originalBrightness.current !== null) {
+      mounted.current = false;
+      if (Platform.OS !== "web" && !brightnessBusy.current && originalBrightness.current !== null) {
         void Brightness.setBrightnessAsync(originalBrightness.current).catch(() => {});
       }
     };
   }, []);
 
-  useEffect(() => {
-    if (Platform.OS !== "web" || typeof document === "undefined") return;
-
-    const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-    const previousThemeColor = themeColor?.content;
-    const previousHtmlBackground = document.documentElement.style.backgroundColor;
-    const previousBodyBackground = document.body.style.backgroundColor;
-    const nextBackground = bright ? colors.surfaceRaised : colors.background;
-
-    themeColor?.setAttribute("content", nextBackground);
-    document.documentElement.style.backgroundColor = nextBackground;
-    document.body.style.backgroundColor = nextBackground;
-
-    return () => {
-      if (themeColor && previousThemeColor) themeColor.content = previousThemeColor;
-      document.documentElement.style.backgroundColor = previousHtmlBackground;
-      document.body.style.backgroundColor = previousBodyBackground;
-    };
-  }, [bright]);
-
   async function toggleBrightness() {
     if (Platform.OS === "web") {
-      // Browsers cannot change device brightness. Use a visibly brighter,
-      // high-contrast presentation instead so the control remains useful.
-      setBright((current) => !current);
+      setBright(current => !current);
       return;
     }
 
+    if (brightnessBusy.current) return;
+    brightnessBusy.current = true;
     try {
       if (!bright) {
         originalBrightness.current = await Brightness.getBrightnessAsync();
+        if (!mounted.current) return;
         await Brightness.setBrightnessAsync(1);
-        setBright(true);
-        return;
-      }
-
-      if (originalBrightness.current !== null) {
+        if (mounted.current) setBright(true);
+      } else if (originalBrightness.current !== null) {
         await Brightness.setBrightnessAsync(originalBrightness.current);
+        originalBrightness.current = null;
+        if (mounted.current) setBright(false);
       }
-      originalBrightness.current = null;
-      setBright(false);
     } catch {
-      // Brightness is a convenience; the order must remain usable without it.
+      // The order remains usable if the OS will not change brightness.
+    } finally {
+      brightnessBusy.current = false;
+      if (!mounted.current && originalBrightness.current !== null) {
+        void Brightness.setBrightnessAsync(originalBrightness.current).catch(() => {});
+      }
+    }
+  }
+
+  async function shareOrder() {
+    const message = [
+      heading, prompt, "",
+      ...lines.map(({ dish, qty }) => [`${qty}× ${dish.original_name}`, dish.price].filter(Boolean).join(" · ")),
+      ...(total ? ["", `${t("totalWord")}: ${total}`] : []),
+    ].join("\n");
+
+    try {
+      if (Platform.OS === "web") {
+        setShareStatus(null);
+        if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+          await navigator.share({ title: heading, text: message });
+        } else {
+          await navigator.clipboard.writeText(message);
+          setShareStatus("copied");
+        }
+      } else {
+        await Share.share({ title: heading, message });
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") return;
+      if (Platform.OS === "web") setShareStatus("failed");
+      else Alert.alert(t("orderShareFailed"));
     }
   }
 
   return (
-    <View
-      style={[
-        styles.serverScreen,
-        bright && styles.serverScreenBright,
-        { paddingTop: insets.top + space(2), paddingBottom: insets.bottom + space(3) },
-      ]}
-    >
+    <View style={[styles.serverScreen, { paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, space(3)) }]}>
       <View style={styles.serverHeader}>
-        <Pressable
-          style={styles.serverHeaderButton}
-          onPress={onBack}
-          hitSlop={10}
-          accessibilityRole="button"
-          accessibilityLabel={t("orderTitle")}
-        >
+        <Pressable style={styles.serverHeaderButton} onPress={onBack} accessibilityRole="button" accessibilityLabel={t("orderTitle")}>
           <Text style={styles.serverBack}>‹</Text>
         </Pressable>
         <View style={styles.serverHeaderCopy}>
           <Text style={styles.serverEyebrow}>TAVUE · ORDER</Text>
-          <Text style={styles.serverTitle}>{t("orderTitle")}</Text>
+          <Text style={styles.serverTitle} accessibilityRole="header">{t("showServer")}</Text>
         </View>
         <Pressable
           style={[styles.serverHeaderButton, bright && styles.serverHeaderButtonActive]}
           onPress={toggleBrightness}
-          hitSlop={10}
           accessibilityRole="button"
-          accessibilityLabel={
-            Platform.OS === "web"
-              ? "Toggle high-contrast display"
-              : "Increase screen brightness"
-          }
+          accessibilityLabel={Platform.OS === "web" ? "Toggle high-contrast display" : "Increase screen brightness"}
           accessibilityState={{ selected: bright }}
         >
           <Text style={[styles.sun, bright && styles.sunActive]}>☼</Text>
         </Pressable>
       </View>
 
-      <FlatList
-        data={lines}
-        keyExtractor={lineKey}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.serverList}
-        ListHeaderComponent={
-          <View style={styles.serverIntro}>
-            <Text
-              style={[
-                styles.serverPrompt,
-                usesLatinPromptFont(menuLanguage) && styles.serverPromptLatin,
-              ]}
-            >
-              {serverPromptFor(menuLanguage)}
-            </Text>
-            <View style={styles.serverMetaRow}>
-              <Text style={styles.serverMeta}>{itemCount} {t("items")}</Text>
-              <Text style={styles.serverMeta}>{menuLanguage || "MENU"}</Text>
-            </View>
-          </View>
-        }
-        renderItem={({ item, index }) => {
-          const originalCategory =
-            item.dish.original_category?.trim() || item.dish.category?.trim();
-
-          return (
-            <View style={[styles.serverLine, bright && styles.serverLineBright]}>
-              <View style={styles.serverLineTop}>
-                <View style={styles.serverQtyBox}>
-                  <Text style={styles.serverQty}>{item.qty}</Text>
-                  <Text style={styles.serverTimes}>×</Text>
-                </View>
+      <ScrollView style={styles.serverScroll} contentContainerStyle={styles.serverScrollContent} showsVerticalScrollIndicator={false}>
+        <View style={[styles.serverPaper, bright && styles.serverPaperBright]}>
+          <Text style={styles.paperEyebrow}>{menuLanguage || "MENU"}</Text>
+          <Text style={[styles.paperHeading, usesLatinPromptFont(menuLanguage) && styles.paperHeadingLatin]}>{heading}</Text>
+          <Text style={styles.serverPrompt}>{prompt}</Text>
+          {lines.map(({ dish, qty }) => {
+            const originalCategory = dish.original_category?.trim() || dish.category?.trim();
+            return (
+              <View key={lineKey({ dish, qty })} style={styles.serverLine}>
+                <View style={styles.serverQtyBox}><Text style={styles.serverQty}>{qty}×</Text></View>
                 <View style={styles.serverDishCopy}>
-                  <Text style={styles.serverOriginal}>{item.dish.original_name}</Text>
-                  {item.dish.romanized ? (
-                    <Text style={styles.serverRomanized}>{item.dish.romanized}</Text>
-                  ) : null}
+                  <Text style={styles.serverOriginal}>{dish.original_name}</Text>
+                  {originalCategory ? <Text style={styles.serverCategory}>{originalCategory}</Text> : null}
                 </View>
+                {dish.price ? <Text style={styles.serverPrice}>{dish.price}</Text> : null}
               </View>
-
-              <View style={styles.serverDetails}>
-                <Text style={styles.serverTranslated}>{item.dish.translated_name}</Text>
-                <View style={styles.serverLineMeta}>
-                  {originalCategory ? (
-                    <Text style={styles.serverCategory}>{originalCategory}</Text>
-                  ) : (
-                    <View />
-                  )}
-                  {item.dish.price ? (
-                    <Text style={styles.serverPrice}>{item.dish.price}</Text>
-                  ) : null}
-                </View>
-              </View>
-
-              <Text style={styles.serverLineNumber}>
-                {String(index + 1).padStart(2, "0")}
-              </Text>
+            );
+          })}
+          {total ? (
+            <View style={styles.paperTotal}>
+              <Text style={styles.paperTotalText}>{t("totalWord")}</Text>
+              <Text style={styles.paperTotalText}>{total}</Text>
             </View>
-          );
-        }}
-      />
+          ) : null}
+        </View>
+      </ScrollView>
 
-      <Pressable
-        style={[styles.backToCart, bright && styles.backToCartBright]}
-        onPress={onBack}
-        accessibilityRole="button"
-      >
-        <Text style={styles.backToCartText}>‹ {t("orderTitle")}</Text>
-      </Pressable>
-      <View style={styles.foodMemoryNote}>
-        <Text style={styles.foodMemoryNoteMark}>✓</Text>
-        <Text style={styles.foodMemoryNoteText}>{t("orderSavedHint")}</Text>
+      <View style={styles.serverFooter}>
+        <Pressable style={styles.serverShare} onPress={shareOrder} accessibilityRole="button">
+          <Text style={styles.serverShareText}>{t(shareAvailable ? "shareOrder" : "copyOrder")}</Text>
+        </Pressable>
+        <Pressable style={styles.serverDone} onPress={onClose} accessibilityRole="button">
+          <Text style={styles.serverDoneText}>{t("done")}</Text>
+        </Pressable>
+        <Text accessibilityLiveRegion="polite" style={styles.foodMemoryNoteText}>
+          {shareStatus ? t(shareStatus === "copied" ? "orderCopied" : "orderShareFailed") : t("orderSavedHint")}
+        </Text>
       </View>
-      <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button">
-        <Text style={styles.serverClose}>{t("done")}</Text>
-      </Pressable>
     </View>
   );
 }
@@ -277,6 +257,7 @@ export default function OrderCart({
   lines,
   displayCurrency,
   menuLanguage,
+  menuCurrency,
   showConverted = true,
   onAdd,
   onRemove,
@@ -288,6 +269,7 @@ export default function OrderCart({
   lines: OrderLine[];
   displayCurrency: string;
   menuLanguage: string;
+  menuCurrency?: string;
   showConverted?: boolean;
   onAdd: (dish: Dish) => void;
   onRemove: (dish: Dish) => void;
@@ -295,8 +277,22 @@ export default function OrderCart({
   onClose: () => void;
   onShowServer?: () => void;
 }) {
+  const styles = useThemeStyles(createStyles);
   const t = useT();
   const totals = orderTotals(lines);
+  // Do not treat ranges, unit prices, or multiple displayed amounts as an exact total.
+  const isSinglePrice = (price: string | null | undefined) => {
+    const value = price?.trim();
+    return !!value && /^(?:\p{Sc}|[A-Z]{2,3})?\s*\d+(?:[., ]\d+)*\s*(?:\p{Sc}|[A-Z]{2,3})?$/u.test(value) &&
+      !/\d +\d{1,2}(?:\D|$)/.test(value) && parseMoney(value) > 0;
+  };
+  const allOriginalPriced = !!menuCurrency && lines.length > 0 && lines.every(line => isSinglePrice(line.dish.price));
+  const allConvertedPriced = lines.length > 0 && lines.every(line => isSinglePrice(convertedPriceForDish(line.dish)));
+  const serverTotal = allOriginalPriced
+    ? formatMoney(lines.reduce((sum, line) => sum + parseMoney(line.dish.price) * line.qty, 0), menuCurrency)
+    : showConverted && allConvertedPriced
+      ? `≈ ${formatMoney(totals.converted, displayCurrency)}`
+      : null;
   const [serverMode, setServerMode] = useState(false);
 
   useEffect(() => {
@@ -320,6 +316,7 @@ export default function OrderCart({
         <ServerOrderView
           lines={lines}
           menuLanguage={menuLanguage}
+          total={serverTotal}
           onBack={() => setServerMode(false)}
           onClose={onClose}
         />
@@ -412,7 +409,7 @@ export default function OrderCart({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.6)",
@@ -545,227 +542,57 @@ const styles = StyleSheet.create({
   serverScreen: {
     flex: 1,
     backgroundColor: colors.background,
-    paddingHorizontal: space(5),
-  },
-  serverScreenBright: {
-    backgroundColor: "#FFFFFF",
   },
   serverHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    minHeight: 62,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.line,
+    width: "100%", maxWidth: 640, alignSelf: "center",
+    flexDirection: "row", alignItems: "center", gap: space(2),
+    paddingHorizontal: space(5), paddingVertical: space(3),
   },
   serverHeaderButton: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.surface,
+    width: 44, height: 44, borderRadius: 22,
+    alignItems: "center", justifyContent: "center",
+    borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface,
   },
-  serverHeaderButtonActive: {
-    borderColor: colors.accent,
-    backgroundColor: colors.accentStrong,
-  },
-  serverBack: { color: colors.text, fontSize: 30, lineHeight: 31, marginTop: -2 },
-  sun: {
-    color: colors.accentStrong,
-    fontFamily: fonts.display,
-    fontSize: 23,
-    lineHeight: 25,
-  },
+  serverHeaderButtonActive: { backgroundColor: colors.primaryAction },
+  serverBack: { color: colors.text, fontSize: 30, lineHeight: 33 },
+  sun: { color: colors.accentStrong, fontSize: 23, lineHeight: 28 },
   sunActive: { color: colors.onAccent },
-  serverHeaderCopy: { flex: 1, alignItems: "center" },
-  serverEyebrow: {
-    fontFamily: fonts.mono,
-    fontSize: 8,
-    letterSpacing: 1.5,
-    color: colors.accentStrong,
+  serverHeaderCopy: { flex: 1 },
+  serverEyebrow: { fontFamily: fonts.mono, fontSize: 9, letterSpacing: 1.5, color: colors.accentStrong },
+  serverTitle: { fontFamily: fonts.display, fontSize: 29, color: colors.text },
+  serverScroll: { width: "100%", maxWidth: 640, alignSelf: "center" },
+  serverScrollContent: { paddingHorizontal: space(5), paddingBottom: space(3) },
+  serverPaper: {
+    backgroundColor: "#FFF0D6", borderColor: "#DFC6A8", borderWidth: 1,
+    borderRadius: radius.card, padding: space(4), paddingBottom: space(3),
   },
-  serverTitle: {
-    fontFamily: fonts.display,
-    fontSize: 23,
-    lineHeight: 25,
-    color: colors.text,
-  },
-  serverList: { paddingTop: space(4), paddingBottom: space(3) },
-  serverIntro: {
-    paddingHorizontal: space(1),
-    paddingTop: space(1),
-    paddingBottom: space(5),
-  },
-  serverPrompt: {
-    fontFamily: fonts.native,
-    fontSize: 25,
-    lineHeight: 34,
-    fontWeight: "600",
-    color: colors.text,
-  },
-  serverPromptLatin: {
-    fontFamily: fonts.display,
-    fontSize: 31,
-    lineHeight: 35,
-    fontWeight: "normal",
-  },
-  serverMetaRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: space(2),
-  },
-  serverMeta: {
-    maxWidth: "70%",
-    fontFamily: fonts.mono,
-    fontSize: 8,
-    letterSpacing: 1.1,
-    color: colors.muted,
-    textTransform: "uppercase",
-  },
+  serverPaperBright: { backgroundColor: "#FFFFFF", borderColor: "#ACA29C" },
+  paperEyebrow: { fontFamily: fonts.mono, fontSize: 9, letterSpacing: 1.1, color: colors.paperAccent, textTransform: "uppercase" },
+  paperHeading: { fontFamily: fonts.native, fontWeight: "700", fontSize: 29, lineHeight: 38, color: colors.ink, marginTop: space(1) },
+  paperHeadingLatin: { fontFamily: fonts.display, fontWeight: "normal", fontSize: 35, lineHeight: 40 },
+  serverPrompt: { fontFamily: fonts.native, fontSize: 13, lineHeight: 19, color: colors.paperMuted, marginBottom: space(4) },
   serverLine: {
-    position: "relative",
-    overflow: "hidden",
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.card,
-    backgroundColor: colors.surfaceRaised,
-    padding: space(4),
-    marginBottom: space(3),
-    shadowColor: "#50352F",
-    shadowOpacity: 0.045,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 5 },
-    elevation: 1,
+    flexDirection: "row", alignItems: "flex-start", gap: space(2),
+    paddingVertical: space(3), borderTopWidth: 1, borderTopColor: "#D9BFA2",
   },
-  serverLineBright: {
-    borderColor: "#CDBEB4",
-    backgroundColor: "#FFFFFF",
-    shadowOpacity: 0,
-    elevation: 0,
+  serverQtyBox: { minWidth: 31, flexShrink: 0, backgroundColor: "#EAD4B7", borderRadius: 8, alignItems: "center", padding: space(1.5) },
+  serverQty: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink },
+  serverDishCopy: { flex: 1, minWidth: 0 },
+  serverOriginal: { fontFamily: fonts.native, fontWeight: "700", fontSize: 20, lineHeight: 27, color: colors.ink },
+  serverCategory: { fontFamily: fonts.native, fontSize: 12, lineHeight: 17, color: colors.paperMuted, marginTop: space(1) },
+  serverPrice: { flexShrink: 1, fontFamily: fonts.bodyBold, fontSize: 14, lineHeight: 24, color: colors.ink, textAlign: "right" },
+  paperTotal: { flexDirection: "row", justifyContent: "space-between", gap: space(2), borderTopWidth: 1, borderTopColor: "#C3A685", paddingTop: space(3) },
+  paperTotalText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.ink, flexShrink: 1 },
+  serverFooter: { width: "100%", maxWidth: 640, alignSelf: "center", gap: space(2), paddingHorizontal: space(5), paddingTop: space(2) },
+  serverShare: {
+    minHeight: 48, justifyContent: "center", alignItems: "center", borderRadius: radius.button,
+    backgroundColor: colors.primaryAction, paddingHorizontal: space(3), paddingVertical: space(2),
   },
-  serverLineTop: { flexDirection: "row", alignItems: "flex-start", gap: space(3) },
-  serverQtyBox: {
-    width: 48,
-    height: 48,
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "center",
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "#E7B9AF",
-    backgroundColor: "#F9ECE8",
-    paddingTop: space(1.5),
+  serverShareText: { color: colors.onAccent, fontFamily: fonts.bodyBold, fontSize: 15 },
+  serverDone: {
+    minHeight: 44, justifyContent: "center", alignItems: "center", borderRadius: radius.button,
+    borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: space(3),
   },
-  serverQty: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 24,
-    color: colors.accentStrong,
-  },
-  serverTimes: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 13,
-    color: colors.accentStrong,
-    marginLeft: 1,
-  },
-  serverDishCopy: { flex: 1, paddingRight: space(3) },
-  serverOriginal: {
-    fontFamily: fonts.native,
-    fontSize: 27,
-    lineHeight: 35,
-    fontWeight: "600",
-    color: colors.ink,
-  },
-  serverRomanized: {
-    fontFamily: fonts.body,
-    fontSize: 12,
-    lineHeight: 17,
-    fontStyle: "italic",
-    color: colors.muted,
-    marginTop: 1,
-  },
-  serverDetails: {
-    marginLeft: 48 + space(3),
-    paddingTop: space(2),
-  },
-  serverTranslated: {
-    fontFamily: fonts.bodyMedium,
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.muted,
-  },
-  serverLineMeta: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    justifyContent: "space-between",
-    gap: space(3),
-    marginTop: space(2.5),
-  },
-  serverCategory: {
-    flexShrink: 1,
-    overflow: "hidden",
-    borderRadius: radius.pill,
-    backgroundColor: "#F8ECE8",
-    paddingHorizontal: space(2.5),
-    paddingVertical: space(1),
-    fontFamily: fonts.native,
-    fontSize: 11,
-    color: colors.accentStrong,
-  },
-  serverPrice: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 16,
-    color: colors.ink,
-  },
-  serverLineNumber: {
-    position: "absolute",
-    right: space(2),
-    top: space(1.5),
-    fontFamily: fonts.mono,
-    fontSize: 8,
-    letterSpacing: 1,
-    color: colors.lineStrong,
-  },
-  backToCart: {
-    minHeight: 50,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: radius.pill,
-    borderWidth: 1.5,
-    borderColor: colors.lineStrong,
-    backgroundColor: colors.surfaceRaised,
-  },
-  backToCartBright: {
-    borderColor: colors.accentStrong,
-  },
-  backToCartText: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 14,
-    color: colors.accentStrong,
-  },
-  serverClose: {
-    alignSelf: "center",
-    paddingTop: space(2.5),
-    fontFamily: fonts.bodyMedium,
-    fontSize: 12,
-    color: colors.muted,
-  },
-  foodMemoryNote: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: space(2),
-    marginTop: space(2),
-  },
-  foodMemoryNoteMark: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 11,
-    color: colors.sage,
-  },
-  foodMemoryNoteText: {
-    fontFamily: fonts.body,
-    fontSize: 10,
-    color: colors.muted,
-  },
+  serverDoneText: { color: colors.text, fontFamily: fonts.bodySemibold, fontSize: 14 },
+  foodMemoryNoteText: { color: colors.muted, fontFamily: fonts.body, fontSize: 11, textAlign: "center" },
 });

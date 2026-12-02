@@ -3,9 +3,8 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StyleSheet } from "react-native";
 import { ScreenStack, ScreenStackItem, Tabs } from "react-native-screens";
 import { useT } from "../lib/i18n";
-import { colors } from "../theme";
+import { useColors } from "../appearance";
 import AdaptiveLayout from "./AdaptiveLayout";
-import { AmbientBackdrop } from "./GlassSurface";
 import type { RootNavigationProps } from "./RootNavigation";
 
 const tabs = [
@@ -16,8 +15,7 @@ const tabs = [
 function TabContent({ children }: React.PropsWithChildren) {
   return (
     <SafeAreaProvider>
-      <AmbientBackdrop />
-      <AdaptiveLayout navigation={null}>{children}</AdaptiveLayout>
+        <AdaptiveLayout navigation={null}>{children}</AdaptiveLayout>
     </SafeAreaProvider>
   );
 }
@@ -25,6 +23,7 @@ function TabContent({ children }: React.PropsWithChildren) {
 export default function RootNavigation({
   activeTab, hidden, onSelect, detail, onDetailBack, children,
 }: RootNavigationProps) {
+  const colors = useColors();
   const t = useT();
   const [provenance, setProvenance] = useState(0);
 

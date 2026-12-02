@@ -1,11 +1,13 @@
 import React from "react";
 import { View, Text, StyleSheet, Pressable, Alert } from "react-native";
 import { setUnlocked, resetForTesting } from "../lib/scanLimit";
-import { colors, fonts, radius, space } from "../theme";
+import { fonts, radius, space, type ThemeColors } from "../theme";
+import { useThemeStyles } from "../appearance";
 
 // Paywall is DISABLED during the test phase. Kept themed and ready for launch.
 
 export default function PaywallScreen({ onClose }: { onClose: () => void }) {
+  const styles = useThemeStyles(createStyles);
   async function unlock() {
     await setUnlocked(true);
     Alert.alert("Unlocked", "Pro is on for this device (test mode).");
@@ -54,7 +56,7 @@ export default function PaywallScreen({ onClose }: { onClose: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, padding: space(6) },
   close: { fontSize: 22, color: colors.muted, alignSelf: "flex-end", padding: space(2) },
   title: {

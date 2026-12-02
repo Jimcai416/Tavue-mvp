@@ -40,7 +40,8 @@ import {
 } from "../lib/contributionPhotos";
 import { useT } from "../lib/i18n";
 import { useTabBarMinimizeOnScroll } from "../lib/tabBarScroll";
-import { colors, fonts, radius, shadow, space } from "../theme";
+import { fonts, radius, shadow, space, type ThemeColors } from "../theme";
+import { useThemeStyles, useColors } from "../appearance";
 
 const HEADER_HEIGHT = 68;
 const SWIPE_ACTION_WIDTH = 88;
@@ -64,6 +65,8 @@ function itemCount(order: SavedOrder): number {
 }
 
 function ContributionImage({ uri }: { uri: string }) {
+  const styles = useThemeStyles(createStyles);
+  const colors = useColors();
   const [resolvedUri, setResolvedUri] = useState<string | null>(
     Platform.OS === "web" ? null : uri
   );
@@ -142,6 +145,7 @@ function SwipeableOrderRow({
   onOpen: () => void;
   onToggle: () => void;
 }>) {
+  const styles = useThemeStyles(createStyles);
   const translateX = useRef(new Animated.Value(0)).current;
   const currentX = useRef(0);
   const dragStart = useRef(0);
@@ -255,6 +259,8 @@ export default function OrderHistoryScreen({
   onDetailChange?: (open: boolean) => void;
   onTabBarCompactChange?: (compact: boolean) => void;
 }) {
+  const styles = useThemeStyles(createStyles);
+  const colors = useColors();
   const t = useT();
   const insets = useSafeAreaInsets();
   const { bottomNavOverlay } = useAdaptiveLayout();
@@ -653,6 +659,8 @@ function OrderDetail({
   pickPhoto: (line: SavedOrderLine, fromCamera: boolean) => Promise<void>;
   removePhoto: (line: SavedOrderLine) => Promise<void>;
 }) {
+  const styles = useThemeStyles(createStyles);
+  const colors = useColors();
   const t = useT();
   const credits = potentialCredits(order);
   return (
@@ -787,7 +795,7 @@ function OrderDetail({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: "transparent" },
   headerMaterial: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 19 },
   header: {
@@ -815,7 +823,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: space(3),
-    backgroundColor: "rgba(255,255,255,0.48)",
+    backgroundColor: colors.controlGlass,
     borderWidth: 1,
     borderColor: colors.glassLine,
   },
@@ -834,7 +842,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     backgroundColor: colors.accentWash,
     borderWidth: 1,
-    borderColor: "#F2D58B",
+    borderColor: colors.rewardLine,
   },
   rewardMark: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.accentMuted, alignItems: "center", justifyContent: "center" },
   rewardMarkText: { fontFamily: fonts.bodyBold, color: colors.text, fontSize: 14 },

@@ -12,7 +12,8 @@ import {
   isGlassEffectAPIAvailable,
   isLiquidGlassAvailable,
 } from "expo-glass-effect";
-import { colors } from "../theme";
+import { type ThemeColors } from "../theme";
+import { useAppearance, useThemeStyles } from "../appearance";
 
 type GlassSurfaceProps = PropsWithChildren<{
   style?: StyleProp<ViewStyle>;
@@ -39,25 +40,25 @@ export default function GlassSurface({
   interactive = true,
   clear = false,
 }: GlassSurfaceProps) {
+  const styles = useThemeStyles(createStyles);
+  const { scheme } = useAppearance();
   const useNativeGlass =
     nativeGlass &&
     Platform.OS === "ios" &&
     isGlassEffectAPIAvailable() &&
     isLiquidGlassAvailable();
 
+  const tintColor = clear ? "transparent" : scheme === "dark"
+    ? (strong ? "rgba(48,37,34,0.58)" : "rgba(48,37,34,0.36)")
+    : (strong ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.14)");
+
   if (useNativeGlass) {
     return (
       <GlassView
-        colorScheme={clear ? undefined : "light"}
+        colorScheme={scheme}
         glassEffectStyle={strong ? "regular" : "clear"}
         isInteractive={interactive}
-        tintColor={
-          clear
-            ? "transparent"
-            : strong
-              ? "rgba(255,255,255,0.28)"
-              : "rgba(255,255,255,0.14)"
-        }
+        tintColor={tintColor}
         style={[styles.frame, style]}
       >
         {!clear && (
@@ -78,7 +79,7 @@ export default function GlassSurface({
   return (
     <View style={[styles.frame, style]}>
       <BlurView
-        tint={clear ? "systemUltraThinMaterial" : "light"}
+        tint={clear ? (scheme === "dark" ? "systemUltraThinMaterialDark" : "systemUltraThinMaterialLight") : scheme}
         intensity={intensity}
         experimentalBlurMethod={
           Platform.OS === "android" ? "dimezisBlurView" : "none"
@@ -106,10 +107,12 @@ export default function GlassSurface({
  * Interactive controls layered above still use the native Liquid Glass path.
  */
 export function EdgeGlass({ style, intensity = 52 }: EdgeGlassProps) {
+  const styles = useThemeStyles(createStyles);
+  const { scheme } = useAppearance();
   return (
     <View pointerEvents="none" style={[styles.edgeFrame, style]}>
       <BlurView
-        tint="light"
+        tint={scheme}
         intensity={intensity}
         experimentalBlurMethod={
           Platform.OS === "android" ? "dimezisBlurView" : "none"
@@ -121,55 +124,20 @@ export function EdgeGlass({ style, intensity = 52 }: EdgeGlassProps) {
   );
 }
 
-export function AmbientBackdrop() {
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <View style={[styles.orb, styles.coralOrb]} />
-      <View style={[styles.orb, styles.citrusOrb]} />
-      <View style={[styles.orb, styles.roseOrb]} />
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   frame: {
     overflow: "hidden",
     borderWidth: 1,
     borderColor: colors.glassLine,
-    backgroundColor: "rgba(255,255,255,0.18)",
+    backgroundColor: colors.glassFrame,
   },
   tint: { backgroundColor: colors.glass },
   tintStrong: { backgroundColor: colors.glassStrong },
-  nativeTint: { backgroundColor: "rgba(255,255,255,0.08)" },
-  nativeTintStrong: { backgroundColor: "rgba(255,255,255,0.16)" },
+  nativeTint: { backgroundColor: colors.nativeGlassTint },
+  nativeTintStrong: { backgroundColor: colors.nativeGlassTintStrong },
   edgeFrame: {
     overflow: "hidden",
     backgroundColor: "transparent",
   },
   edgeTint: { backgroundColor: colors.glassEdge },
-  orb: {
-    position: "absolute",
-    borderRadius: 999,
-  },
-  coralOrb: {
-    width: 260,
-    height: 260,
-    top: -128,
-    right: -102,
-    backgroundColor: colors.ambientCoral,
-  },
-  citrusOrb: {
-    width: 224,
-    height: 224,
-    top: 280,
-    left: -150,
-    backgroundColor: colors.ambientCitrus,
-  },
-  roseOrb: {
-    width: 280,
-    height: 280,
-    bottom: -170,
-    right: -142,
-    backgroundColor: colors.ambientRose,
-  },
 });

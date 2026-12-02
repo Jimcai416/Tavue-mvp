@@ -98,7 +98,7 @@ html = html.replace(
 
         const resetHorizontalScroll = () => {
           document.documentElement.scrollLeft = 0;
-          document.body.scrollLeft = 0;
+          if (document.body) document.body.scrollLeft = 0;
         };
 
         applyViewport();

@@ -7,7 +7,8 @@ import {
   getFoodProfile,
   saveFoodProfile,
 } from "../lib/preferences";
-import { colors, fonts, radius, space } from "../theme";
+import { fonts, radius, space, type ThemeColors } from "../theme";
+import { useThemeStyles } from "../appearance";
 
 const AVOID: Array<{ id: FoodPreference; label: string }> = [
   { id: "contains_nuts", label: "Nuts" },
@@ -25,6 +26,7 @@ const PREFER: Array<{ id: FoodPreference; label: string }> = [
 ];
 
 export default function FoodProfileSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const styles = useThemeStyles(createStyles);
   const [profile, setProfile] = useState<FoodProfile>(EMPTY_FOOD_PROFILE);
 
   useEffect(() => {
@@ -76,7 +78,7 @@ export default function FoodProfileSheet({ visible, onClose }: { visible: boolea
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.overlay },
   sheet: { maxHeight: "88%", backgroundColor: colors.background, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, padding: space(5), paddingBottom: space(7) },
   handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.lineStrong, alignSelf: "center", marginBottom: space(4) },
