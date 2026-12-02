@@ -139,8 +139,10 @@ private struct MenuView: View {
             Image("TavueBrand")
                 .resizable()
                 .scaledToFit()
-                .frame(width: 120)
-                .accessibilityLabel("Tavue")
+                .frame(width: 32, height: 32)
+                .accessibilityHidden(true)
+            Text("Tavue")
+                .font(.system(.largeTitle, design: .serif).weight(.semibold))
                 .accessibilityAddTraits(.isHeader)
             Spacer()
             Menu {

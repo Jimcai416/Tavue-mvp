@@ -309,13 +309,15 @@ export default function ScanScreen({
         ]}
       >
         <View style={styles.loadingTop}>
-          <Image
-            source={require("../../assets/brand/tavue-lockup-horizontal.png")}
-            style={styles.wordmark}
-            resizeMode="contain"
-            accessible
-            accessibilityLabel="Tavue"
-          />
+          <View style={styles.brand}>
+            <Image
+              source={require("../../assets/brand/tavue-icon-tile.png")}
+              style={styles.brandIcon}
+              resizeMode="contain"
+              accessible={false}
+            />
+            <Text style={styles.wordmark}>Tavue</Text>
+          </View>
           <Pressable onPress={cancelScan} hitSlop={12}>
             <Text style={styles.cancelScan}>{t("cancelScan")}</Text>
           </Pressable>
@@ -565,13 +567,15 @@ export default function ScanScreen({
         ]}
       >
         <View>
-          <Image
-            source={require("../../assets/brand/tavue-lockup-horizontal.png")}
-            style={styles.wordmark}
-            resizeMode="contain"
-            accessible
-            accessibilityLabel="Tavue"
-          />
+          <View style={styles.brand}>
+            <Image
+              source={require("../../assets/brand/tavue-icon-tile.png")}
+              style={styles.brandIcon}
+              resizeMode="contain"
+              accessible={false}
+            />
+            <Text style={styles.wordmark}>Tavue</Text>
+          </View>
           <Text style={styles.wordmarkSub}>MENU, MADE CLEAR</Text>
         </View>
         <View style={styles.topControls}>
@@ -755,9 +759,20 @@ const styles = StyleSheet.create({
     gap: space(1.5),
     marginLeft: space(2),
   },
+  brand: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space(2),
+  },
+  brandIcon: {
+    width: 30,
+    height: 30,
+  },
   wordmark: {
-    width: 108,
-    height: 29,
+    fontFamily: fonts.display,
+    fontSize: 31,
+    lineHeight: 32,
+    color: colors.text,
   },
   wordmarkSub: {
     fontFamily: fonts.mono,

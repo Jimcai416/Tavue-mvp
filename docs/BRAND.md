@@ -33,8 +33,9 @@ organisation slug is an external Sentry migration, not an app rename.
 
 ## Logo
 
-Two terracotta menu leaves frame a T in the negative space. The horizontal
-lockup pairs this symbol with the Tavue wordmark.
+Two terracotta menu leaves frame a T in the negative space. The app icon
+pairs the symbol with a rounded Warm Paper tile. In the app and on the web,
+the tile sits beside the Tavue display type.
 
 Logo colours:
 
@@ -44,10 +45,10 @@ Logo colours:
 - Terracotta Overlap: `#82230B`
 - Ink: `#2E1308`
 
-Editable SVG masters and the header PNG live in `assets/brand/`. The Expo
+Editable SVG masters and the icon tile PNG live in `assets/brand/`. The Expo
 launcher, splash, adaptive Android layers, and favicon are mapped in
-`app.json`. The App Clip uses the same launcher icon and includes the
-horizontal lockup in its asset catalog.
+`app.json`. The App Clip uses the same launcher icon and includes the icon
+tile in its asset catalog.
 
 ## Upgrade compatibility
 
