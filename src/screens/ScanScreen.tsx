@@ -45,7 +45,8 @@ import FoodProfileSheet from "../components/FoodProfileSheet";
 import { TAB_BAR_CONTENT_INSET } from "../components/BottomTabBar";
 import GlassSurface, { EdgeGlass } from "../components/GlassSurface";
 import { ScanResult } from "../types";
-import { colors, fonts, radius, shadow, space } from "../theme";
+import { fonts, radius, shadow, space, type ThemeColors } from "../theme";
+import { appearanceModes, useAppearance, useThemeStyles, useColors } from "../appearance";
 import { useTabBarMinimizeOnScroll } from "../lib/tabBarScroll";
 
 const STAMP_CODES: Record<string, string> = {
@@ -77,6 +78,8 @@ function stampFor(cuisine: string): string {
 }
 
 function Barcode() {
+  const styles = useThemeStyles(createStyles);
+  const colors = useColors();
   const widths = [2, 4, 2, 6, 2, 3, 5, 2, 4, 2, 6, 3];
   return (
     <View style={styles.barcode}>
@@ -96,6 +99,7 @@ function LoadingStep({
   index: number;
   activeIndex: number;
 }) {
+  const styles = useThemeStyles(createStyles);
   const complete = index < activeIndex;
   const active = index === activeIndex;
 
@@ -127,6 +131,9 @@ export default function ScanScreen({
   onBusyChange?: (busy: boolean) => void;
   onTabBarCompactChange?: (compact: boolean) => void;
 }) {
+  const styles = useThemeStyles(createStyles);
+  const { mode, setMode } = useAppearance();
+  const colors = useColors();
   const t = useT();
   const insets = useSafeAreaInsets();
   const { bottomNavOverlay, contentWidth, sideNavigation, short } = useAdaptiveLayout();
@@ -139,6 +146,7 @@ export default function ScanScreen({
   const [busy, setBusy] = useState(false);
   const [loadingLine, setLoadingLine] = useState(0);
   const [previewUri, setPreviewUri] = useState<string | null>(null);
+  const [showAppearance, setShowAppearance] = useState(false);
   const [showLangPicker, setShowLangPicker] = useState(false);
   const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
   const [targetCurrency, setTargetCurrency] = useState<CurrencyCode>(getCurrency());
@@ -310,12 +318,6 @@ export default function ScanScreen({
       >
         <View style={styles.loadingTop}>
           <View style={styles.brand}>
-            <Image
-              source={require("../../assets/brand/tavue-icon-tile.png")}
-              style={styles.brandIcon}
-              resizeMode="contain"
-              accessible={false}
-            />
             <Text style={styles.wordmark}>Tavue</Text>
           </View>
           <Pressable onPress={cancelScan} hitSlop={12}>
@@ -537,6 +539,12 @@ export default function ScanScreen({
         )}
 
         </View>
+        <Pressable onPress={() => setShowAppearance(true)} accessibilityRole="button" style={styles.appearanceControl}>
+          <Text style={styles.appearanceLabel}>{t("appearanceTitle")}</Text>
+          <Text style={styles.appearanceValue}>
+            {t(mode === "system" ? "appearanceSystem" : mode === "light" ? "appearanceLight" : "appearanceDark")} ›
+          </Text>
+        </Pressable>
         <Pressable onPress={() => setShowFeedback(true)} hitSlop={8}>
           <Text style={styles.bugLink}>{t("bugLink")}</Text>
         </Pressable>
@@ -568,12 +576,6 @@ export default function ScanScreen({
       >
         <View>
           <View style={styles.brand}>
-            <Image
-              source={require("../../assets/brand/tavue-icon-tile.png")}
-              style={styles.brandIcon}
-              resizeMode="contain"
-              accessible={false}
-            />
             <Text style={styles.wordmark}>Tavue</Text>
           </View>
           <Text style={styles.wordmarkSub}>MENU, MADE CLEAR</Text>
@@ -614,6 +616,29 @@ export default function ScanScreen({
 
       <FeedbackSheet visible={showFeedback} onClose={() => setShowFeedback(false)} />
       <FoodProfileSheet visible={showFoodProfile} onClose={() => setShowFoodProfile(false)} />
+
+      <Modal visible={showAppearance} transparent animationType="fade" onRequestClose={() => setShowAppearance(false)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setShowAppearance(false)}>
+          <Pressable style={[styles.modalSheet, { paddingBottom: Math.max(insets.bottom + space(3), space(8)) }]} onPress={() => {}}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.modalTitle} accessibilityRole="header">{t("appearanceTitle")}</Text>
+            {appearanceModes.map((option) => (
+              <Pressable
+                key={option}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: mode === option }}
+                style={styles.langRow}
+                onPress={() => { setMode(option); setShowAppearance(false); }}
+              >
+                <Text style={[styles.langRowText, mode === option && styles.langRowActive]}>
+                  {t(option === "system" ? "appearanceSystem" : option === "light" ? "appearanceLight" : "appearanceDark")}
+                </Text>
+                {mode === option && <View style={styles.langCheck}><Text style={styles.langCheckText}>✓</Text></View>}
+              </Pressable>
+            ))}
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <Modal
         visible={showLangPicker}
@@ -723,7 +748,7 @@ export default function ScanScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   homeColumns: { flexDirection: "row", alignItems: "flex-start", paddingHorizontal: space(5), gap: space(5) },
   centeredHome: { width: "100%", maxWidth: 560, alignSelf: "center" },
   scanColumn: { flex: 1, minWidth: 0 },
@@ -764,13 +789,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: space(2),
   },
-  brandIcon: {
-    width: 30,
-    height: 30,
-  },
   wordmark: {
     fontFamily: fonts.display,
-    fontSize: 31,
+    fontSize: 28,
     lineHeight: 32,
     color: colors.text,
   },
@@ -1028,7 +1049,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.62)",
+    backgroundColor: colors.stampFill,
   },
   stampText: {
     fontFamily: fonts.bodyBold,
@@ -1061,7 +1082,7 @@ const styles = StyleSheet.create({
     gap: space(1.5),
   },
   historyTogglePressed: {
-    backgroundColor: "rgba(185, 81, 62, 0.06)",
+    backgroundColor: colors.menuLocaleFill,
   },
   historyToggleText: {
     fontFamily: fonts.bodySemibold,
@@ -1075,6 +1096,15 @@ const styles = StyleSheet.create({
     color: colors.primaryAction,
   },
   historyToggleIconOpen: { transform: [{ rotate: "180deg" }] },
+  appearanceControl: {
+    marginHorizontal: space(5), marginTop: space(4), minHeight: 44,
+    paddingHorizontal: space(3), paddingVertical: space(2), gap: space(2),
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    borderWidth: 1, borderColor: colors.line, borderRadius: radius.image,
+    backgroundColor: colors.glassStrong,
+  },
+  appearanceLabel: { color: colors.text, fontFamily: fonts.bodySemibold, fontSize: 12 },
+  appearanceValue: { color: colors.muted, fontFamily: fonts.body, fontSize: 12, flexShrink: 1, textAlign: "right" },
   bugLink: {
     fontFamily: fonts.body,
     fontSize: 10,

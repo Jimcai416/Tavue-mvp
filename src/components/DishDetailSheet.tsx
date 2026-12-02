@@ -14,7 +14,8 @@ import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { Dish } from "../types";
 import { useT } from "../lib/i18n";
 import { convertedPriceForDish } from "../lib/currency";
-import { colors, fonts, radius, space } from "../theme";
+import { fonts, radius, space, type ThemeColors } from "../theme";
+import { useThemeStyles } from "../appearance";
 import { DishFlagPill } from "./DishCard";
 import DishPhoto, { useDishImage } from "./GeneratedDishPhoto";
 import DishPhotoCredit from "./DishPhotoCredit";
@@ -36,6 +37,7 @@ export default function DishDetailSheet({
   onClose: () => void;
   showConverted?: boolean;
 }) {
+  const styles = useThemeStyles(createStyles);
   const t = useT();
   const { height } = useWindowDimensions();
   const [openedPhotoFor, setOpenedPhotoFor] = useState<Dish | null>(null);
@@ -171,7 +173,7 @@ export default function DishDetailSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   backdrop: {
     flex: 1,
     justifyContent: "flex-end",
@@ -195,7 +197,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "rgba(255,255,255,0.72)",
+    backgroundColor: colors.sheetButtonFill,
   },
   scrollContent: { paddingBottom: space(3) },
   image: {

@@ -8,7 +8,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useT } from "../lib/i18n";
-import { colors, radius, space } from "../theme";
+import { radius, space, type ThemeColors } from "../theme";
+import { useColors, useThemeStyles } from "../appearance";
 import { SIDE_NAVIGATION_GAP, SIDE_NAVIGATION_WIDTH, useAdaptiveLayout } from "./AdaptiveLayout";
 import GlassSurface from "./GlassSurface";
 
@@ -24,6 +25,8 @@ const TAB_HEIGHT = BAR_HEIGHT - BAR_PADDING * 2;
 const DRAG_START_DISTANCE = 5;
 
 function ScanGlyph({ active }: { active: boolean }) {
+  const colors = useColors();
+  const styles = useThemeStyles(createStyles);
   const tint = active ? colors.text : colors.muted;
   return (
     <View style={styles.scanGlyph}>
@@ -37,6 +40,8 @@ function ScanGlyph({ active }: { active: boolean }) {
 }
 
 function HistoryGlyph({ active }: { active: boolean }) {
+  const colors = useColors();
+  const styles = useThemeStyles(createStyles);
   const tint = active ? colors.text : colors.muted;
   return (
     <View style={[styles.historyGlyph, { borderColor: tint }]}>
@@ -55,6 +60,7 @@ export default function BottomTabBar({
   compact?: boolean;
   onSelect: (tab: RootTab) => void;
 }) {
+  const styles = useThemeStyles(createStyles);
   const insets = useSafeAreaInsets();
   const { sideNavigation } = useAdaptiveLayout();
   const t = useT();
@@ -361,12 +367,12 @@ export default function BottomTabBar({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   rail: { position: "absolute", width: SIDE_NAVIGATION_WIDTH - SIDE_NAVIGATION_GAP * 2, justifyContent: "center", zIndex: 80 },
   railGlass: { borderRadius: 28 },
   railTabs: { padding: 4, gap: 8 },
   railTab: { height: 48, alignItems: "center", justifyContent: "center", borderRadius: 24 },
-  railActive: { backgroundColor: "rgba(43,33,29,0.065)" },
+  railActive: { backgroundColor: colors.activeGlass },
   layer: {
     position: "absolute",
     left: 0,
@@ -403,7 +409,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.18)",
-    backgroundColor: "rgba(43,33,29,0.065)",
+    backgroundColor: colors.activeGlass,
   },
   tab: {
     flex: 1,

@@ -19,7 +19,8 @@ import ScanScreen from "./src/screens/ScanScreen";
 import ResultsScreen from "./src/screens/ResultsScreen";
 import OrderHistoryScreen from "./src/screens/OrderHistoryScreen";
 import { Screen, ScanResult } from "./src/types";
-import { colors } from "./src/theme";
+import { type ThemeColors } from "./src/theme";
+import { AppearanceProvider, useAppearance, useThemeStyles, useColors } from "./src/appearance";
 import { GeneratedDishPhotoProvider } from "./src/components/GeneratedDishPhoto";
 import type { RootTab } from "./src/components/BottomTabBar";
 import RootNavigation from "./src/components/RootNavigation";
@@ -30,6 +31,9 @@ import { captureOperationalError, withMonitoring } from "./src/lib/monitoring";
 const WEB_FONT_TIMEOUT_MS = 5_000;
 
 function App() {
+  const { scheme } = useAppearance();
+  const styles = useThemeStyles(createStyles);
+  const colors = useColors();
   const [screen, setScreen] = useState<Screen>({ name: "scan" });
   const [historyDetailOpen, setHistoryDetailOpen] = useState(false);
   const [scanBusy, setScanBusy] = useState(false);
@@ -153,9 +157,11 @@ function App() {
 
     document.documentElement.style.backgroundColor = colors.background;
     document.body.style.backgroundColor = colors.background;
+    document.documentElement.style.colorScheme = scheme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", colors.background);
     document.documentElement.style.overscrollBehaviorY = "none";
     document.body.style.overscrollBehaviorY = "none";
-  }, []);
+  }, [colors.background, scheme]);
 
   useEffect(() => {
     if (historyDetailOpen || scanBusy) setTabBarCompact(false);
@@ -177,7 +183,7 @@ function App() {
           style={[styles.root, Platform.OS === "web" && styles.webRoot]}
         >
           <StatusBar
-            barStyle="dark-content"
+            barStyle={scheme === "dark" ? "light-content" : "dark-content"}
           />
           <RootNavigation
             activeTab={screen.name === "results" ? "scan" : screen.name}
@@ -217,9 +223,13 @@ function App() {
   );
 }
 
-export default withMonitoring(App);
+function ThemedApp() {
+  return <AppearanceProvider><App /></AppearanceProvider>;
+}
 
-const styles = StyleSheet.create({
+export default withMonitoring(ThemedApp);
+
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   root: {
     overflow: "hidden",
     flex: 1,
@@ -232,7 +242,7 @@ const styles = StyleSheet.create({
   },
   webCanvas: {
     width: "100%",
-    backgroundColor: "#EDE6DF",
+    backgroundColor: colors.background,
     alignItems: "center",
   },
   webRoot: {

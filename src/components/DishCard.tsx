@@ -8,7 +8,8 @@ import {
 } from "react-native";
 import { useT } from "../lib/i18n";
 import { Dish, DishFlag } from "../types";
-import { colors, fonts, radius, space } from "../theme";
+import { fonts, radius, space, type ThemeColors } from "../theme";
+import { useThemeStyles } from "../appearance";
 import DishPhoto, { useDishImage } from "./GeneratedDishPhoto";
 
 const FLAG_KEYS: Record<DishFlag, string> = {
@@ -25,6 +26,7 @@ const FLAG_KEYS: Record<DishFlag, string> = {
 };
 
 export function DishFlagPill({ flag }: { flag: DishFlag }) {
+  const styles = useThemeStyles(createStyles);
   const t = useT();
   const positive = flag === "vegetarian" || flag === "vegan" || flag === "house_special";
   const warning = flag.startsWith("contains_") || flag === "raw" || flag === "offal";
@@ -65,6 +67,7 @@ export default function DishCard({
   qty?: number;
   personalRisk?: boolean;
 }) {
+  const styles = useThemeStyles(createStyles);
   const t = useT();
 
   function handleAdd(event: GestureResponderEvent) {
@@ -159,7 +162,7 @@ export default function DishCard({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   card: {
     minHeight: 114,
     flexDirection: "row",

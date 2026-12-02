@@ -33,7 +33,8 @@ import {
   isForYou,
   riskFlags,
 } from "../lib/preferences";
-import { colors, fonts, radius, space } from "../theme";
+import { fonts, radius, space, type ThemeColors } from "../theme";
+import { useThemeStyles } from "../appearance";
 import { saveOrderFromCart } from "../lib/orders";
 
 type Filter = "all" | "forYou" | "recommended" | "vegetarian" | "spicy";
@@ -64,6 +65,7 @@ export default function ResultsScreen({
   result: ScanResult;
   onBack?: () => void;
 }) {
+  const styles = useThemeStyles(createStyles);
   const t = useT();
   const pendingPhotos = usePendingDishPhotos();
   const insets = useSafeAreaInsets();
@@ -430,6 +432,7 @@ export default function ResultsScreen({
         lines={order}
         displayCurrency={displayCurrency}
         menuLanguage={result.menu_language}
+        menuCurrency={result.currency ?? undefined}
         showConverted={showConverted}
         onAdd={(dish) => addToOrder(dish, "detail")}
         onRemove={removeFromOrder}
@@ -450,7 +453,7 @@ export default function ResultsScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: "transparent" },
   topMaterial: {
     position: "absolute",
@@ -576,7 +579,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(184,58,41,0.2)",
     borderRadius: radius.image,
-    backgroundColor: "#FFF2EF",
+    backgroundColor: colors.accentSoft,
     padding: space(3),
   },
   profileMark: { width: 32, height: 32, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },

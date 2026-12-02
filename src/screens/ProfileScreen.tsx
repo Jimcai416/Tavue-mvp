@@ -7,11 +7,13 @@ import GlassSurface, { EdgeGlass } from "../components/GlassSurface";
 import { privacyPolicyUrl } from "../lib/privacy";
 import { useT } from "../lib/i18n";
 import { useTabBarMinimizeOnScroll } from "../lib/tabBarScroll";
-import { colors, fonts, radius, shadow, space } from "../theme";
+import { fonts, radius, shadow, space, type ThemeColors } from "../theme";
+import { useThemeStyles } from "../appearance";
 
 const HEADER_HEIGHT = 68;
 
 function StatusRow({ active, children }: { active?: boolean; children: React.ReactNode }) {
+  const styles = useThemeStyles(createStyles);
   return (
     <View style={styles.statusRow}>
       <View style={[styles.statusDot, active && styles.statusDotActive]} />
@@ -25,6 +27,7 @@ export default function ProfileScreen({
 }: {
   onTabBarCompactChange?: (compact: boolean) => void;
 }) {
+  const styles = useThemeStyles(createStyles);
   const t = useT();
   const insets = useSafeAreaInsets();
   const { bottomNavOverlay } = useAdaptiveLayout();
@@ -104,7 +107,7 @@ export default function ProfileScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: "transparent" },
   headerMaterial: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 19 },
   header: {
