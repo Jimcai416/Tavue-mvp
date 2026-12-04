@@ -6,7 +6,8 @@
   "scripts": {
     "start": "expo start",
     "web": "expo start --web",
-    "export:web": "expo export --platform web && node scripts/prepare-web.cjs"
+    "export:web": "expo export --platform web && node scripts/prepare-web.cjs",
+    "benchmark:fatsecret": "node scripts/fatsecret-benchmark.mjs"
   },
   "dependencies": {
     "@bacons/apple-targets": "5.0.0",
