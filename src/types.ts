@@ -64,8 +64,12 @@ export interface PhotoJobStatus {
   states?: DishPhotoState[];
 }
 
+export type PhotoJobSource = "configured" | "legacy";
+
 export interface PhotoJob extends PhotoJobStatus {
   id: string;
+  // Set by the client from the successful scan request, not by the Worker.
+  source?: PhotoJobSource;
 }
 
 export type Screen =
