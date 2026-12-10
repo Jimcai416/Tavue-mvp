@@ -64,8 +64,9 @@ export function GeneratedDishPhotoProvider({ dishes, job, children }: React.Prop
 }>) {
   const [latest, setLatest] = useState<PhotoJob>();
   const french = useMemo(() => hasFrenchIllustrations(dishes), [dishes]);
-  const status = latest && latest.id === job?.id ? latest : job;
+  const status = latest && job && latest.id === job.id && latest.source === job.source ? latest : job;
   const assets = status?.images;
+  const photoSource = status?.source;
   const states = useMemo(() => {
     const result = new Map<Dish, DisplayPhotoState>();
     const values = status?.states;
@@ -85,16 +86,16 @@ export function GeneratedDishPhotoProvider({ dishes, job, children }: React.Prop
     const urls = new Map<Dish, string>();
     if (assets?.length === dishes.length) {
       dishes.forEach((dish, index) => {
-        const url = previewImageUrl(assets[index]);
+        const url = previewImageUrl(assets[index], photoSource);
         if (url) urls.set(dish, url);
       });
     }
     return urls;
-  }, [assets, dishes]);
+  }, [assets, dishes, photoSource]);
 
   useEffect(() => {
     if (!job?.pending) return;
-    const { id } = job;
+    const { id, source } = job;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     let failures = 0;
@@ -102,9 +103,9 @@ export function GeneratedDishPhotoProvider({ dishes, job, children }: React.Prop
     let previousPending = job.pending;
     async function poll() {
       try {
-        const status = await getPhotoJobStatus(id, controller.signal);
+        const status = await getPhotoJobStatus(id, controller.signal, source);
         if (!status || controller.signal.aborted) return;
-        setLatest({ id, ...status });
+        setLatest({ ...status, id, source });
         if (!status.pending) return;
         failures = 0;
         delay = status.pending === previousPending ? Math.min(delay + 500, 5_000) : 1_500;
@@ -125,7 +126,7 @@ export function GeneratedDishPhotoProvider({ dishes, job, children }: React.Prop
   const prioritize = useCallback((dish: Dish) => {
     if (!status?.pending || !status.states || previews.has(dish)) return;
     const index = dishes.indexOf(dish);
-    if (index >= 0) void prioritizeDishPhoto(status.id, index).catch(() => {});
+    if (index >= 0) void prioritizeDishPhoto(status.id, index, status.source).catch(() => {});
   }, [status, previews, dishes]);
 
   return <GeneratedPhotoContext.Provider value={{ french, previews, states, pending: status?.pending ?? 0, prioritize }}>
