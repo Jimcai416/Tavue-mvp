@@ -1,102 +1,52 @@
-# Tavue 0.9.0 TestFlight handoff
+# Tavue 1.3.1 release and TestFlight handoff
 
-## Build identity
-
-- App name: Tavue
-- Bundle identifier: `com.playbook.dishlens`
-- EAS project ID: `859efdc3-4c16-448c-9e6a-fe98349513c5`
-- Build profile: `production`
-- Version: `0.9.0`
-- Build number: remotely managed and auto-incremented by EAS
-
-## One-time production configuration
-
-Create a React Native project in Sentry, then add these EAS production
-environment variables. Never commit their values.
-
-```text
-EXPO_PUBLIC_SENTRY_DSN
-SENTRY_AUTH_TOKEN
-SENTRY_ORG
-SENTRY_PROJECT
-```
-
-Configure the Worker support address before deploying:
-
-```bash
-cd worker
-npx wrangler secret put SUPPORT_EMAIL
-npx wrangler deploy
-```
-
-The app still builds and runs if Sentry is not configured, but crash reports and
-source-map uploads will remain disabled.
+| Channel | What this guide covers |
+| --- | --- |
+| iOS 1.3.1 | Build 93 in TestFlight includes clearer offline language download states. An App Store review submission is a separate action; confirm its build, review status and release mode in App Store Connect. |
+| iOS public | Use the [App Store listing](https://apps.apple.com/gb/app/tavue-visual-menu/id6779275590) to verify availability; a build in TestFlight or review is not live. |
+| Android 1.3.1 | Version code 8 was submitted to the Alpha closed test. Verify availability in Play Console before announcing it. This is not Android production. |
+| Web | Separate Expo export at `/try/`; don't infer native feature availability from the web build. |
 
 ## Build and upload
 
-Authenticate locally, then run one build only:
+Use the correct iOS release checkout, an approved signed build environment and
+matching production service configuration. The default branch is not the
+1.3.1 iOS release source. The release checkout uses the
+`duo-131-rewards` EAS build profile and `production` submission profile.
+Build locally with Xcode on macOS when selected for this release, then submit
+the exact IPA, not the most recent build by inference:
 
 ```bash
-eas login
-eas build --platform ios --profile production --auto-submit
+eas build --platform ios --profile duo-131-rewards --local --non-interactive --output ./Tavue.ipa
+eas submit --platform ios --profile production --non-interactive --path ./Tavue.ipa
 ```
 
-If automatic submission is not configured for the Apple account:
+Check the signed app and embedded App Clip marketing/build numbers before
+upload. Verify production service selection, device launch and the intended
+TestFlight groups after processing. Confirm release mode separately for an
+App Store review. Do not publish reviewer usernames, passwords, tokens or
+deployment credentials.
 
-```bash
-eas build --platform ios --profile production
-eas submit --platform ios --profile production --latest
-```
+## What to test
 
-Do not resubmit while a Free-tier EAS build is queued. Inspect it with:
-
-```bash
-eas build:list --platform ios --limit 5
-```
-
-## TestFlight “What to Test”
-
-```text
-Please test Tavue in a real restaurant:
-
-1. Confirm the Tavue name, T/V icon and warm-paper splash appear correctly.
-2. Upgrade over an earlier beta and confirm Recent menus, language, currency
-   and food profile are preserved.
-3. In Simplified Chinese, confirm “看懂菜单，轻松点菜。” is not clipped.
-4. Scan one page of a menu in a language you do not read and check whether
-   every visible dish, section and price is recognised.
-5. Open several dish details and verify descriptions and dietary flags.
-6. Add several dishes to Your order and adjust their quantities.
-7. Tap Show server. Confirm that quantities, original dish names, original
-   menu sections and printed prices are easy for restaurant staff to read.
-8. Try the brightness button, return to the editable order, then reopen it.
-9. On mobile Web, confirm the top and bottom backgrounds remain continuous,
-   the brightness button enters a visible high-contrast mode, and the App
-   remains full-width on native iOS/Android.
-10. Close Show server and open History from the bottom navigation. Confirm the
-    same dishes and quantities were saved without creating duplicate meals.
-11. Confirm Scan contains only menu actions and Recent menus; History is not
-    repeated as a card on the same page.
-12. Open Profile and confirm it clearly says that account, cloud sync and scan
-    balance are future features while current data remains on this device.
-13. Return to History, add the restaurant name, then take or choose a real photo for one ordered
-    dish. Confirm it stays attached after closing and reopening Tavue.
-14. Replace and remove the dish photo, and confirm menu photos are never shown
-    as saved contribution photos.
-15. Return to the History list, swipe one meal left and delete it. Confirm the
-    warning appears and the meal disappears only after confirmation.
-16. Create at least two more meals, tap Edit, select multiple entries and delete
-    them together. Confirm Cancel/Done leaves unselected entries untouched.
-17. Return later and reopen the menu from Recent menus.
-
-Please report slow scans, altered original dish names, missing dishes, wrong
-prices/currency, crashes, or layouts that overlap the floating Liquid Glass
-header/dock. Always confirm ingredients and allergens with restaurant staff.
-```
-
-## Beta App Review information still requiring owner input
-
-- Contact first and last name
-- Contact phone number
-- Public support email
-- App Store Connect Apple ID (`ascAppId`) if non-interactive submit is desired
+1. Upgrade from an earlier build and keep receipt of an existing menu, order and
+   preference changes. Smoke-test a fresh install separately.
+2. As a guest, scan a real multi-page menu in another language. Confirm all pages
+   appear; check original names, prices, Show Server and that images do not block
+   reading the translation.
+3. Open a saved menu, switch to a new language without rescanning, then switch
+   back. Confirm the cart, prices, and original Show Server labels stay intact.
+4. Under Settings → Offline languages, check that downloaded languages and
+   available downloads are visibly distinct. Start a download and check its
+   progress/completion; then test the downloaded pair without connectivity.
+5. Test Apple, Google and email sign-in, password login/recovery, Profile edits
+   and the account deletion entry point. Check that guest standard scans still
+   work and signed-in Fast Scan allowance does not block standard scans.
+6. Verify a real dish-photo contribution requires sign-in and remains pending
+   until moderation. Check reward credit after approval using an authorized
+   test account; never test with another user's data.
+7. Check dark and light appearance, narrow/expanded iPhone Duo navigation, and
+   right-side controls where supported. Test non-English labels and larger text.
+8. For Android Alpha, verify upgrade, branding, camera/gallery permissions, scan,
+   order and sign-in on Android itself. Do not assume native iOS offline
+   translation is available on Android.

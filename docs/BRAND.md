@@ -1,7 +1,6 @@
 # TAVUE brand and migration record
 
-Status: **locked for the 0.8.0 release**
-Decision date: **2 August 2026**
+Release guide: **1.3.1** · Original naming decision: **2 August 2026**
 
 ## Brand
 
@@ -28,8 +27,7 @@ separate app:
 These are technical identifiers, not public branding.
 
 The existing Sentry organisation slug `carte-lab` is also retained in Expo's
-upload configuration. Runtime releases are labelled `Tavue@0.8.0`; changing the
-organisation slug is an external Sentry migration, not an app rename.
+upload configuration. The 0.8.0 migration used the label `Tavue@0.8.0`. Check release labels against the actual build; changing the organisation slug is a separate Sentry migration.
 
 ## Logo
 
