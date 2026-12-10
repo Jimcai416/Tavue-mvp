@@ -6,10 +6,13 @@ import {
   Text,
   View,
 } from "react-native";
-import { useT } from "../lib/i18n";
+import { getUiLanguage, useT } from "../lib/i18n";
+import { dietaryLabel } from "../lib/dietaryLabels";
+import type { DietaryFit } from "../lib/dietary";
 import { Dish, DishFlag } from "../types";
-import { colors, fonts, radius, space } from "../theme";
-import DishPhoto, { useDishImage } from "./GeneratedDishPhoto";
+import { fonts, radius, space, type ThemeColors } from "../theme";
+import { useThemeStyles } from "../appearance";
+import DishPhoto, { useDishImage, useDishPhotoState } from "./GeneratedDishPhoto";
 
 const FLAG_KEYS: Record<DishFlag, string> = {
   spicy: "flagSpicy",
@@ -25,6 +28,7 @@ const FLAG_KEYS: Record<DishFlag, string> = {
 };
 
 export function DishFlagPill({ flag }: { flag: DishFlag }) {
+  const styles = useThemeStyles(createStyles);
   const t = useT();
   const positive = flag === "vegetarian" || flag === "vegan" || flag === "house_special";
   const warning = flag.startsWith("contains_") || flag === "raw" || flag === "offal";
@@ -52,26 +56,38 @@ export function DishFlagPill({ flag }: { flag: DishFlag }) {
 
 export default function DishCard({
   dish,
+  photoDish,
+  originalOnly = false,
   onPress,
   onAdd,
   convertedPrice,
   qty = 0,
   personalRisk = false,
+  dietFit,
 }: {
   dish: Dish;
+  photoDish?: Dish;
+  originalOnly?: boolean;
   onPress?: () => void;
   onAdd?: () => void;
   convertedPrice?: string | null;
   qty?: number;
   personalRisk?: boolean;
+  dietFit?: DietaryFit | null;
 }) {
+  const styles = useThemeStyles(createStyles);
   const t = useT();
 
   function handleAdd(event: GestureResponderEvent) {
     event.stopPropagation();
     onAdd?.();
   }
-  const photo = useDishImage(dish);
+  const photo = useDishImage(photoDish ?? dish);
+  const photoState = useDishPhotoState(photoDish ?? dish);
+  const photoLabel = photoState === "queued" ? t("dishPhotoQueued")
+    : photoState === "running" ? t("dishPhotoGenerating")
+    : photoState === "failed" || photoState === "limit" || photoState === "ready" || photoState === "unavailable" ? t("dishPhotoUnready") : null;
+  const summary = dish.description || dish.printed_note_translated || dish.printed_note;
 
   return (
     <Pressable
@@ -86,23 +102,26 @@ export default function DishCard({
             <Text style={styles.placeholderGlyph}>
               {dish.original_name.trim().slice(0, 1).toUpperCase()}
             </Text>
+            {photoLabel && <Text style={styles.placeholderStatus} numberOfLines={1}>{photoLabel}</Text>}
           </View>
         )}
         {dish.spice_level > 0 && (
           <View style={styles.spiceBadge}>
-            <Text style={styles.spiceText}>{"•".repeat(dish.spice_level)}</Text>
+            <Text style={styles.spiceText} accessibilityLabel={t("flagSpicy") + " " + dish.spice_level + "/3"}>
+              {"🌶️".repeat(dish.spice_level)}
+            </Text>
           </View>
         )}
         {personalRisk && (
           <View style={styles.riskBadge}>
-            <Text style={styles.riskText}>CHECK</Text>
+            <Text style={styles.riskText}>{dietaryLabel(getUiLanguage(), "allergenWarning")}</Text>
           </View>
         )}
       </View>
 
       <View style={styles.body}>
         <View style={styles.topLine}>
-          <Text style={styles.originalName} numberOfLines={1}>
+          <Text style={originalOnly ? styles.translatedName : styles.originalName} numberOfLines={1}>
             {dish.original_name}
           </Text>
           {dish.price || convertedPrice ? (
@@ -121,16 +140,21 @@ export default function DishCard({
           ) : null}
         </View>
 
-        <Text style={styles.translatedName} numberOfLines={1}>
+        {!originalOnly && dish.translated_name !== dish.original_name && <Text style={styles.translatedName} numberOfLines={1}>
           {dish.translated_name}
-        </Text>
+        </Text>}
 
-        {dish.description ? (
+        {summary ? (
           <Text style={styles.description} numberOfLines={2}>
-            {dish.description}
+            {summary}
           </Text>
         ) : null}
 
+        {dietFit && !personalRisk && (
+          <Text style={[styles.dietNote, dietFit === "possible" && styles.dietPossible]}>
+            {dietaryLabel(getUiLanguage(), dietFit)}
+          </Text>
+        )}
         <View style={styles.footer}>
           <View style={styles.flagRow}>
             {dish.flags.slice(0, 2).map((flag) => (
@@ -159,7 +183,7 @@ export default function DishCard({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   card: {
     minHeight: 114,
     flexDirection: "row",
@@ -191,22 +215,32 @@ const styles = StyleSheet.create({
     fontSize: 48,
     color: colors.lineStrong,
   },
+  placeholderStatus: {
+    color: colors.muted,
+    fontFamily: fonts.body,
+    fontSize: 10,
+    textAlign: "center",
+    marginHorizontal: 4,
+    marginTop: 1,
+  },
   spiceBadge: {
     position: "absolute",
     left: space(2),
     bottom: space(2),
     borderRadius: radius.pill,
-    backgroundColor: colors.danger,
+    // Keep the red peppers readable against photos in either theme.
+    backgroundColor: "#FFE1DD",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "#A62424",
     paddingHorizontal: space(1.5),
     paddingVertical: 2,
   },
   spiceText: {
-    color: "#FFF",
-    fontSize: 10,
-    letterSpacing: 1,
-    lineHeight: 10,
+    color: "#A62424",
+    fontSize: 12,
+    lineHeight: 16,
   },
-  riskBadge: {
+  riskBadge: { maxWidth: "90%",
     position: "absolute",
     right: space(2),
     top: space(2),
@@ -269,6 +303,8 @@ const styles = StyleSheet.create({
     marginTop: space(1.5),
     opacity: 0.82,
   },
+  dietNote: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.muted, marginTop: space(1) },
+  dietPossible: { color: colors.accentStrong },
   footer: {
     minHeight: 30,
     flexDirection: "row",

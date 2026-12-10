@@ -1,16 +1,31 @@
+import { productionAccountChannel, productionFastScanOrigin, productionFastPhotoOrigin, testAccountChannel } from "./accountChannel";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import { ScanResult } from "../types";
 import { CurrencyCode } from "./currency";
 import { getClientId } from "./identity";
+import { accountConfigured, currentAccountSession } from "./accountAuth";
 import { saveScan } from "./history";
 import { API_CLIENT_HEADER } from "../config";
 import { PHOTO_PROCESSING_CONSENT_KEY, photoPreviewOrigin } from "./photoPreview";
+import { compactScanCrops, compactScanEnabled, type CompactScanCropAttachment, type CompactScanLocalPage } from "./compactScanCrops";
 
 // Set this to your deployed Cloudflare Worker URL after `wrangler deploy`,
 // e.g. "https://dishlens-api.<your-subdomain>.workers.dev"
 export const API_URL = "https://dishlens-api.jimcai416.workers.dev";
+
+const INTERNAL_SCAN_ORIGIN = process.env.EXPO_PUBLIC_TAVUE_INTERNAL_SCAN_ORIGIN;
+const PRODUCTION_SCAN_READY = productionAccountChannel
+  && INTERNAL_SCAN_ORIGIN === productionFastScanOrigin && photoPreviewOrigin === productionFastPhotoOrigin;
+const TEXT_FIRST_SCAN = process.env.EXPO_PUBLIC_TAVUE_SCAN_TEXT_FIRST === "1"
+  && ((testAccountChannel && /^https:\/\/(?:[a-f0-9]{8}-dishlens-api|dietary-beta-dishlens-api)\.jimcai416\.workers\.dev$/.test(INTERNAL_SCAN_ORIGIN ?? ""))
+    || PRODUCTION_SCAN_READY);
+const FAST_SCAN_ACCOUNTS = TEXT_FIRST_SCAN && process.env.EXPO_PUBLIC_TAVUE_FAST_SCAN_ACCOUNTS === "1";
+const TEXT_FIRST_PHOTO_PREVIEW = PRODUCTION_SCAN_READY ? productionFastPhotoOrigin : FAST_SCAN_ACCOUNTS
+  ? "https://tavue-scan-account-photo-beta.jimcai416.workers.dev"
+  : "https://tavue-scan-copy-photo-beta.jimcai416.workers.dev";
+const LEGACY_PHOTO_PREVIEW = "https://tavue-gemini-preview.jimcai416.workers.dev";
 
 const QUEUE_KEY = "tavue.scanQueue.v1";
 const QUEUE_DIRECTORY = "tavue-scan-queue";
@@ -32,6 +47,16 @@ export type ScanPage = {
   base64: string;
   mediaType: string;
 };
+
+export type ScanProgressPhase = "prepare" | "request" | "finish";
+type OnScanProgress = (phase: ScanProgressPhase) => void;
+
+function throwIfScanAborted(signal?: AbortSignal) {
+  if (!signal?.aborted) return;
+  const error = new Error("Scan cancelled");
+  error.name = "AbortError";
+  throw error;
+}
 
 type QueuedScanPage = {
   uri: string;
@@ -158,7 +183,7 @@ function retryDelay(attemptCount: number): number {
 
 function isRetryable(error: unknown): boolean {
   if (!(error instanceof ScanError)) return true;
-  if (error.code === "burst_limit") return true;
+  if (error.code === "burst_limit" || error.code === "scan_retry_pending") return true;
   return typeof error.status === "number" && error.status >= 500;
 }
 
@@ -167,26 +192,39 @@ async function requestScan(
   targetLanguage: string,
   targetCurrency: CurrencyCode,
   scanSessionId: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onProgress?: OnScanProgress,
+  verificationCrops: CompactScanCropAttachment[] = [],
 ): Promise<ScanResult> {
   const clientId = await getClientId();
   const photoConsent = photoPreviewOrigin && await AsyncStorage.getItem(PHOTO_PROCESSING_CONSENT_KEY);
-  const scanUrl = `${photoConsent === "accepted" ? photoPreviewOrigin : API_URL}/scan`;
+  const qualified = TEXT_FIRST_SCAN && compactScanEnabled && verificationCrops.length > 0;
+  const token = FAST_SCAN_ACCOUNTS && qualified && accountConfigured
+    ? (await currentAccountSession().catch(() => null))?.access_token : undefined;
+  // A bad release flag must fall back to ordinary scanning, never send an
+  // account token to an unrecognized production photo origin.
+  const useLegacy = (compactScanEnabled && !qualified) || (FAST_SCAN_ACCOUNTS && !token)
+    || (productionAccountChannel && (!PRODUCTION_SCAN_READY || !FAST_SCAN_ACCOUNTS));
+  const scanOrigin = photoConsent === "accepted"
+    ? (useLegacy ? LEGACY_PHOTO_PREVIEW : photoPreviewOrigin)
+    : (useLegacy ? API_URL : INTERNAL_SCAN_ORIGIN || API_URL);
+  const scanUrl = `${scanOrigin}/scan`;
+  const isTextFirst = TEXT_FIRST_SCAN && !useLegacy
+    && (scanOrigin === INTERNAL_SCAN_ORIGIN || scanOrigin === TEXT_FIRST_PHOTO_PREVIEW);
+  const payload = { images: pages, targetLanguage, targetCurrency, scanSessionId, menuDietaryVersion: 1 };
+  const baseHeaders = { "Content-Type": "application/json", [API_CLIENT_HEADER]: clientId };
   const request: RequestInit = {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      [API_CLIENT_HEADER]: clientId,
-    },
+    headers: isTextFirst && token ? { ...baseHeaders, Authorization: "Bearer " + token } : baseHeaders,
     signal,
-    body: JSON.stringify({
-      images: pages,
-      targetLanguage,
-      targetCurrency,
-      scanSessionId,
-    }),
+    body: JSON.stringify({ ...payload, ...(isTextFirst
+      ? qualified ? { scanResultMode: "compact-first-v1", menuDetailCrops: verificationCrops }
+        : { scanResultMode: "text-first-v1" }
+      : {}) }),
   };
 
+  throwIfScanAborted(signal);
+  onProgress?.("request");
   let res: Response;
   try {
     res = await fetch(scanUrl, request);
@@ -196,25 +234,43 @@ async function requestScan(
     // Retrying the same idempotent session recovers the completed result without
     // consuming another scan.
     await new Promise((resolve) => setTimeout(resolve, 800));
+    throwIfScanAborted(signal);
     res = await fetch(scanUrl, request);
   }
 
+  const failureBody = async (response: Response) => response.ok ? null
+    : await response.json().catch(() => null) as { error?: string; code?: string } | null;
+  let failure = await failureBody(res);
+  if (isTextFirst && (res.status === 404 || res.status === 410 ||
+      (res.status === 429 && failure?.code === "staging_model_budget") ||
+      (FAST_SCAN_ACCOUNTS && (failure?.code === "fast_scan_sign_in" || failure?.code === "fast_scan_auth_unavailable")))) {
+    // Switch once from the experiment to the ordinary scanner. Both routes
+    // keep their own abuse controls; this never retries inference in the beta.
+    throwIfScanAborted(signal);
+    const legacy = photoConsent === "accepted" ? LEGACY_PHOTO_PREVIEW : API_URL;
+    res = await fetch(legacy + "/scan", { ...request, headers: baseHeaders, body: JSON.stringify(payload) });
+    failure = await failureBody(res);
+  }
+
   if (!res.ok) {
-    const payload = (await res.json().catch(() => null)) as
-      | { error?: string; code?: string }
-      | null;
-    const code = payload?.code || `http_${res.status}`;
+    const code = failure?.code || ("http_" + res.status);
     const message =
       res.status === 429
         ? code === "burst_limit"
           ? "Too many scans at once. Wait a minute and try again."
-          : "You've reached today's scan limit. Please try again tomorrow."
-        : payload?.error ||
+          : code === "daily_limit"
+            ? "You've reached today's scan limit. Please try again tomorrow."
+            : "The scanner is busy right now. Please try again shortly."
+        : code === "scan_retry_pending" ? "This scan is still being processed. Give it a moment."
+        : failure?.error ||
           "We couldn't read this menu. Keep one page in frame, remove dark borders, and try again.";
     throw new ScanError(message, code, res.status);
   }
 
+  throwIfScanAborted(signal);
+  onProgress?.("finish");
   const data = (await res.json()) as ScanResult;
+  throwIfScanAborted(signal);
   if (!data || !Array.isArray(data.dishes)) {
     throw new ScanError(
       "We couldn't read this menu. Keep one page in frame, remove dark borders, and try again.",
@@ -287,8 +343,11 @@ export async function scanMenuPages(
   pages: ScanPage[],
   targetLanguage: string = "English",
   targetCurrency: CurrencyCode = "GBP",
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onProgress?: OnScanProgress,
+  localPages?: CompactScanLocalPage[],
 ): Promise<ScanResult> {
+  throwIfScanAborted(signal);
   if (!pages.length || pages.length > 8) {
     throw new ScanError("Choose between one and eight menu pages.", "invalid_page_count");
   }
@@ -299,18 +358,16 @@ export async function scanMenuPages(
   // pages to durable app storage, then uploads them. A dropped connection can
   // therefore never force the diner to take the same menu photos again.
   if (Platform.OS === "web") {
-    return requestScan(pages, targetLanguage, targetCurrency, scanSessionId, signal);
+    return requestScan(pages, targetLanguage, targetCurrency, scanSessionId, signal, onProgress);
   }
 
-  const job = await persistQueuedScan(
-    pages,
-    targetLanguage,
-    targetCurrency,
-    scanSessionId
-  );
+  const [job, verificationCrops] = await Promise.all([
+    persistQueuedScan(pages, targetLanguage, targetCurrency, scanSessionId),
+    TEXT_FIRST_SCAN ? compactScanCrops(localPages, signal) : Promise.resolve([]),
+  ]);
 
   if (!job) {
-    return requestScan(pages, targetLanguage, targetCurrency, scanSessionId, signal);
+    return requestScan(pages, targetLanguage, targetCurrency, scanSessionId, signal, onProgress, verificationCrops);
   }
 
   activeJobs.add(job.id);
@@ -320,7 +377,9 @@ export async function scanMenuPages(
       targetLanguage,
       targetCurrency,
       scanSessionId,
-      signal
+      signal,
+      onProgress,
+      verificationCrops
     );
     await removeQueuedJob(job.id);
     return result;

@@ -1,3 +1,6 @@
+import { COMPACT_SCAN_MODE, COMPACT_CROPS_MODE, COMPACT_SCAN_SCHEMA, compactPrompt, expandCompactScan, sanitizeCompactCrops } from "./scan-compact.mjs";
+import { menuDietaryRules, menuDietarySchema, sanitizeMenuDietary } from "./menu-dietary.mjs";
+
 // Tavue API — Cloudflare Worker
 //
 // POST /scan  { imageBase64, mediaType }  →  ScanResult JSON
@@ -20,6 +23,24 @@ const MAX_DISHES = 160;
 const MAX_TOKENS = 32000;
 const MAX_IMAGE_BASE64_CHARS = 10_000_000;
 const MAX_SCAN_PAGES = 8;
+const SCAN_RECOVERY_TTL = 60 * 15;
+const SCAN_SESSION = /^scan-[a-z0-9-]{8,64}$/i;
+const TEXT_FIRST_MODE = "text-first-v1";
+
+function textFirstAvailable(env) {
+  // Reserved for an explicitly configured isolated scanner. Never implicitly
+  // switch deployed legacy clients or reuse the shared feedback namespace.
+  return env.SCAN_TEXT_FIRST === "true" && !!env.SCAN_LIMITS && !!env.SCAN_BURST_LIMITER;
+}
+
+function textFirstKey(clientHash, sessionId) {
+  return `scan-result:${clientHash}:${sessionId}:text-first-v1`;
+}
+
+function scanTimingHeaders(cors, timings) {
+  const metrics = Object.entries(timings).map(([phase, ms]) => `${phase};dur=${ms}`);
+  return { ...cors, "Cache-Control": "no-store", "Server-Timing": metrics.join(", "), "Access-Control-Expose-Headers": "Server-Timing, X-Tavue-Scan-Resume, X-Tavue-Scan-Mode, X-Tavue-Model-Output-Tokens" };
+}
 const MAX_SCAN_BODY_BYTES = 32_000_000;
 const MAX_EVENT_BODY_BYTES = 8_192;
 const MAX_FEEDBACK_BODY_BYTES = 16_384;
@@ -62,7 +83,7 @@ const SUPPORTED_CURRENCIES = new Set([
   "CHF",
 ]);
 
-const systemPrompt = (lang, targetCurrency) => `You are Tavue, an expert menu reader for travellers. You read restaurant menu photos in any language and explain every dish plainly to a ${lang} speaker.
+const systemPrompt = (lang, targetCurrency, dietaryMenu, preserveAddons = false) => `You are Tavue, an expert menu reader for travellers. You read restaurant menu photos in any language and explain every dish plainly to a ${lang} speaker.
 
 Rules:
 - Extract EVERY food and drink item printed on the menu — completeness is critical. If the menu has 60 dishes, return 60 dishes. Never summarise, sample, or skip sections.
@@ -80,9 +101,12 @@ Rules:
 - Convert every printed price to GBP using a reasonable approximate exchange rate and put it in "price_gbp", formatted like "£4.80". This keeps earlier beta builds compatible.
 - Also convert every printed price to ${targetCurrency} using a reasonable approximate exchange rate and put it in "converted_price", formatted with the correct currency symbol or ISO code. Set top-level "display_currency" to exactly "${targetCurrency}".
 - If no price is printed, use null for "price", "price_gbp" and "converted_price".
-- "image_query" must ALWAYS be a short English search query that returns photos of this exact dish, e.g. "wonton lo mein noodles" — English regardless of the target language.
+${preserveAddons ? `- Read multi-column menus column by column and include small-print priced Sides. Match each base price to its own row. Copy each printed item name as one row even if it offers alternatives separated by a slash.
+- Treat a surcharge, size upgrade, diet variant or add-on printed directly beneath a dish (such as "+ Mash £3", "+ 300g £3", or "Available GF/V + £1.99") as an option of that dish, NEVER a separate dish or ingredient. Preserve it in "menu_addons" with its original name, localized name, and exact price, including any printed + sign. A separately listed "Mash £4.99" in Sides is still a separate item. Do not replace the parent dish’s base price with the add-on price. Leave menu_addons empty if none printed.
+` : ""}- "image_query" must ALWAYS be a short English search query that returns photos of this exact dish, e.g. "wonton lo mein noodles" — English regardless of the target language.
 - "spice_level": 0 none, 1 mild, 2 medium, 3 hot.
 - Respond with ONLY valid JSON. No markdown, no code fences, no preamble.
+${dietaryMenu ? menuDietaryRules : ""}
 
 JSON schema:
 {
@@ -102,9 +126,9 @@ JSON schema:
       "price": string | null,
       "price_gbp": string | null,
       "converted_price": string | null,
-      "spice_level": 0 | 1 | 2 | 3,
+${preserveAddons ? '      "menu_addons": [{ "original_name": string, "translated_name": string, "price": string | null }],\n' : ""}      "spice_level": 0 | 1 | 2 | 3,
       "flags": ("spicy"|"raw"|"offal"|"contains_nuts"|"contains_shellfish"|"contains_gluten"|"contains_dairy"|"vegetarian"|"vegan"|"house_special")[],
-      "worth_it": string | null,
+${dietaryMenu ? menuDietarySchema : ""}      "worth_it": string | null,
       "image_query": string
     }
   ]
@@ -319,7 +343,11 @@ async function scan(request, env, clientId, cors) {
     targetLanguage,
     targetCurrency,
     scanSessionId,
+    menuDietaryVersion,
+    scanResultMode,
+    menuDetailCrops,
   } = body || {};
+  const dietaryMenu = menuDietaryVersion === 1;
   const images = Array.isArray(requestedImages)
     ? requestedImages
     : imageBase64
@@ -354,21 +382,39 @@ async function scan(request, env, clientId, cors) {
     );
   }
 
+  const compactRequested = scanResultMode === COMPACT_SCAN_MODE && env.SCAN_TEXT_FIRST_ONLY === "true" && textFirstAvailable(env);
+  if (env.SCAN_TEXT_FIRST_ONLY === "true" &&
+      ((!compactRequested && scanResultMode !== TEXT_FIRST_MODE) || !dietaryMenu || !clientId ||
+        typeof scanSessionId !== "string" || !SCAN_SESSION.test(scanSessionId))) {
+    return json({ code: "text_first_scan_required" }, 400, cors);
+  }
+
+  const verificationCrops = compactRequested ? sanitizeCompactCrops(menuDetailCrops, images.length) : [];
+  if (verificationCrops === null) return json({ code: "invalid_verification_crops" }, 400, cors);
+  const compactMode = verificationCrops.length ? COMPACT_CROPS_MODE : COMPACT_SCAN_MODE;
   const clientHash = await hashClientId(clientId || "anonymous");
   const limitStore = env.SCAN_LIMITS || env.FEEDBACK;
   const safeSessionId =
-    typeof scanSessionId === "string" && /^scan-[a-z0-9-]{8,64}$/i.test(scanSessionId)
+    typeof scanSessionId === "string" && SCAN_SESSION.test(scanSessionId)
       ? scanSessionId
       : null;
-  const sessionKey = safeSessionId
-    ? `scan-result:${clientHash}:${safeSessionId}`
-    : null;
+  const textFirst = textFirstAvailable(env) && (scanResultMode === TEXT_FIRST_MODE || compactRequested) &&
+    dietaryMenu && clientId && safeSessionId;
+  // Keep a separate recovery namespace without mutating the existing isolated DO.
+  const recoveryClientHash = compactRequested ? await hashClientId((verificationCrops.length ? "compact-crops-v1:" : "compact-v1:") + clientId) : clientHash;
+  const sessionKey = textFirst
+    ? textFirstKey(recoveryClientHash, safeSessionId)
+    : safeSessionId
+      ? `scan-result:${clientHash}:${safeSessionId}${dietaryMenu ? ":diet-v1" : ""}`
+      : null;
   if (sessionKey && limitStore) {
     const cachedResult = await limitStore.get(sessionKey);
     if (cachedResult) {
+      const mode = !compactRequested ? TEXT_FIRST_MODE :
+        JSON.parse(cachedResult).details_pending === true ? compactMode : "compact-fallback";
       return new Response(cachedResult, {
         status: 200,
-        headers: { ...cors, "Content-Type": "application/json", "X-Tavue-Scan-Resume": "hit" },
+        headers: { ...(textFirst ? scanTimingHeaders(cors, { cache: Date.now() - startedAt }) : cors), "Content-Type": "application/json", "X-Tavue-Scan-Resume": "hit", ...(textFirst ? { "X-Tavue-Scan-Mode": mode } : {}) },
       });
     }
   }
@@ -403,27 +449,55 @@ async function scan(request, env, clientId, cors) {
       ? targetCurrency.toUpperCase()
       : "GBP";
 
+  if (env.SCAN_ACCOUNT_BUDGET && env.SCAN_ACCOUNT_UNMETERED !== true) {
+    // Cache hits already returned above. A single admission covers this
+    // request's compact parse and its internal parser fallback, not replay.
+    const admission = await env.SCAN_ACCOUNT_BUDGET.reserveForScan(safeSessionId);
+    if (admission === "already_reserved") {
+      return json({ code: "scan_retry_pending" }, 409, { ...cors, "Retry-After": "5" });
+    }
+    if (admission === "quota") {
+      return json({ code: "staging_model_budget" }, 429, cors);
+    }
+    if (admission !== "granted") return json({ code: "fast_scan_auth_unavailable" }, 503, cors);
+  }
+
+  const parseStartedAt = Date.now();
   let parsed;
+  const telemetry = {};
   try {
     parsed = await parseMenu(
       env,
       images,
       lang,
-      currency
+      currency,
+      dietaryMenu,
+      undefined,
+      compactRequested,
+      telemetry,
+      verificationCrops
     );
   } catch (firstError) {
+    if (firstError?.message === "staging_model_budget") {
+      return json({ error: "Today's beta scan allowance is used up. Existing menus still open.", code: "staging_model_budget" }, 429, cors);
+    }
     try {
       parsed = await parseMenu(
         env,
         images,
         lang,
         currency,
-        "Retry carefully. Read every supplied menu page and return one complete valid JSON object only."
+        dietaryMenu,
+        "Retry carefully. Read every supplied menu page and return one complete valid JSON object only.",
+        false, telemetry
       );
       console.info(
         JSON.stringify({ type: "scan_retry_succeeded", durationMs: Date.now() - startedAt })
       );
     } catch (retryError) {
+      if (retryError?.message === "staging_model_budget") {
+        return json({ error: "Today's beta scan allowance is used up. Existing menus still open.", code: "staging_model_budget" }, 429, cors);
+      }
       parsed = null;
       console.error(
         JSON.stringify({
@@ -459,37 +533,70 @@ async function scan(request, env, clientId, cors) {
     );
   }
 
+  const parseMs = Date.now() - parseStartedAt;
   const dishes = (parsed.dishes || []).slice(0, MAX_DISHES);
-  const cap = parseInt(env.IMAGE_LOOKUP_CAP || "45", 10);
-  const batchSize = parseInt(env.IMAGE_BATCH_SIZE || "10", 10);
-  const toLookup = dishes.slice(0, cap);
-
-  for (let i = 0; i < toLookup.length; i += batchSize) {
-    const batch = toLookup.slice(i, i + batchSize);
-    await Promise.all(
-      batch.map(async (dish) => {
-        dish.image_url = await resolveImage(env, dish);
-      })
-    );
-  }
+  const photoStartedAt = Date.now();
+  if (!textFirst) await populateReferencePhotos(env, dishes);
+  const photoMs = Date.now() - photoStartedAt;
   for (const dish of dishes) {
-    if (dish.image_url === undefined) dish.image_url = null;
+    sanitizeMenuDietary(dish, dietaryMenu);
+    if (textFirst && env.SCAN_TEXT_FIRST_ONLY === "true" && !parsed.details_pending) sanitizeScanMenuAddons(dish);
+    if (textFirst || dish.image_url === undefined) dish.image_url = null;
   }
   parsed.dishes = dishes;
   parsed.display_currency = currency;
   parsed.page_count = images.length;
 
+  const recoveryStartedAt = Date.now();
   if (sessionKey && limitStore) {
-    await limitStore.put(sessionKey, JSON.stringify(parsed), {
-      expirationTtl: 60 * 15,
-    });
+    await limitStore.put(sessionKey, JSON.stringify(parsed), { expirationTtl: SCAN_RECOVERY_TTL });
   }
 
   writeAnalytics(env, "scan_api_completed", clientHash, {
     durationMs: Date.now() - startedAt,
     dishCount: dishes.length,
   });
-  return json(parsed, 200, cors);
+  const headers = textFirstAvailable(env)
+    ? {
+      ...scanTimingHeaders(cors, { parse: parseMs, reference: photoMs, recovery: Date.now() - recoveryStartedAt }),
+      "X-Tavue-Scan-Mode": parsed.details_pending ? compactMode : compactRequested ? "compact-fallback" : TEXT_FIRST_MODE,
+      ...(Number.isFinite(telemetry.outputTokens) ? { "X-Tavue-Model-Output-Tokens": String(telemetry.outputTokens) } : {}),
+    }
+    : cors;
+  return json(parsed, 200, headers);
+}
+
+function sanitizeScanMenuAddons(dish) {
+  const raw = Array.isArray(dish.menu_addons) ? dish.menu_addons.slice(0, 12) : [];
+  const limitText = (value, length) => typeof value === "string" ? value.trim().slice(0, length) : "";
+  dish.menu_addons = raw.flatMap(addOn => {
+    const originalName = limitText(addOn?.original_name, 140);
+    if (!originalName) return [];
+    return [{
+      original_name: originalName,
+      translated_name: limitText(addOn?.translated_name, 140) || originalName,
+      price: limitText(addOn?.price, 32) || null,
+    }];
+  });
+  // Existing app versions already render description. Preserve the structured
+  // options as well but don't require a matching client schema for this beta.
+  const details = dish.menu_addons.map(addOn => addOn.price
+    ? `${addOn.translated_name} · ${addOn.price}`
+    : addOn.translated_name
+  );
+  if (details.length) dish.description = [dish.description, ...details].filter(Boolean).join("\n");
+}
+
+async function populateReferencePhotos(env, dishes) {
+  const cap = parseInt(env.IMAGE_LOOKUP_CAP || "45", 10);
+  const batchSize = parseInt(env.IMAGE_BATCH_SIZE || "10", 10);
+  const toLookup = dishes.slice(0, cap);
+  for (let i = 0; i < toLookup.length; i += batchSize) {
+    const batch = toLookup.slice(i, i + batchSize);
+    await Promise.all(batch.map(async (dish) => {
+      dish.image_url = await resolveImage(env, dish);
+    }));
+  }
 }
 
 async function parseMenu(
@@ -497,8 +604,15 @@ async function parseMenu(
   images,
   lang = "English",
   targetCurrency = "GBP",
-  instruction = "Read this menu and return the JSON."
+  dietaryMenu = false,
+  instruction = "Read this menu and return the JSON.",
+  compact = false,
+  telemetry = {},
+  verificationCrops = []
 ) {
+  if (env.SCAN_MODEL_BUDGET && !(await env.SCAN_MODEL_BUDGET.reserve())) {
+    throw new Error("staging_model_budget");
+  }
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -509,7 +623,8 @@ async function parseMenu(
     body: JSON.stringify({
       model: env.MODEL || DEFAULT_MODEL,
       max_tokens: MAX_TOKENS,
-      system: systemPrompt(lang, targetCurrency),
+      system: compact ? compactPrompt(lang, verificationCrops.length > 0) : systemPrompt(lang, targetCurrency, dietaryMenu, env.SCAN_TEXT_FIRST_ONLY === "true"),
+      ...(compact ? { output_config: { format: { type: "json_schema", schema: COMPACT_SCAN_SCHEMA } } } : {}),
       messages: [
         {
           role: "user",
@@ -522,6 +637,10 @@ async function parseMenu(
                 data: image.base64,
               },
             })),
+            ...verificationCrops.flatMap(crop => [
+              { type: "text", text: "Repeated verification crop from full menu page " + (crop.pageIndex + 1) + ". Price evidence only; not an extra page." },
+              { type: "image", source: { type: "base64", media_type: crop.mediaType, data: crop.base64 } },
+            ]),
             { type: "text", text: instruction },
           ],
         },
@@ -535,10 +654,18 @@ async function parseMenu(
   }
 
   const data = await res.json();
+  if (Number.isFinite(data.usage?.output_tokens)) {
+    telemetry.outputTokens = (telemetry.outputTokens || 0) + data.usage.output_tokens;
+  }
   const text = (data.content || [])
     .filter((b) => b.type === "text")
     .map((b) => b.text)
     .join("\n");
+
+  if (compact) {
+    if (data.stop_reason !== "end_turn") throw new Error("invalid_compact_scan");
+    return expandCompactScan(JSON.parse(text), targetCurrency);
+  }
 
   // Strip accidental code fences, then parse.
   const clean = text.replace(/```json|```/g, "").trim();
@@ -794,7 +921,7 @@ export function privacyPage(env, geminiEnabled = false) {
   return pageTemplate(
     "Privacy Policy",
     `
-<p class="meta">${geminiEnabled ? "Effective 1 December 2026 · Tavue 1.1" : "Effective 10 August 2026 · Tavue beta"}</p>
+<p class="meta">${env.TAVUE_ACCOUNT_PRIVACY === "true" ? "Tavue 1.3.1" : geminiEnabled ? "Effective 1 December 2026 · Tavue 1.1" : "Effective 10 August 2026 · Tavue beta"}</p>
 <p>Tavue helps people understand restaurant menus. This policy explains the limited data used to provide and improve Tavue.</p>
 
 <h2>Menu scans</h2>
@@ -803,7 +930,7 @@ export function privacyPage(env, geminiEnabled = false) {
 ${geminiEnabled ? "<p>For missing dish illustrations, Tavue sends dish names and food details to Google’s paid Gemini API. Tavue does not send the original menu photo or your installation identifier to Gemini. Generated illustrations and dish-matching information are stored by Tavue on Cloudflare so the same dishes can reuse an existing illustration. This also applies when you scan with the Tavue App Clip.</p>" : ""}
 
 <h2>Order History and dish-photo drafts</h2>
-<p>When you open Show server, Tavue can save the selected dishes in Order History on your device. You may later choose a real photo for an ordered dish. In the 0.9 beta, that contribution photo is compressed and saved only on your device. It is not uploaded to Tavue, reviewed, displayed publicly, or used to grant scan credits yet. The app labels this state clearly. You can delete an Order History entry at any time; Tavue then removes both the entry and its associated dish-photo drafts from that device.</p>
+${env.TAVUE_PHOTO_REWARD_PRIVACY === "true" ? `<p>Order History and dish photo drafts stay on your device. Only when you sign in and explicitly submit a dish photo do we store its compressed image, dish name, restaurant name, review status and derived account identifier with Cloudflare for private moderation and Fast Scan rewards. We don’t publish these photos. You can remove a submitted photo in Order History without losing an earned reward, or delete your account to remove your submitted photos and reward records. Clearing a local order does not remove a submitted photo; contact us if you can no longer open that order on your device.</p>` : `<p>When you open Show server, Tavue can save the selected dishes in Order History on your device. You may later choose a real photo for an ordered dish. In the 0.9 beta, that contribution photo is compressed and saved only on your device. It is not uploaded to Tavue, reviewed, displayed publicly, or used to grant scan credits yet. The app labels this state clearly. You can delete an Order History entry at any time; Tavue then removes both the entry and its associated dish-photo drafts from that device.</p>`}
 
 <h2>Security and beta analytics</h2>
 <p>Tavue creates a random installation identifier for abuse prevention, daily scan limits, and first-party beta analytics. Analytics contain only approved event names such as scan started/completed, duration, dish count, detail opened, order added, order history opened, and a local dish photo saved. They do not contain menu photos, contribution photos, menu text, dish names, prices, free-form content, advertising identifiers, or precise location. The identifier is irreversibly hashed before analytics storage. Cloudflare Analytics Engine retains these beta events for three months.</p>
@@ -811,6 +938,12 @@ ${geminiEnabled ? "<p>For missing dish illustrations, Tavue sends dish names and
 <h2>Diagnostics and feedback</h2>
 <p>If crash monitoring is enabled, Sentry may receive crash and diagnostic information such as app version, platform, stack trace, and an error category. Tavue disables default personal information, screenshots, view hierarchy, and request-body collection. Optional feedback contains the message you type plus platform and app version, and is automatically deleted after 180 days.</p>
 
+${env.TAVUE_ACCOUNT_PRIVACY === "true" ? `
+<h2>Optional Tavue accounts</h2>
+<p>You can scan menus without signing in. If you create an account, Tavue Labs Ltd uses your email and an internal account identifier to manage sign-in. You can use email, Sign in with Apple or Google. If you choose to sync your profile, Tavue stores the nickname, optional phone number, profile photo and food preferences you choose to save. Allergy selections, menu history and orders stay on your device.</p>
+<p>Account information is stored with Supabase in Ireland. Our sign-in email provider handles the address and messages needed to send verification codes and password-reset emails. Fast Scan uses a derived account identifier to count usage securely. Profile data is for account functionality, not advertising.</p>
+<p>To delete your account and synced profile, use Profile → Account &amp; Privacy → Delete account. You can manage local scan and order history separately. For questions or to exercise your data rights, contact Tavue Labs Ltd at the address below.</p>
+` : ""}
 <h2>Sharing, advertising, and tracking</h2>
 <p>Tavue does not sell personal data, serve targeted advertising, or track users across other companies’ apps and websites. Service providers process data only to operate Tavue: Cloudflare for hosting and analytics, Anthropic for AI processing, Sentry for diagnostics when configured, and Brave or Google for dish-image search.</p>
 

@@ -1,3 +1,5 @@
+import type { Allergen, DietaryEvidence } from "./lib/dietary";
+
 // Shared types — must stay in sync with worker/src/index.js JSON schema.
 
 export type DishFlag =
@@ -12,7 +14,17 @@ export type DishFlag =
   | "vegan"
   | "house_special";
 
+export interface PrintedMenuAddon {
+  original_name: string;
+  translated_name?: string;
+  price: string | null;
+}
+
 export interface Dish {
+  menu_addons?: PrintedMenuAddon[]; // printed options; not included in cart base price
+  printed_markers?: string[];     // literal menu codes, not interpreted as ingredients or allergy evidence
+  printed_note_translated?: string | null; // display copy; never server handoff or dietary evidence
+  printed_note?: string | null;   // exact source text, when preserved by the scanner
   category?: string | null;    // translated section heading used by the app
   original_category?: string | null; // section exactly as printed, for server handoff
   original_name: string;       // as printed on the menu, original script
@@ -20,6 +32,8 @@ export interface Dish {
   translated_name: string;     // target app language
   description: string;         // one plain sentence: what it actually is
   ingredients?: string[];      // optional for scans saved before v0.5.3
+  menu_allergens?: Allergen[]; // positive menu clues only; omission is not an absence claim
+  dietary_evidence?: DietaryEvidence[]; // opt-in scan metadata; missing on older scans
   price: string | null;        // as printed, e.g. "48"
   price_gbp?: string | null;   // legacy GBP conversion for older app versions
   converted_price?: string | null; // conversion in ScanResult.display_currency
@@ -36,14 +50,18 @@ export interface ScanResult {
   display_currency?: string | null; // currency selected by the user
   menu_language: string;       // e.g. "Traditional Chinese"
   dishes: Dish[];
+  details_pending?: boolean;   // compact test scan omitted nonessential generated copy
   page_count?: number;         // locally merged multi-page scan
   photo_job?: PhotoJob;
 }
+
+export type DishPhotoState = "queued" | "running" | "ready" | "failed" | "limit" | "not_requested";
 
 export interface PhotoJobStatus {
   images: (string | null)[];
   pending: number;
   unavailable: number;
+  states?: DishPhotoState[];
 }
 
 export interface PhotoJob extends PhotoJobStatus {
@@ -52,6 +70,6 @@ export interface PhotoJob extends PhotoJobStatus {
 
 export type Screen =
   | { name: "scan" }
-  | { name: "results"; result: ScanResult }
+  | { name: "results"; result: ScanResult; savedScan?: { id: string; language: string }; offerFastScan?: boolean }
   | { name: "orderHistory" }
   | { name: "profile" };

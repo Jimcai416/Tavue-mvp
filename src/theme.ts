@@ -14,6 +14,18 @@ export const colors = {
   muted: "#71645F",
   mutedSoft: "#A59994",
   accent: "#E4573F",
+  accentSoft: "#FFF2EF",
+  glassFrame: "rgba(255,255,255,0.18)",
+  nativeGlassTint: "rgba(255,255,255,0.08)",
+  nativeGlassTintStrong: "rgba(255,255,255,0.16)",
+  stampFill: "rgba(255,255,255,0.62)",
+  menuLocaleFill: "rgba(185, 81, 62, 0.06)",
+  sheetButtonFill: "rgba(255,255,255,0.72)",
+  controlGlass: "rgba(255,255,255,0.48)",
+  activeGlass: "rgba(43,33,29,0.065)",
+  rewardLine: "#F2D58B",
+  paperMuted: "#654C41",
+  paperAccent: "#844831",
   accentStrong: "#B83A29",
   primaryAction: "#B9513E",
   onAccent: "#FFFFFF",
@@ -33,9 +45,46 @@ export const colors = {
   glassStrong: "rgba(255, 255, 255, 0.68)",
   glassEdge: "rgba(247, 243, 238, 0.44)",
   glassLine: "rgba(255, 255, 255, 0.82)",
-  ambientCoral: "rgba(238, 102, 75, 0.13)",
-  ambientCitrus: "rgba(244, 183, 45, 0.15)",
-  ambientRose: "rgba(226, 139, 121, 0.10)",
+};
+
+export type ThemeColors = typeof colors;
+
+export const darkColors: ThemeColors = {
+  ...colors,
+  background: "#171312",
+  surface: "#231C1A",
+  surfaceRaised: "#302522",
+  line: "#4B3B35",
+  lineStrong: "#70574E",
+  text: "#F8EEE5",
+  muted: "#CBBAB0",
+  mutedSoft: "#A99388",
+  accent: "#FF927B",
+  accentStrong: "#FFB2A1",
+  accentSoft: "#412A26",
+  primaryAction: "#FF927B",
+  onAccent: "#271812",
+  onAccentMuted: "#41251D",
+  accentMuted: "#FFD17A",
+  accentWash: "#3B2B1E",
+  sage: "#A9D2AE",
+  sageWash: "#26382E",
+  danger: "#FFAEA6",
+  dangerWash: "#492A28",
+  overlay: "rgba(0,0,0,0.63)",
+  glass: "rgba(48,37,34,0.50)",
+  glassStrong: "rgba(48,37,34,0.82)",
+  glassEdge: "rgba(23,19,18,0.64)",
+  glassLine: "rgba(203,167,150,0.26)",
+  glassFrame: "rgba(48,37,34,0.32)",
+  nativeGlassTint: "rgba(48,37,34,0.24)",
+  nativeGlassTintStrong: "rgba(48,37,34,0.43)",
+  stampFill: "#302522",
+  menuLocaleFill: "#412A26",
+  sheetButtonFill: "#302522",
+  controlGlass: "rgba(48,37,34,0.80)",
+  activeGlass: "rgba(255,182,159,0.18)",
+  rewardLine: "#765332",
 };
 
 export const fonts = {
@@ -54,7 +103,18 @@ export const fonts = {
   mono: "DMSans_600SemiBold",
 };
 
+// The three top-level tabs share one title size and line box.
+export const rootTabTitle = {
+  fontFamily: fonts.display,
+  fontSize: 28,
+  lineHeight: 38,
+} as const;
+
 export const space = (n: number) => n * 4;
+
+// Shared by the in-page and sidebar settings, rather than inherited from either parent.
+export const settingsRhythm = { rowMinHeight: 49, rowGap: space(4), sectionGap: space(4) } as const;
+export const settingsTitleStyle = { fontFamily: fonts.display, fontSize: 35, lineHeight: 40 } as const;
 
 export const radius = {
   card: 18,

@@ -1,0 +1,104 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { API_CLIENT_HEADER } from "../config";
+import type { Dish } from "../types";
+import { getClientId } from "./identity";
+import { hasInstalledMenuTranslation, tryInstalledMenuTranslationDetailed } from "./installedMenuTranslation";
+import { runMenuTranslationBatches, type TranslationProgress } from "./menuTranslationBatches";
+
+const origin = process.env.EXPO_PUBLIC_TAVUE_MENU_TRANSLATION_ORIGIN?.replace(/\/+$/, "");
+// Smaller two-way parallel batches reduce the wait for a complete menu.
+const BATCH_SIZE = 10;
+const prefix = "tavue.savedMenuLanguage.v1:";
+export const ORIGINAL_MENU = "__original";
+export const canTranslateSavedMenu = !!origin || hasInstalledMenuTranslation;
+import { originalMenuCopy, pickDishCopy, polishMenuCopy, type DishCopy } from "./savedMenuCopy";
+import { compactMenuNeedsPrintedCopy, compactTranslationInput, restoreCompactTranslation } from "./printedMenuCopy";
+export { originalMenuCopy, pickDishCopy };
+export type SavedLanguageView = { choice: string; translated: Record<string, DishCopy[]> };
+
+const storageKey = (id: string) => prefix + id;
+const validCopy = (x: unknown): x is DishCopy => {
+  if (!x || typeof x !== "object") return false;
+  const v = x as Record<string, unknown>;
+  return typeof v.translated_name === "string" && v.translated_name.trim().length > 0
+    && typeof v.description === "string" && (v.category === null || typeof v.category === "string")
+    && (v.worth_it === null || typeof v.worth_it === "string")
+    && Array.isArray(v.ingredients) && v.ingredients.every((item: unknown) => typeof item === "string");
+};
+
+export async function readSavedMenuLanguage(id: string, dishCount: number, compactDishes?: readonly Dish[]): Promise<SavedLanguageView | null> {
+  try {
+    const raw = await AsyncStorage.getItem(storageKey(id));
+    if (!raw) return null;
+    const { choice, translated } = JSON.parse(raw);
+    if (typeof choice !== "string" || !translated || typeof translated !== "object") return null;
+    return { choice, translated: Object.fromEntries(Object.entries(translated)
+      .filter(([, rows]) => Array.isArray(rows) && rows.length === dishCount && rows.every(validCopy)
+        && (!compactDishes || !compactMenuNeedsPrintedCopy(compactDishes, rows)))) as Record<string, DishCopy[]> };
+  } catch { return null; }
+}
+
+export async function saveMenuLanguage(id: string, next: SavedLanguageView) {
+  await AsyncStorage.setItem(storageKey(id), JSON.stringify(next));
+}
+
+export async function clearSavedMenuLanguages(): Promise<void> {
+  const keys = (await AsyncStorage.getAllKeys()).filter(key => key.startsWith(prefix));
+  if (keys.length) await AsyncStorage.multiRemove(keys);
+}
+
+export type InstalledFallback = "missing_languages" | "unsupported" | "timed_out" | "engine_failure";
+
+export async function translateSavedMenu(
+  dishes: Dish[],
+  sourceLanguage: string,
+  language: string,
+  signal: AbortSignal,
+  onProgress?: (value: TranslationProgress) => void,
+  options?: { forceOnline?: boolean; compact?: boolean },
+): Promise<{ rows: DishCopy[]; route: "iphone" | "cloud" | "original"; fallbackReason?: InstalledFallback }> {
+  const input = options?.compact ? dishes.map(compactTranslationInput) : dishes;
+  const polish = (rows: DishCopy[]) => rows.map((copy, index) => polishMenuCopy(
+    options?.compact ? restoreCompactTranslation(dishes[index], copy) : copy, dishes[index], language));
+  if (signal.aborted) throw new Error("Translation cancelled");
+  if (options?.compact && sourceLanguage === language) {
+    return { rows: polish(input.map(dish => ({ ...dish, category: dish.category ?? null }))), route: "original" };
+  }
+  const installed = options?.forceOnline ? null : await tryInstalledMenuTranslationDetailed(input, sourceLanguage, language, signal);
+  if (signal.aborted) throw new Error("Translation cancelled");
+  if (installed?.ok) return { rows: polish(installed.dishes), route: "iphone" };
+  if (!origin) throw new Error("Translation unavailable");
+  const clientId = await getClientId();
+  const rows = await runMenuTranslationBatches(dishes.length, BATCH_SIZE, signal, async start => {
+    const rows = input.slice(start, start + BATCH_SIZE).map((dish, i) => ({
+      id: start + i, original_name: dish.original_name.slice(0, 200),
+      translated_name: (dish.translated_name ?? "").slice(0, 200),
+      category: (dish.original_category || dish.category || "").slice(0, 100),
+      description: (dish.description ?? "").slice(0, 500),
+      worth_it: dish.worth_it?.slice(0, 300) ?? null,
+      ingredients: (Array.isArray(dish.ingredients) ? dish.ingredients : []).filter(item => typeof item === "string").slice(0, 16).map(item => item.slice(0, 80)),
+    }));
+    const response = await fetch(origin + "/translate-menu", {
+      method: "POST", signal,
+      headers: { "Content-Type": "application/json", [API_CLIENT_HEADER]: clientId },
+      body: JSON.stringify({ language, rows }),
+    });
+    if (!response.ok) throw new Error("Translation unavailable");
+    const payload = await response.json() as { rows?: Array<DishCopy & { id: number }> };
+    if (!Array.isArray(payload.rows) || payload.rows.length !== rows.length
+      || rows.some(({ id }, index) => payload.rows?.[index]?.id !== id || !validCopy(payload.rows[index]))) {
+      throw new Error("Incomplete translation");
+    }
+    return payload.rows.map(pickDishCopy);
+  }, onProgress);
+  return { rows: polish(rows), route: "cloud", fallbackReason: installed?.reason };
+}
+
+const labelCopy = {
+  en: { title: "Menu language", original: "Original", wait: "Translating", background: "Keep browsing while we translate.", iphone: "Translated on iPhone", cloud: "Translated online", retry: "Retry", cancel: "Cancel", error: "Couldn’t change the menu language. Try again.", unavailable: "New translations aren’t available in this build.", saved: "Saved translation", originalNote: "Shows the names and section headings saved from the original menu. Some older scans did not save the original headings." },
+  zh: { title: "菜单语言", original: "原文", wait: "正在翻译", background: "翻译期间可以继续看菜单。", iphone: "已在 iPhone 本机翻译", cloud: "已在线翻译", retry: "重试", cancel: "取消", error: "暂时无法切换菜单语言，请再试一次。", unavailable: "此版本暂不支持新的翻译。", saved: "已保存的译文", originalNote: "显示扫描时保存的菜名和原文栏目。一些旧记录没有保存原文栏目。" },
+  hk: { title: "餐牌語言", original: "原文", wait: "正在翻譯", background: "翻譯期間可以繼續看餐牌。", iphone: "已在 iPhone 本機翻譯", cloud: "已在線翻譯", retry: "重試", cancel: "取消", error: "暫時無法切換餐牌語言，請再試一次。", unavailable: "此版本暫不支援新的翻譯。", saved: "已儲存的譯文", originalNote: "顯示掃描時儲存的菜名和原文欄目。有些舊紀錄沒有儲存原文欄目。" },
+};
+export function menuLanguageCopy(uiLanguage: string) {
+  return uiLanguage === "Chinese (Simplified)" ? labelCopy.zh : uiLanguage === "Chinese (Traditional)" ? labelCopy.hk : labelCopy.en;
+}

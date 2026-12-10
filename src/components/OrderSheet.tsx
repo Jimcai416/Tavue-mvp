@@ -1,3 +1,4 @@
+import { useReducedMotion } from "../lib/useReducedMotion";
 import React, { useRef } from "react";
 import {
   Modal,
@@ -10,7 +11,8 @@ import {
 import { Dish } from "../types";
 import { useT } from "../lib/i18n";
 import { convertedPriceForDish } from "../lib/currency";
-import { colors, fonts, radius, space } from "../theme";
+import { fonts, radius, space, type ThemeColors } from "../theme";
+import { useThemeStyles } from "../appearance";
 import DishPhoto, { useDishImage } from "./GeneratedDishPhoto";
 import DishPhotoCredit from "./DishPhotoCredit";
 
@@ -27,7 +29,9 @@ export default function OrderSheet({
   onClose: () => void;
   showConverted?: boolean;
 }) {
+  const styles = useThemeStyles(createStyles);
   const t = useT();
+  const reduceMotion = useReducedMotion();
   const photo = useDishImage(dish);
   const cardRef = useRef<React.ElementRef<typeof View>>(null);
 
@@ -51,7 +55,7 @@ export default function OrderSheet({
   const convertedPrice = showConverted ? convertedPriceForDish(dish) : null;
 
   return (
-    <Modal visible transparent={false} animationType="slide" onRequestClose={onClose}>
+    <Modal visible transparent={false} animationType={reduceMotion ? "none" : "slide"} onRequestClose={onClose}>
       <View style={styles.container}>
         <Pressable onPress={onClose} hitSlop={12} style={styles.closeWrap}>
           <Text style={styles.close}>✕</Text>
@@ -101,7 +105,7 @@ export default function OrderSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: colors.background,
@@ -111,7 +115,9 @@ const styles = StyleSheet.create({
   closeWrap: { position: "absolute", top: space(14), right: space(5), zIndex: 2 },
   close: { fontSize: 24, color: colors.muted },
   card: {
-    backgroundColor: colors.paper,
+    backgroundColor: "#FFF0D6",
+    borderWidth: 1,
+    borderColor: colors.paperLine,
     borderRadius: radius.card,
     padding: space(6),
     alignItems: "center",
@@ -136,7 +142,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.body,
     fontSize: 16,
     fontStyle: "italic",
-    color: colors.muted,
+    color: colors.paperMuted,
     marginTop: space(2),
     textAlign: "center",
   },
@@ -159,7 +165,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.display,
     fontSize: 13,
     letterSpacing: 3,
-    color: colors.accent,
+    color: colors.paperAccent,
     marginTop: space(5),
   },
   hint: {

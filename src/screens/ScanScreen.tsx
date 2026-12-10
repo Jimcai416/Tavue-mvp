@@ -13,20 +13,23 @@ import {
   StyleSheet,
   Text,
   View,
+  useWindowDimensions,
 } from "react-native";
-import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
-import { ScanError, scanMenuPages } from "../lib/api";
+import { ScanError, scanMenuPages, type ScanProgressPhase } from "../lib/api";
 import { prepareMenuImage } from "../lib/imagePreprocessing";
+import { useFastScanAllowance } from "../lib/fastScanAllowance";
+import { useReducedMotion } from "../lib/useReducedMotion";
 import { track } from "../lib/analytics";
 import { captureOperationalError } from "../lib/monitoring";
 import { ensureAiProcessingConsent } from "../lib/privacy";
 import { photoPreviewOrigin } from "../lib/photoPreview";
-import { describeWhen, getHistory, SavedScan, saveScan } from "../lib/history";
+import { createSavedScan, describeWhen, getHistory, persistSavedScan, type SavedScan } from "../lib/history";
 import {
   getLanguage,
   getLanguageLabel,
+  getUiLanguage,
   initLanguage,
   LANGUAGES,
   setLanguage,
@@ -40,13 +43,24 @@ import {
   setCurrency,
 } from "../lib/currency";
 import { SIDE_NAVIGATION_WIDTH, useAdaptiveLayout } from "../components/AdaptiveLayout";
+import MenuPageReview, { type ReviewAction } from "../components/MenuPageReview";
+import ScanPreviewSweep from "../components/ScanPreviewSweep";
+import HomeDrawer from "../components/HomeDrawer";
+import { homeDrawerWidth } from "../components/homeDrawerMotion";
+import { useHomeDrawerMotion } from "../components/useHomeDrawerMotion";
+import type { HomeDrawerAction } from "../components/homeDrawerAction";
+import { NativeStatusTop } from "../components/nativeStatusInsets";
 import FeedbackSheet from "../components/FeedbackSheet";
 import FoodProfileSheet from "../components/FoodProfileSheet";
 import { TAB_BAR_CONTENT_INSET } from "../components/BottomTabBar";
-import GlassSurface, { EdgeGlass } from "../components/GlassSurface";
+import GlassSurface, { EdgeGlass, scrollGlassOpacity } from "../components/GlassSurface";
 import { ScanResult } from "../types";
-import { colors, fonts, radius, shadow, space } from "../theme";
+import { fonts, radius, rootTabTitle, shadow, space, type ThemeColors } from "../theme";
+import { appearanceModes, useAppearance, useThemeStyles, useColors } from "../appearance";
 import { useTabBarMinimizeOnScroll } from "../lib/tabBarScroll";
+import { EMPTY_FOOD_PROFILE, getFoodProfile, hasFoodProfile, type FoodProfile } from "../lib/preferences";
+import { dietaryLabel } from "../lib/dietaryLabels";
+import { dismissHomeDietaryHint, homeDietaryCopy, wasHomeDietaryHintDismissed } from "../lib/homeDietaryHint";
 
 const STAMP_CODES: Record<string, string> = {
   Italian: "IT",
@@ -77,12 +91,61 @@ function stampFor(cuisine: string): string {
 }
 
 function Barcode() {
+  const styles = useThemeStyles(createStyles);
+  const colors = useColors();
   const widths = [2, 4, 2, 6, 2, 3, 5, 2, 4, 2, 6, 3];
   return (
     <View style={styles.barcode}>
       {widths.map((width, index) => (
         <View key={index} style={{ width, height: 22, backgroundColor: colors.accent }} />
       ))}
+    </View>
+  );
+}
+
+function ReceiptTear() {
+  const styles = useThemeStyles(createStyles);
+  const colors = useColors();
+  const [width, setWidth] = useState(0);
+  const teeth = Math.max(1, Math.round(width / 9));
+  return (
+    <View
+      pointerEvents="none"
+      importantForAccessibility="no-hide-descendants"
+      style={styles.tearEdge}
+      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+    >
+      {width > 0 && Array.from({ length: teeth }, (_, index) => (
+        <View
+          key={index}
+          style={{
+            width: 0,
+            height: 0,
+            borderLeftWidth: width / teeth / 2,
+            borderRightWidth: width / teeth / 2,
+            borderBottomWidth: [3, 4, 3.5, 5, 3.5, 4.5][index % 6],
+            borderLeftColor: "transparent",
+            borderRightColor: "transparent",
+            borderBottomColor: colors.background,
+          }}
+        />
+      ))}
+    </View>
+  );
+}
+
+function HomeActionIcon({ album }: { album?: boolean }) {
+  const styles = useThemeStyles(createStyles);
+  return album ? (
+    <View accessible={false} style={styles.albumGlyph}>
+      <View style={styles.albumGlyphSun} />
+      <View style={styles.albumGlyphPeak} />
+      <View style={styles.albumGlyphPeakSmall} />
+    </View>
+  ) : (
+    <View accessible={false} style={styles.cameraGlyph}>
+      <View style={styles.cameraGlyphTab} />
+      <View style={styles.cameraGlyphLens} />
     </View>
   );
 }
@@ -96,6 +159,7 @@ function LoadingStep({
   index: number;
   activeIndex: number;
 }) {
+  const styles = useThemeStyles(createStyles);
   const complete = index < activeIndex;
   const active = index === activeIndex;
 
@@ -118,27 +182,59 @@ function LoadingStep({
   );
 }
 
+// A warm tab switch must not replay the cold-start boarding pass entrance.
+let ticketIntroShown = false;
+
 export default function ScanScreen({
   onResult,
   onBusyChange,
+  onOpenHistory,
+  drawerOpen,
+  drawerAction,
+  onDrawerCanGoBackChange,
+  onDrawerChange,
   onTabBarCompactChange,
 }: {
-  onResult: (result: ScanResult) => void;
+  onResult: (result: ScanResult, savedScan?: SavedScan, offerFastScan?: boolean) => void;
   onBusyChange?: (busy: boolean) => void;
+  onOpenHistory?: () => void;
+  drawerOpen: boolean;
+  drawerAction: HomeDrawerAction | null;
+  onDrawerCanGoBackChange?: (canGoBack: boolean) => void;
+  onDrawerChange: (open: boolean) => void;
   onTabBarCompactChange?: (compact: boolean) => void;
 }) {
+  const styles = useThemeStyles(createStyles);
+  const { mode, setMode } = useAppearance();
+  const colors = useColors();
   const t = useT();
   const insets = useSafeAreaInsets();
-  const { bottomNavOverlay, contentWidth, sideNavigation, short } = useAdaptiveLayout();
+  const systemTop = React.useContext(NativeStatusTop);
+  const topInset = Math.min(insets.top, systemTop ?? insets.top);
+  const { bottomNavOverlay, contentWidth, expanded, sideNavigation, short } = useAdaptiveLayout();
+  const { height: windowHeight, width: windowWidth } = useWindowDimensions();
+  const ticketHome = Platform.OS === "ios";
   const usesTallHeroGlyphs = [
     "Chinese (Simplified)",
     "Chinese (Traditional)",
     "Japanese",
     "Korean",
-  ].includes(getLanguage());
+  ].includes(getUiLanguage());
+  const { knownGuest, allowance, refresh: refreshAllowance } = useFastScanAllowance();
+  const wantsFastScan = useRef(false);
+  const [tipAcknowledged, setTipAcknowledged] = useState(false);
+  const allowanceLabel = allowance?.unlimited ? t("fastScanUnlimited") : allowance?.remaining === 0
+    ? (allowance.bonusRemaining ? t("fastScanBonusRemaining").replace("{count}", String(allowance.bonusRemaining)) : t("fastScanDepleted")) : allowance ? t("fastScanRemaining").replace("{count}", String(allowance.remaining)) : null;
   const [busy, setBusy] = useState(false);
-  const [loadingLine, setLoadingLine] = useState(0);
+  const [scanPhase, setScanPhase] = useState<ScanProgressPhase>("prepare");
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [previewUri, setPreviewUri] = useState<string | null>(null);
+  const [showAppearance, setShowAppearance] = useState(false);
+  const [pageReview, setPageReview] = useState<ImagePicker.ImagePickerAsset[] | null>(null);
+  const [reviewCamera, setReviewCamera] = useState(true);
+  const pickInProgress = useRef(false);
+  const pendingReview = useRef<((value: { action: ReviewAction; pages: ImagePicker.ImagePickerAsset[] }) => void) | null>(null);
+  const dismissedReview = useRef<(() => void) | null>(null);
   const [showLangPicker, setShowLangPicker] = useState(false);
   const [showCurrencyPicker, setShowCurrencyPicker] = useState(false);
   const [targetCurrency, setTargetCurrency] = useState<CurrencyCode>(getCurrency());
@@ -146,36 +242,89 @@ export default function ScanScreen({
   const [showAllHistory, setShowAllHistory] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [showFoodProfile, setShowFoodProfile] = useState(false);
-  const ticketAnim = useRef(new Animated.Value(0)).current;
+  const [foodProfile, setFoodProfile] = useState<FoodProfile>(EMPTY_FOOD_PROFILE);
+  const [dietaryHintReady, setDietaryHintReady] = useState(false);
+  const [dietaryHintDismissed, setDietaryHintDismissed] = useState(false);
+  const finishDietaryHint = useCallback(() => {
+    setDietaryHintDismissed(true);
+    dismissHomeDietaryHint();
+  }, []);
+  const reduceMotion = useReducedMotion();
+  const ticketAnim = useRef(new Animated.Value(ticketIntroShown ? 1 : 0)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
   const handleTabBarScroll = useTabBarMinimizeOnScroll(onTabBarCompactChange);
   const requestRef = useRef<AbortController | null>(null);
-  const topGlassOpacity = scrollY.interpolate({
-    inputRange: [0, 18, 72],
-    outputRange: [0, 0.72, 1],
-    extrapolate: "clamp",
+  const topGlassOpacity = Platform.OS === "ios"
+    ? scrollGlassOpacity(scrollY)
+    : scrollY.interpolate({ inputRange: [0, 18, 72], outputRange: [0, 0.72, 1], extrapolate: "clamp" });
+  const handleScroll = React.useMemo(() => Animated.event(
+    [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+    { useNativeDriver: Platform.OS === "ios", listener: handleTabBarScroll },
+  ), [handleTabBarScroll, scrollY]);
+
+  useEffect(() => {
+    if (drawerOpen) void getHistory().then(setHistory);
+  }, [drawerOpen]);
+
+  const homeScrollActivity = useRef(false);
+  const drawerScrollActivity = useRef(false);
+  const trackDrawerScroll = useCallback((active: boolean) => { drawerScrollActivity.current = active; }, []);
+  const drawerWidth = homeDrawerWidth(windowWidth);
+  const drawerMotion = useHomeDrawerMotion({
+    open: drawerOpen,
+    width: drawerWidth,
+    onOpenChange: onDrawerChange,
+    blocked: () => busy || !!pageReview || pickInProgress.current || showAppearance || showLangPicker ||
+      showCurrencyPicker || showFeedback || showFoodProfile ||
+      (drawerOpen ? drawerScrollActivity.current : homeScrollActivity.current),
   });
-  const handleScroll = useCallback(
-    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      scrollY.setValue(event.nativeEvent.contentOffset.y);
-      handleTabBarScroll(event);
-    },
-    [handleTabBarScroll, scrollY]
-  );
+
+  useEffect(() => {
+    if (!ticketHome) return;
+    let active = true;
+    void Promise.all([getFoodProfile(), getHistory(), wasHomeDietaryHintDismissed()]).then(
+      ([profile, scans, dismissed]) => {
+        if (!active) return;
+        setFoodProfile(profile);
+        // Upgraders with saved preferences or real scan history already know the flow.
+        if (dismissed) setDietaryHintDismissed(true);
+        else if (scans.length > 0 || hasFoodProfile(profile)) finishDietaryHint();
+        setDietaryHintReady(true);
+      },
+      () => { if (active) setDietaryHintDismissed(true); },
+    );
+    return () => { active = false; };
+  }, [finishDietaryHint, ticketHome]);
 
   useEffect(() => {
     initLanguage();
     initCurrency().then(setTargetCurrency);
     getHistory().then(setHistory);
-    Animated.timing(ticketAnim, {
-      toValue: 1,
-      duration: 600,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: true,
-    }).start();
 
-    return () => requestRef.current?.abort();
-  }, [ticketAnim]);
+    return () => {
+      requestRef.current?.abort();
+      const pending = pendingReview.current;
+      pendingReview.current = null;
+      dismissedReview.current = null;
+      pending?.({ action: "cancel", pages: [] });
+    };
+  }, []);
+
+  useEffect(() => {
+    if (ticketIntroShown || reduceMotion) {
+      ticketIntroShown = true;
+      ticketAnim.stopAnimation();
+      ticketAnim.setValue(1);
+      return;
+    }
+    ticketIntroShown = true;
+    const entrance = Animated.timing(ticketAnim, {
+      toValue: 1, duration: 240, easing: Easing.out(Easing.cubic),
+      useNativeDriver: Platform.OS !== "web",
+    });
+    entrance.start();
+    return () => entrance.stop();
+  }, [reduceMotion, ticketAnim]);
 
   useEffect(() => {
     onBusyChange?.(busy);
@@ -184,6 +333,35 @@ export default function ScanScreen({
   useEffect(() => () => onBusyChange?.(false), [onBusyChange]);
 
   async function pick(fromCamera: boolean) {
+    if (pickInProgress.current) return;
+    pickInProgress.current = true;
+    try {
+      await captureAndScan(fromCamera);
+    } finally {
+      pickInProgress.current = false;
+    }
+  }
+
+  function reviewPages(pages: ImagePicker.ImagePickerAsset[], fromCamera: boolean) {
+    setReviewCamera(fromCamera);
+    return new Promise<{action: ReviewAction; pages: ImagePicker.ImagePickerAsset[]}>(resolve => {
+      pendingReview.current = resolve;
+      setPageReview(pages);
+    });
+  }
+
+  function closeReview(action: ReviewAction) {
+    const pending = pendingReview.current;
+    if (!pending) return;
+    if (dismissedReview.current) return;
+    dismissedReview.current = () => {
+      pendingReview.current = null;
+      pending({ action, pages: pageReview ?? [] });
+    };
+    setPageReview(null);
+  }
+
+  async function captureAndScan(fromCamera: boolean) {
     const consented = await ensureAiProcessingConsent({
       title: t("privacyTitle"),
       body: photoPreviewOrigin ? `${t("privacyBody")}\n\n${t("privacyGemini")}` : t("privacyBody"),
@@ -213,8 +391,19 @@ export default function ScanScreen({
       allowsMultipleSelection: !fromCamera,
       selectionLimit: fromCamera ? 1 : 8,
     };
-    const assets: ImagePicker.ImagePickerAsset[] = [];
-    if (fromCamera) {
+    let assets: ImagePicker.ImagePickerAsset[] = [];
+    if (ticketHome) {
+      while (true) {
+        const picked = await (fromCamera ? ImagePicker.launchCameraAsync(opts) :
+          ImagePicker.launchImageLibraryAsync({ ...opts, selectionLimit: 8 - assets.length }));
+        if (!picked.canceled) assets = [...assets, ...(picked.assets ?? [])].slice(0, 8);
+        if (assets.length === 0) return;
+        const review = await reviewPages(assets, fromCamera);
+        assets = review.pages;
+        if (review.action === "cancel") return;
+        if (review.action === "scan") break;
+      }
+    } else if (fromCamera) {
       while (assets.length < 8) {
         const picked = await ImagePicker.launchCameraAsync(opts);
         if (picked.canceled || !picked.assets?.length) break;
@@ -240,18 +429,23 @@ export default function ScanScreen({
     if (!assets.length) return;
 
     const source = fromCamera ? "camera" : "library";
+    const requestedLanguage = getLanguage();
     const startedAt = Date.now();
     void track("scan_started", { source });
 
     const controller = new AbortController();
     requestRef.current = controller;
     setPreviewUri(assets[0].uri);
-    setLoadingLine(0);
+    setScanPhase("prepare");
+    setElapsedSeconds(0);
+    wantsFastScan.current = false;
+    setTipAcknowledged(false);
     setBusy(true);
 
+    const phaseStarted: Partial<Record<ScanProgressPhase, number>> = { prepare: startedAt };
     const ticker = setInterval(() => {
-      setLoadingLine((current) => Math.min(current + 1, 2));
-    }, 2400);
+      setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000));
+    }, 1000);
 
     try {
       const preparedPages = await Promise.all(assets.map(prepareMenuImage));
@@ -261,18 +455,25 @@ export default function ScanScreen({
           base64: page.base64,
           mediaType: page.mediaType,
         })),
-        getLanguage(),
+        requestedLanguage,
         targetCurrency,
-        controller.signal
+        controller.signal,
+        (phase) => {
+          phaseStarted[phase] = Date.now();
+          setScanPhase(phase);
+        },
+        preparedPages.map(page => ({ uri: page.previewUri, width: page.width, height: page.height })),
       );
 
-      saveScan(result, getLanguage());
+      if (ticketHome) finishDietaryHint();
+      const saved = createSavedScan(result, requestedLanguage);
+      void persistSavedScan(saved).then(getHistory).then(setHistory);
       void track("scan_completed", {
         source,
         durationMs: Date.now() - startedAt,
         dishCount: result.dishes.length,
       });
-      onResult(result);
+      onResult(result, saved, wantsFastScan.current);
     } catch (error: any) {
       if (error?.name !== "AbortError") {
         const errorCode =
@@ -289,9 +490,22 @@ export default function ScanScreen({
       }
     } finally {
       clearInterval(ticker);
+      if (__DEV__) {
+        const stop = Date.now();
+        const networkStart = phaseStarted.request;
+        const finishStart = phaseStarted.finish;
+        // Diagnostic timings only: no user/device identifiers or menu data.
+        console.info("[Tavue scan timing]", {
+          pageCount: assets.length,
+          prepareMs: (networkStart ?? stop) - startedAt,
+          requestMs: networkStart === undefined ? null : (finishStart ?? stop) - networkStart,
+          finishMs: finishStart === undefined ? null : stop - finishStart,
+        });
+      }
       requestRef.current = null;
       setPreviewUri(null);
       setBusy(false);
+      refreshAllowance();
     }
   }
 
@@ -301,21 +515,17 @@ export default function ScanScreen({
 
   if (busy) {
     const steps = [t("loading1"), t("loading2"), t("loading3")];
+    const loadingLine = scanPhase === "finish" ? 2 : scanPhase === "request" ? 1 : 0;
+    const showGuestTip = knownGuest && elapsedSeconds >= 9 && (scanPhase !== "finish" || tipAcknowledged);
     return (
       <View
         style={[
           styles.loading,
-          { paddingTop: insets.top, paddingBottom: insets.bottom },
+          { paddingTop: topInset, paddingBottom: insets.bottom },
         ]}
       >
         <View style={styles.loadingTop}>
           <View style={styles.brand}>
-            <Image
-              source={require("../../assets/brand/tavue-icon-tile.png")}
-              style={styles.brandIcon}
-              resizeMode="contain"
-              accessible={false}
-            />
             <Text style={styles.wordmark}>Tavue</Text>
           </View>
           <Pressable onPress={cancelScan} hitSlop={12}>
@@ -323,22 +533,48 @@ export default function ScanScreen({
           </Pressable>
         </View>
 
-        <View style={styles.previewCard}>
+        <View style={[styles.previewCard, short && styles.previewCardShort]}>
           {previewUri ? (
             <Image source={{ uri: previewUri }} style={styles.previewImage} resizeMode="cover" />
           ) : null}
           <View style={styles.previewShade} />
-          <View style={styles.scanLine} />
+          <ScanPreviewSweep />
           <View style={styles.previewBadge}>
             <ActivityIndicator size="small" color={colors.onAccent} />
-            <Text style={styles.previewBadgeText}>{t("readingMenu")}</Text>
+            <Text style={styles.previewBadgeText}>{steps[loadingLine]}</Text>
           </View>
         </View>
 
         <View style={styles.loadingPanel}>
           <Text style={styles.loadingTitle}>{t("makingMenuClear")}</Text>
-          <Text style={styles.loadingSub}>{t("loadingSub")}</Text>
-          <View style={styles.loadingSteps}>
+          <Text style={styles.loadingSub}>{t("loadingSub").replace("{seconds}", String(elapsedSeconds))}</Text>
+          <View
+            accessibilityRole="progressbar"
+            accessibilityLiveRegion="polite"
+            accessibilityLabel={steps[loadingLine]}
+            style={styles.loadingProgress}
+          >
+            {steps.map((label, index) => (
+              <View
+                key={label}
+                style={[
+                  styles.loadingSegment,
+                  index < loadingLine && styles.loadingSegmentDone,
+                  index === loadingLine && styles.loadingSegmentActive,
+                ]}
+              />
+            ))}
+          </View>
+          {showGuestTip && <View style={styles.fastScanTip} testID="tavue.scan.guest-fast-tip">
+            <Text style={styles.fastScanTipTitle}>{t("fastScanTipTitle")}</Text>
+            <Text style={styles.fastScanTipBody}>{t("fastScanTipBody")}</Text>
+            {tipAcknowledged ? <Text accessibilityLiveRegion="polite" style={styles.fastScanTipBody}>{t("fastScanWait")}</Text>
+              : <Pressable accessibilityRole="button" style={styles.fastScanTipAction}
+                  onPress={() => { wantsFastScan.current = true; setTipAcknowledged(true); }}>
+                <Text style={styles.fastScanTipLink}>{t("fastScanLearn")} ›</Text>
+              </Pressable>}
+          </View>}
+          {(!short || !showGuestTip) && <View style={styles.loadingSteps}>
             {steps.map((label, index) => (
               <LoadingStep
                 key={label}
@@ -347,7 +583,7 @@ export default function ScanScreen({
                 activeIndex={loadingLine}
               />
             ))}
-          </View>
+          </View>}
         </View>
       </View>
     );
@@ -356,32 +592,70 @@ export default function ScanScreen({
   const visibleHistory = showAllHistory
     ? history
     : history.slice(0, DEFAULT_RECENT_COUNT);
-  const useColumns = contentWidth >= 620 && history.length > 0;
+  const showHomeRecents = !ticketHome && history.length > 0;
+  const useColumns = contentWidth >= 620 && showHomeRecents;
   const bottomPadding = insets.bottom + (bottomNavOverlay ? TAB_BAR_CONTENT_INSET : space(6));
+  // Leave the existing system/tab navigation intact. On a tall handset, absorb
+  // some spare space around the ticket instead of increasing the display type.
+  const heroMinHeight = Math.max(
+    0,
+    windowHeight - topInset - HOME_HEADER_HEIGHT - space(4) - bottomPadding - space(3)
+  );
+  // Spend some of the existing gap on the paper, not on larger type or controls.
+  const paperRoom = short ? 28 : Math.min(72, Math.max(58, Math.round(heroMinHeight * 0.1)));
+  const paperTopRoom = Math.round(paperRoom * 0.20);
+  const paperRouteRoom = Math.round(paperRoom * 0.32);
+  const paperBottomRoom = Math.round(paperRoom * 0.28);
+  const paperStubRoom = paperRoom - paperTopRoom - paperRouteRoom - paperBottomRoom;
+  const uiLanguage = getUiLanguage();
+  const dietaryCopy = homeDietaryCopy(uiLanguage);
+  const dietaryTitle = t("foodProfileTitle");
+  const configuredDiet = hasFoodProfile(foodProfile);
+  const dietaryStatus = foodProfile.diet !== "none" ? dietaryLabel(uiLanguage, foodProfile.diet)
+    : configuredDiet ? dietaryCopy.configured : dietaryCopy.unset;
+  // iOS owns its tab bar; use measured window geometry, not a JS rail.
+  // Keep the preference below scan controls when the available width is too small.
+  const showDietaryAlongside = ticketHome && expanded && contentWidth >= 450;
 
   return (
-    <View style={styles.container}>
-      <ScrollView
+    <View style={styles.container} {...(ticketHome ? drawerMotion.panHandlers : {})}>
+      <View style={styles.container}
+        pointerEvents={drawerOpen ? "none" : "auto"}
+        accessibilityElementsHidden={drawerOpen}
+        importantForAccessibility={drawerOpen ? "no-hide-descendants" : "auto"}>
+      <Animated.ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.scrollContent,
           {
-            paddingTop: insets.top + HOME_HEADER_HEIGHT + space(4),
+            paddingTop: topInset + HOME_HEADER_HEIGHT + space(4),
             paddingBottom: bottomPadding,
           },
         ]}
         onScroll={handleScroll}
+        onScrollBeginDrag={() => { homeScrollActivity.current = true; }}
+        onScrollEndDrag={() => { homeScrollActivity.current = false; }}
+        onMomentumScrollBegin={() => { homeScrollActivity.current = true; }}
+        onMomentumScrollEnd={() => { homeScrollActivity.current = false; }}
         scrollEventThrottle={16}
         scrollIndicatorInsets={{
-          top: insets.top + HOME_HEADER_HEIGHT,
+          top: topInset + HOME_HEADER_HEIGHT,
           bottom: bottomPadding,
         }}
       >
-        <View style={useColumns ? styles.homeColumns : contentWidth >= 620 && styles.centeredHome}>
-        <View style={useColumns && styles.scanColumn}>
+        <View style={useColumns ? styles.homeColumns : showDietaryAlongside ? styles.expandedHome : contentWidth >= 620 && styles.centeredHome}>
+        <View style={[
+          useColumns && styles.scanColumn,
+          ticketHome && !short && !useColumns && {
+            minHeight: heroMinHeight,
+            justifyContent: "space-between",
+            paddingTop: Math.min(64, Math.max(10, (heroMinHeight - 399) * 0.24)),
+          },
+        ]}>
         <Animated.View
           style={[
             styles.ticketMotion,
+            ticketHome && styles.receiptMotion,
             useColumns && styles.ticketWide,
             shadow.glass,
             {
@@ -398,12 +672,19 @@ export default function ScanScreen({
           ]}
         >
           <GlassSurface
-            style={styles.ticket}
+            style={[styles.ticket, ticketHome && styles.receiptTicket]}
             intensity={58}
             nativeGlass={false}
             interactive={false}
           >
-            <View style={[styles.ticketTop, short && styles.ticketTopShort]}>
+            <View style={[
+              styles.ticketTop,
+              short && styles.ticketTopShort,
+              ticketHome && {
+                paddingTop: (short ? 24 : 34) + paperTopRoom,
+                paddingBottom: (short ? 23 : 33) + paperBottomRoom,
+              },
+            ]}>
               <View style={styles.ticketLabelRow}>
                 <Text style={styles.mono}>MENU PASS</Text>
                 <Text style={styles.mono}>
@@ -412,13 +693,20 @@ export default function ScanScreen({
               </View>
 
               <Text
-                style={[styles.heroTitle, short && styles.heroTitleShort, usesTallHeroGlyphs && styles.heroTitleTallGlyphs]}
+                accessibilityRole="header"
+                style={[
+                  styles.heroTitle,
+                  short && styles.heroTitleShort,
+                  usesTallHeroGlyphs && styles.heroTitleTallGlyphs,
+                  ticketHome && styles.receiptTitle,
+                  ticketHome && usesTallHeroGlyphs && styles.receiptTitleTallGlyphs,
+                ]}
               >
-                {t("heroTitle")}
+                {ticketHome && getUiLanguage() === "English" ? t("heroTitle").replace(", ", ",\n") : t("heroTitle")}
               </Text>
-              <Text style={styles.ticketDesc}>{t("ticketDesc")}</Text>
+              {!ticketHome && <Text style={styles.ticketDesc}>{t("ticketDesc")}</Text>}
 
-              <View style={styles.routeRow}>
+              <View style={[styles.routeRow, ticketHome && { marginTop: (short ? 28 : 44) + paperRouteRoom }]}>
                 <View style={styles.routeStop}>
                   <Text style={styles.routeCode}>ANY</Text>
                   <Text style={styles.routeLabel}>{t("anyMenu")}</Text>
@@ -438,14 +726,67 @@ export default function ScanScreen({
             <View style={styles.perforation}>
               <View style={[styles.notch, { left: -11 }]} />
               <View style={[styles.notch, { right: -11 }]} />
-              <View style={styles.stubRow}>
+              <View style={[styles.stubRow, ticketHome && { paddingTop: 21, paddingBottom: 27 + paperStubRoom }]}>
                 <Barcode />
                 <Text style={styles.mono}>LDN · {t("everywhere")}</Text>
               </View>
             </View>
+            {ticketHome && <ReceiptTear />}
           </GlassSurface>
         </Animated.View>
 
+        {ticketHome ? (
+          <View style={[styles.scanActions, showDietaryAlongside && styles.actionsAlongside]}>
+            <View style={showDietaryAlongside && styles.primaryActionsAlongside}>
+              <View style={styles.actionRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.scanPill, pressed && styles.actionPressed]}
+                  onPress={() => pick(true)}
+                >
+                  <HomeActionIcon />
+                  <Text style={styles.primaryBtnText}>{t("scanMenu")}</Text>
+                </Pressable>
+                <GlassSurface style={styles.albumPill} intensity={50} strong>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t("choosePhotos")}
+                    style={({ pressed }) => [styles.albumPress, pressed && styles.actionPressed]}
+                    onPress={() => pick(false)}
+                  >
+                    <HomeActionIcon album />
+                  </Pressable>
+                </GlassSurface>
+              </View>
+              {allowanceLabel ? <Text style={styles.fastScanHomeLabel} testID="tavue.home.fast-scan-allowance">{allowanceLabel}</Text> : null}
+            </View>
+            <View style={showDietaryAlongside && styles.dietaryAlongside}>
+              <GlassSurface style={styles.dietaryGlass} intensity={46} strong>
+                <Pressable
+                  testID="home-dietary-preferences"
+                  accessibilityRole="button"
+                  accessibilityLabel={dietaryTitle}
+                  accessibilityValue={{ text: dietaryStatus }}
+                  onPress={() => setShowFoodProfile(true)}
+                  style={({ pressed }) => [styles.dietaryButton, pressed && styles.actionPressed]}
+                >
+                  <View accessible={false} style={styles.dietaryLeaf}>
+                    <View style={styles.dietaryLeafVein} />
+                  </View>
+                  <Text style={styles.dietaryTitle}>{dietaryTitle}</Text>
+                  <Text
+                    numberOfLines={1}
+                    style={[styles.dietaryStatus, configuredDiet && styles.dietaryStatusConfigured]}
+                  >{dietaryStatus}</Text>
+                  <Text accessible={false} style={styles.dietaryChevron}>›</Text>
+                </Pressable>
+              </GlassSurface>
+              {dietaryHintReady && !dietaryHintDismissed && (
+                <Text testID="home-dietary-hint" style={styles.dietaryHint}>{dietaryCopy.hint}</Text>
+              )}
+            </View>
+          </View>
+        ) : (
         <View style={[styles.scanActions, useColumns && styles.scanActionsWide]}>
           <Pressable style={styles.primaryBtn} onPress={() => pick(true)}>
             <View style={styles.buttonIcon}>
@@ -468,9 +809,10 @@ export default function ScanScreen({
           </GlassSurface>
           <Text style={styles.footnote}>{t("footnote")}</Text>
         </View>
+        )}
         </View>
 
-        {history.length > 0 && (
+        {showHomeRecents && (
           <View style={[styles.recent, useColumns && styles.recentColumn]}>
             <View style={styles.sectionTitleRow}>
               <Text style={styles.recentTitle}>{t("recent")}</Text>
@@ -485,7 +827,7 @@ export default function ScanScreen({
                     source: "history",
                     dishCount: saved.result.dishes.length,
                   });
-                  onResult(saved.result);
+                  onResult(saved.result, saved);
                 }}
               >
                 <View style={styles.recentLeft}>
@@ -498,7 +840,7 @@ export default function ScanScreen({
                     </Text>
                     <Text style={styles.recentWhen}>
                       {saved.result.dishes.length} {t("dishesWord")} ·{" "}
-                      {describeWhen(saved.date, getLanguage())}
+                      {describeWhen(saved.date, getUiLanguage())}
                     </Text>
                   </View>
                 </View>
@@ -537,59 +879,58 @@ export default function ScanScreen({
         )}
 
         </View>
-        <Pressable onPress={() => setShowFeedback(true)} hitSlop={8}>
+        {!ticketHome && <Pressable onPress={() => setShowAppearance(true)} accessibilityRole="button" style={styles.appearanceControl}>
+          <Text style={styles.appearanceLabel}>{t("appearanceTitle")}</Text>
+          <Text style={styles.appearanceValue}>
+            {t(mode === "system" ? "appearanceSystem" : mode === "light" ? "appearanceLight" : "appearanceDark")} ›
+          </Text>
+        </Pressable>}
+        {!ticketHome && <Pressable onPress={() => setShowFeedback(true)} hitSlop={8}>
           <Text style={styles.bugLink}>{t("bugLink")}</Text>
-        </Pressable>
-      </ScrollView>
+        </Pressable>}
+      </Animated.ScrollView>
 
       <Animated.View
         pointerEvents="none"
         style={[
           styles.topMaterial,
           {
-            height: insets.top + HOME_HEADER_HEIGHT,
+            height: topInset + HOME_HEADER_HEIGHT,
             right: sideNavigation ? -SIDE_NAVIGATION_WIDTH : 0,
             opacity: topGlassOpacity,
           },
         ]}
       >
-        <EdgeGlass style={StyleSheet.absoluteFill} />
+        <EdgeGlass style={StyleSheet.absoluteFill} feathered={Platform.OS === "ios"} />
       </Animated.View>
 
       <View
         style={[
           styles.topBar,
           {
-            height: insets.top + HOME_HEADER_HEIGHT,
+            height: topInset + HOME_HEADER_HEIGHT,
             right: sideNavigation ? -SIDE_NAVIGATION_WIDTH : 0,
-            paddingTop: insets.top + space(2),
+            paddingTop: topInset + space(2),
           },
         ]}
       >
         <View>
           <View style={styles.brand}>
-            <Image
-              source={require("../../assets/brand/tavue-icon-tile.png")}
-              style={styles.brandIcon}
-              resizeMode="contain"
-              accessible={false}
-            />
-            <Text style={styles.wordmark}>Tavue</Text>
+            <Text style={styles.rootTitle} accessibilityRole="header">Tavue</Text>
           </View>
-          <Text style={styles.wordmarkSub}>MENU, MADE CLEAR</Text>
+          {!ticketHome && <Text style={styles.wordmarkSub}>MENU, MADE CLEAR</Text>}
         </View>
-        <View style={styles.topControls}>
-          {Platform.OS !== "web" && (
-            <GlassSurface style={styles.profileGlass} intensity={46}>
+        {!ticketHome && <View style={styles.topControls}>
+          <GlassSurface style={styles.profileGlass} intensity={46}>
               <Pressable
                 style={styles.profilePill}
                 onPress={() => setShowFoodProfile(true)}
-                accessibilityLabel="Food profile"
+                accessibilityRole="button"
+                accessibilityLabel={t("foodProfileTitle")}
               >
                 <Text style={styles.profileGlyph}>♡</Text>
               </Pressable>
-            </GlassSurface>
-          )}
+          </GlassSurface>
           <GlassSurface style={styles.currencyGlass} intensity={46}>
             <Pressable
               style={styles.currencyPill}
@@ -609,16 +950,64 @@ export default function ScanScreen({
               <Text style={styles.controlChevron}>⌄</Text>
             </Pressable>
           </GlassSurface>
-        </View>
+        </View>}
       </View>
 
+      </View>
+
+      {ticketHome && <HomeDrawer
+        visible={drawerOpen || drawerMotion.mounted} interactive={drawerOpen && !drawerMotion.interacting}
+        progress={drawerMotion.progress} width={drawerWidth} reducedMotion={drawerMotion.reducedMotion}
+        action={drawerAction} onClose={drawerMotion.dismiss} onScrollActivity={trackDrawerScroll} scans={history} topInset={topInset}
+        currency={targetCurrency} onCurrency={value => setTargetCurrency(setCurrency(value))}
+        onCanGoBackChange={onDrawerCanGoBackChange}
+        onScan={saved => onResult(saved.result, saved)} onHistory={() => onOpenHistory?.()}
+        onFood={() => setShowFoodProfile(true)} onFeedback={() => setShowFeedback(true)}
+      />}
+      {ticketHome && <MenuPageReview pages={pageReview} fromCamera={reviewCamera}
+        onRemove={index => setPageReview(current => current?.filter((_, page) => page !== index) ?? null)}
+        onAction={closeReview} onDismiss={() => {
+          const finish = dismissedReview.current;
+          dismissedReview.current = null;
+          finish?.();
+        }} />}
       <FeedbackSheet visible={showFeedback} onClose={() => setShowFeedback(false)} />
-      <FoodProfileSheet visible={showFoodProfile} onClose={() => setShowFoodProfile(false)} />
+      <FoodProfileSheet
+        visible={showFoodProfile}
+        onClose={() => setShowFoodProfile(false)}
+        onSaved={(profile) => {
+          setFoodProfile(profile);
+          if (ticketHome) finishDietaryHint();
+        }}
+      />
+
+      <Modal visible={showAppearance} transparent animationType={reduceMotion ? "none" : "fade"} onRequestClose={() => setShowAppearance(false)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setShowAppearance(false)}>
+          <Pressable style={[styles.modalSheet, { paddingBottom: Math.max(insets.bottom + space(3), space(8)) }]} onPress={() => {}}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.modalTitle} accessibilityRole="header">{t("appearanceTitle")}</Text>
+            {appearanceModes.map((option) => (
+              <Pressable
+                key={option}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: mode === option }}
+                style={styles.langRow}
+                onPress={() => { setMode(option); setShowAppearance(false); }}
+              >
+                <Text style={[styles.langRowText, mode === option && styles.langRowActive]}>
+                  {t(option === "system" ? "appearanceSystem" : option === "light" ? "appearanceLight" : "appearanceDark")}
+                </Text>
+                {mode === option && <View style={styles.langCheck}><Text style={styles.langCheckText}>✓</Text></View>}
+              </Pressable>
+            ))}
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       <Modal
         visible={showLangPicker}
         transparent
-        animationType="fade"
+        animationType={reduceMotion ? "none" : "fade"}
         onRequestClose={() => setShowLangPicker(false)}
       >
         <Pressable style={styles.modalBackdrop} onPress={() => setShowLangPicker(false)}>
@@ -658,7 +1047,7 @@ export default function ScanScreen({
       <Modal
         visible={showCurrencyPicker}
         transparent
-        animationType="fade"
+        animationType={reduceMotion ? "none" : "fade"}
         onRequestClose={() => setShowCurrencyPicker(false)}
       >
         <Pressable
@@ -723,9 +1112,10 @@ export default function ScanScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   homeColumns: { flexDirection: "row", alignItems: "flex-start", paddingHorizontal: space(5), gap: space(5) },
   centeredHome: { width: "100%", maxWidth: 560, alignSelf: "center" },
+  expandedHome: { width: "100%", maxWidth: 760, alignSelf: "center" },
   scanColumn: { flex: 1, minWidth: 0 },
   ticketWide: { marginHorizontal: 0 },
   scanActionsWide: { paddingHorizontal: 0 },
@@ -764,13 +1154,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: space(2),
   },
-  brandIcon: {
-    width: 30,
-    height: 30,
-  },
+  rootTitle: { ...rootTabTitle, color: colors.text },
   wordmark: {
     fontFamily: fonts.display,
-    fontSize: 31,
+    fontSize: 28,
     lineHeight: 32,
     color: colors.text,
   },
@@ -845,6 +1232,14 @@ const styles = StyleSheet.create({
     overflow: "hidden",
   },
   ticketTop: { padding: space(5), paddingBottom: space(4.5) },
+  receiptTicket: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0, borderBottomWidth: 0 },
+  receiptMotion: { marginHorizontal: space(3) },
+  receiptTitle: { fontSize: 32, lineHeight: 33, maxWidth: "100%" },
+  receiptTitleTallGlyphs: { fontSize: 27, lineHeight: 38, paddingTop: 3 },
+  tearEdge: {
+    position: "absolute", bottom: 0, left: 0, right: 0, height: 6,
+    flexDirection: "row", alignItems: "flex-end",
+  },
   ticketLabelRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -929,6 +1324,67 @@ const styles = StyleSheet.create({
   },
   barcode: { flexDirection: "row", alignItems: "flex-end", gap: 2 },
   scanActions: { paddingHorizontal: space(5), marginTop: space(4), gap: space(2.5) },
+  actionRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  actionsAlongside: { flexDirection: "row", alignItems: "flex-start", gap: space(3) },
+  primaryActionsAlongside: { flex: 1.25, minWidth: 0 },
+  dietaryAlongside: { flex: 1, minWidth: 0 },
+  dietaryGlass: { borderRadius: radius.pill, borderTopColor: colors.glassLine },
+  dietaryButton: {
+    minHeight: 52, flexDirection: "row", alignItems: "center", gap: space(1.75),
+    paddingHorizontal: space(3), paddingVertical: space(2),
+  },
+  dietaryLeaf: {
+    width: 13, height: 10, borderColor: colors.text, borderWidth: 1.35,
+    borderTopLeftRadius: 8, borderBottomRightRadius: 8, borderTopRightRadius: 2,
+    borderBottomLeftRadius: 2, transform: [{ rotate: "-24deg" }],
+    justifyContent: "center", alignItems: "center",
+  },
+  dietaryLeafVein: { width: 6, height: 1, borderRadius: 1, backgroundColor: colors.text },
+  dietaryTitle: { flex: 1, fontFamily: fonts.bodySemibold, color: colors.text, fontSize: 13 },
+  dietaryStatus: { flexShrink: 1, maxWidth: "45%", fontFamily: fonts.body, color: colors.muted, fontSize: 12 },
+  dietaryStatusConfigured: { color: colors.accentStrong, fontFamily: fonts.bodySemibold },
+  dietaryChevron: { fontFamily: fonts.body, fontSize: 18, color: colors.text },
+  dietaryHint: {
+    paddingHorizontal: space(3), marginTop: space(1.25), fontFamily: fonts.body,
+    fontSize: 11, lineHeight: 16, color: colors.muted,
+  },
+  scanPill: {
+    flex: 1, minWidth: 0, minHeight: 54, borderRadius: radius.pill,
+    alignItems: "center", justifyContent: "center", flexDirection: "row",
+    backgroundColor: colors.primaryAction, paddingHorizontal: 14, paddingVertical: 10, gap: 9,
+    shadowColor: colors.primaryAction, shadowOpacity: 0.19,
+    shadowRadius: 7, shadowOffset: { width: 0, height: 4 },
+  },
+  albumPill: { width: 54, height: 54, borderRadius: radius.pill, borderTopColor: colors.glassLine },
+  albumPress: { width: 52, height: 52, alignItems: "center", justifyContent: "center" },
+  actionPressed: { opacity: 0.77 },
+  cameraGlyph: {
+    width: 21, height: 15, borderWidth: 1.7, borderRadius: 4, borderColor: colors.onAccent,
+    alignItems: "center", justifyContent: "center", marginTop: 2,
+  },
+  cameraGlyphLens: { width: 7, height: 7, borderRadius: 4, borderWidth: 1.5, borderColor: colors.onAccent },
+  cameraGlyphTab: {
+    position: "absolute", width: 8, height: 4, top: -4, alignSelf: "center",
+    borderTopWidth: 1.5, borderLeftWidth: 1.5, borderRightWidth: 1.5,
+    borderTopLeftRadius: 2, borderTopRightRadius: 2, borderColor: colors.onAccent,
+    backgroundColor: colors.primaryAction,
+  },
+  albumGlyph: {
+    width: 21, height: 19, borderWidth: 1.7, borderColor: colors.text, borderRadius: 4,
+    overflow: "hidden",
+  },
+  albumGlyphSun: {
+    position: "absolute", left: 3, top: 3, width: 3.5, height: 3.5,
+    borderRadius: 2, backgroundColor: colors.text,
+  },
+  albumGlyphPeak: {
+    position: "absolute", left: 7.5, top: 8, width: 12, height: 12,
+    borderTopWidth: 1.5, borderLeftWidth: 1.5, borderColor: colors.text, transform: [{ rotate: "45deg" }],
+  },
+  albumGlyphPeakSmall: {
+    position: "absolute", left: 0.5, top: 10, width: 8, height: 8,
+    borderTopWidth: 1.5, borderColor: colors.text, transform: [{ rotate: "-45deg" }],
+  },
   primaryBtn: {
     minHeight: 72,
     flexDirection: "row",
@@ -1028,7 +1484,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.62)",
+    backgroundColor: colors.stampFill,
   },
   stampText: {
     fontFamily: fonts.bodyBold,
@@ -1061,7 +1517,7 @@ const styles = StyleSheet.create({
     gap: space(1.5),
   },
   historyTogglePressed: {
-    backgroundColor: "rgba(185, 81, 62, 0.06)",
+    backgroundColor: colors.menuLocaleFill,
   },
   historyToggleText: {
     fontFamily: fonts.bodySemibold,
@@ -1075,6 +1531,15 @@ const styles = StyleSheet.create({
     color: colors.primaryAction,
   },
   historyToggleIconOpen: { transform: [{ rotate: "180deg" }] },
+  appearanceControl: {
+    marginHorizontal: space(5), marginTop: space(4), minHeight: 44,
+    paddingHorizontal: space(3), paddingVertical: space(2), gap: space(2),
+    flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+    borderWidth: 1, borderColor: colors.line, borderRadius: radius.image,
+    backgroundColor: colors.glassStrong,
+  },
+  appearanceLabel: { color: colors.text, fontFamily: fonts.bodySemibold, fontSize: 12 },
+  appearanceValue: { color: colors.muted, fontFamily: fonts.body, fontSize: 12, flexShrink: 1, textAlign: "right" },
   bugLink: {
     fontFamily: fonts.body,
     fontSize: 10,
@@ -1107,26 +1572,17 @@ const styles = StyleSheet.create({
     backgroundColor: colors.line,
     position: "relative",
   },
+  previewCardShort: { height: 185 },
   previewImage: { width: "100%", height: "100%" },
   previewShade: {
     ...StyleSheet.absoluteFill,
     backgroundColor: colors.imageShade,
   },
-  scanLine: {
-    position: "absolute",
-    left: space(4),
-    right: space(4),
-    top: "48%",
-    height: 2,
-    backgroundColor: colors.accent,
-    shadowColor: colors.accent,
-    shadowOpacity: 0.9,
-    shadowRadius: 8,
-  },
   previewBadge: {
     position: "absolute",
     left: space(3),
     bottom: space(3),
+    maxWidth: "90%",
     flexDirection: "row",
     alignItems: "center",
     gap: space(2),
@@ -1136,6 +1592,7 @@ const styles = StyleSheet.create({
     paddingVertical: space(2),
   },
   previewBadgeText: {
+    flexShrink: 1,
     fontFamily: fonts.bodySemibold,
     color: colors.onAccent,
     fontSize: 11,
@@ -1160,7 +1617,17 @@ const styles = StyleSheet.create({
     color: colors.muted,
     marginTop: space(1),
   },
-  loadingSteps: { gap: space(3), marginTop: space(5) },
+  loadingProgress: { flexDirection: "row", gap: space(2), marginTop: space(3) },
+  loadingSegment: { flex: 1, height: 3, borderRadius: radius.pill, backgroundColor: colors.line },
+  loadingSegmentDone: { backgroundColor: colors.accent },
+  loadingSegmentActive: { backgroundColor: colors.accent, opacity: 0.55 },
+  loadingSteps: { gap: space(3), marginTop: space(3) },
+  fastScanHomeLabel: { color: colors.muted, fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 17, marginTop: space(2), marginLeft: space(2) },
+  fastScanTip: { gap: space(1), marginTop: space(3), borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingTop: space(2) },
+  fastScanTipTitle: { color: colors.text, fontFamily: fonts.bodySemibold, fontSize: 13, lineHeight: 18 },
+  fastScanTipBody: { color: colors.muted, fontFamily: fonts.body, fontSize: 12, lineHeight: 17 },
+  fastScanTipAction: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
+  fastScanTipLink: { color: colors.accentStrong, fontFamily: fonts.bodySemibold, fontSize: 12 },
   loadingStep: { flexDirection: "row", alignItems: "center", gap: space(3) },
   loadingDot: {
     width: 26,
