@@ -1,8 +1,8 @@
 <div align="center">
-  <img src="./assets/brand/tavue-icon-tile.png" alt="Tavue app icon" width="128" />
+  <img src="./assets/brand/tavue-play-icon.png" alt="Tavue app icon" width="128" />
   <h1>Tavue</h1>
   <p>Point Tavue at any restaurant menu. See every dish in your language.</p>
-  <p><strong>Version 1.1 · App Clip and automatic dish illustrations</strong></p>
+  <p><strong>Menu translation, visual dish guides and a simpler way to order</strong></p>
 </div>
 
 Tavue turns a photo of a restaurant menu into a clear, visual guide. It
@@ -11,6 +11,12 @@ and allergen guidance, converts prices and helps the user build an order to
 show the server.
 
 `scan → choose → show server → remember the order → add real dish photos`
+
+[App Store](https://apps.apple.com/gb/app/tavue-visual-menu/id6779275590) · [Android closed-test opt-in](https://play.google.com/apps/testing/com.playbook.dishlens)
+
+## 1.3.1 test release
+
+Android Alpha and iOS TestFlight are separate releases. The Android test build uses email sign-in; iOS-only capabilities such as the App Clip and downloaded iPhone translation packages are not included. Guests can continue to scan normally. On supported builds, signed-in users get three daily Fast Scans, and each approved dish photo can add one extra, up to five per order. The app does not charge for scan packages in this release.
 
 ## Current product
 
@@ -30,10 +36,9 @@ show the server.
 - Server view prioritising quantity, original dish name, printed section and price
 - Local Order History created automatically when the server handoff is opened
 - User-controlled Order History deletion, including associated local dish-photo drafts
-- Three-tab Scan / History / Profile navigation, with account features clearly
-  marked as a future backend phase
+- Scan / History / Profile navigation, with optional account sign-in on supported builds
 - Restaurant confirmation and one real-photo contribution slot per ordered dish
-- Moderation-ready photo status and scan-credit reward records
+- Private moderation and an extra Fast Scan per approved dish photo on reward-enabled builds
 - Nine interface languages
 - Local history for up to 250 menus on mobile and ten on Web
 - Liquid Glass navigation on supported iOS versions, with BlurView fallbacks
@@ -41,7 +46,7 @@ show the server.
 The paywall prototype remains in the repository for future development, but it
 is not reachable and does not limit the beta.
 
-Contribution photos are compressed and saved on the user's device.
+Dish-photo drafts stay on the device. On reward-enabled builds, signed-in users can explicitly submit a real dish photo for private review. Submission is optional; approval does not publish the photo.
 
 ## Privacy and safeguards
 

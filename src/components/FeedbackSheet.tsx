@@ -1,3 +1,4 @@
+import { useReducedMotion } from "../lib/useReducedMotion";
 import React, { useState } from "react";
 import {
   Modal,
@@ -15,7 +16,8 @@ import { track } from "../lib/analytics";
 import { getClientId } from "../lib/identity";
 import { captureOperationalError } from "../lib/monitoring";
 import { useT } from "../lib/i18n";
-import { colors, fonts, radius, space } from "../theme";
+import { fonts, radius, space, type ThemeColors } from "../theme";
+import { useThemeStyles, useColors } from "../appearance";
 import { API_CLIENT_HEADER, APP_VERSION } from "../config";
 
 export default function FeedbackSheet({
@@ -25,7 +27,10 @@ export default function FeedbackSheet({
   visible: boolean;
   onClose: () => void;
 }) {
+  const styles = useThemeStyles(createStyles);
+  const colors = useColors();
   const t = useT();
+  const reduceMotion = useReducedMotion();
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -63,7 +68,7 @@ export default function FeedbackSheet({
   }
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType={reduceMotion ? "none" : "fade"} onRequestClose={onClose}>
       <KeyboardAvoidingView
         style={styles.backdrop}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
@@ -99,7 +104,7 @@ export default function FeedbackSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   backdrop: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.6)",

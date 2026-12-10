@@ -1,10 +1,14 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { currentAccountSession, watchAccountSession } from "../lib/accountAuth";
+import { listSubmittedPhotos, photoRewardsEnabled, submitDishPhoto, withdrawDishPhoto, type SubmittedPhoto } from "../lib/photoRewards";
+import AccountSignInSheet from "../components/AccountSignInSheet";
+import { NativeStatusTop } from "../components/nativeStatusInsets";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   Animated,
   BackHandler,
-  FlatList,
   Image,
   PanResponder,
   Platform,
@@ -15,18 +19,19 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSafeAreaInsets, type EdgeInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
+import { ScreenStack, ScreenStackItem } from "react-native-screens";
 import { TAB_BAR_CONTENT_INSET } from "../components/BottomTabBar";
 import { useAdaptiveLayout } from "../components/AdaptiveLayout";
-import GlassSurface, { EdgeGlass } from "../components/GlassSurface";
+import NativeTabContent from "../components/NativeTabContent";
+import GlassSurface, { EdgeGlass, scrollGlassOpacity } from "../components/GlassSurface";
 import { track } from "../lib/analytics";
 import {
   contributionCount,
   deleteOrders,
   getOrders,
   MAX_REWARDED_PHOTOS_PER_ORDER,
-  potentialCredits,
   removeContribution,
   saveContribution,
   type SavedOrder,
@@ -40,10 +45,34 @@ import {
 } from "../lib/contributionPhotos";
 import { useT } from "../lib/i18n";
 import { useTabBarMinimizeOnScroll } from "../lib/tabBarScroll";
-import { colors, fonts, radius, shadow, space } from "../theme";
+import { canSwipeHistoryRow, historyRowPosition, historyRowSnap } from "../lib/orderHistorySwipe";
+import { useReducedMotion } from "../lib/useReducedMotion";
+import { fonts, radius, rootTabTitle, shadow, space, type ThemeColors } from "../theme";
+import { useThemeStyles, useColors } from "../appearance";
 
 const HEADER_HEIGHT = 68;
 const SWIPE_ACTION_WIDTH = 88;
+
+export function ordersByDate(orders: SavedOrder[]): SavedOrder[] {
+  return [...orders].sort((left, right) => {
+    const time = (iso: string) => Number.isFinite(Date.parse(iso)) ? Date.parse(iso) : -Infinity;
+    return time(right.createdAt) - time(left.createdAt) || 0;
+  });
+}
+
+export function orderDayKey(iso: string): string {
+  const date = new Date(iso);
+  return Number.isFinite(date.getTime())
+    ? [date.getFullYear(), date.getMonth(), date.getDate()].join("-")
+    : "";
+}
+
+function orderSummary(order: SavedOrder, items: string): string {
+  const count = itemCount(order);
+  const firstDish = order.lines[0]?.dish;
+  return [String(count) + " " + (items === "items" && count === 1 ? "item" : items),
+    firstDish?.translated_name?.trim() || firstDish?.original_name?.trim()].filter(Boolean).join(" · ");
+}
 
 function orderTitle(order: SavedOrder, fallback: string): string {
   return order.restaurant?.name || order.cuisine || fallback;
@@ -64,6 +93,8 @@ function itemCount(order: SavedOrder): number {
 }
 
 function ContributionImage({ uri }: { uri: string }) {
+  const styles = useThemeStyles(createStyles);
+  const colors = useColors();
   const [resolvedUri, setResolvedUri] = useState<string | null>(
     Platform.OS === "web" ? null : uri
   );
@@ -131,6 +162,8 @@ function SwipeableOrderRow({
   deleteLabel,
   editMode,
   selected,
+  compact = false,
+  reduceMotion = false,
   onDelete,
   onOpen,
   onToggle,
@@ -138,65 +171,77 @@ function SwipeableOrderRow({
   deleteLabel: string;
   editMode: boolean;
   selected: boolean;
+  compact?: boolean;
+  reduceMotion?: boolean;
   onDelete: () => void;
   onOpen: () => void;
   onToggle: () => void;
 }>) {
+  const styles = useThemeStyles(createStyles);
   const translateX = useRef(new Animated.Value(0)).current;
   const currentX = useRef(0);
-  const dragStart = useRef(0);
-  const latest = useRef({ editMode, onDelete, onOpen, onToggle });
-  latest.current = { editMode, onDelete, onOpen, onToggle };
+  const drag = useRef<{ start: number; dx: number } | null>(null);
+  const [open, setOpen] = useState(false);
+  const latest = useRef({ editMode, reduceMotion, onDelete, onOpen, onToggle });
+  latest.current = { editMode, reduceMotion, onDelete, onOpen, onToggle };
 
   useEffect(() => {
-    const listener = translateX.addListener(({ value }) => {
-      currentX.current = value;
-    });
+    const listener = translateX.addListener(({ value }) => { currentX.current = value; });
     return () => translateX.removeListener(listener);
   }, [translateX]);
 
-  const settle = (toValue: number) => {
+  const settle = useCallback((toValue: number) => {
+    drag.current = null;
+    translateX.stopAnimation();
+    setOpen(toValue < 0);
+    if (latest.current.reduceMotion) {
+      currentX.current = toValue;
+      translateX.setValue(toValue);
+      return;
+    }
     Animated.spring(translateX, {
       toValue,
-      damping: 20,
-      stiffness: 240,
-      mass: 0.72,
-      useNativeDriver: true,
+      damping: 24,
+      stiffness: 290,
+      mass: 0.8,
+      overshootClamping: true,
+      useNativeDriver: Platform.OS !== "web",
     }).start();
-  };
+  }, [translateX]);
 
   useEffect(() => {
     if (editMode) settle(0);
-  }, [editMode]);
+  }, [editMode, settle]);
 
-  const panResponder = useRef(
-    PanResponder.create({
-      onMoveShouldSetPanResponderCapture: (_, gesture) =>
-        !latest.current.editMode &&
-        Math.abs(gesture.dx) > 8 &&
-        Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.2,
-      onMoveShouldSetPanResponder: (_, gesture) =>
-        !latest.current.editMode &&
-        Math.abs(gesture.dx) > 8 &&
-        Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.2,
-      onPanResponderGrant: () => {
-        dragStart.current = currentX.current;
+  const panResponder = useMemo(() => {
+    const shouldClaim: Parameters<typeof PanResponder.create>[0]["onMoveShouldSetPanResponder"] =
+      (_, gesture) => !latest.current.editMode && canSwipeHistoryRow(currentX.current, gesture);
+    return PanResponder.create({
+      onMoveShouldSetPanResponderCapture: shouldClaim,
+      onMoveShouldSetPanResponder: shouldClaim,
+      onPanResponderGrant: (_, gesture) => {
+        const session = { start: currentX.current, dx: gesture.dx };
+        drag.current = session;
+        // Grab the animated position, not the last target. A second touch
+        // can instantly reverse a row that is already settling.
+        translateX.stopAnimation(value => {
+          if (drag.current !== session) return;
+          session.start = value;
+          translateX.setValue(historyRowPosition(value, session.dx, SWIPE_ACTION_WIDTH));
+        });
       },
       onPanResponderMove: (_, gesture) => {
-        const next = Math.max(
-          -SWIPE_ACTION_WIDTH,
-          Math.min(0, dragStart.current + gesture.dx)
-        );
-        translateX.setValue(next);
+        if (!drag.current || gesture.numberActiveTouches !== 1) return;
+        drag.current.dx = gesture.dx;
+        translateX.setValue(historyRowPosition(drag.current.start, gesture.dx, SWIPE_ACTION_WIDTH));
       },
       onPanResponderRelease: (_, gesture) => {
-        const projected = dragStart.current + gesture.dx + gesture.vx * 18;
-        settle(projected < -SWIPE_ACTION_WIDTH * 0.42 ? -SWIPE_ACTION_WIDTH : 0);
+        if (drag.current) settle(historyRowSnap(drag.current.start, gesture, SWIPE_ACTION_WIDTH));
       },
-      onPanResponderTerminationRequest: () => false,
+      onPanResponderTerminationRequest: () => true,
       onPanResponderTerminate: () => settle(0),
-    })
-  ).current;
+    });
+  }, [translateX, settle]);
 
   const handlePress = () => {
     if (latest.current.editMode) {
@@ -209,11 +254,13 @@ function SwipeableOrderRow({
   };
 
   return (
-    <View style={styles.swipeShadow}>
-      <View style={styles.swipeShell}>
+    <View style={compact ? styles.compactSwipeShadow : styles.swipeShadow}>
+      <View style={[styles.swipeShell, compact && styles.compactSwipeShell]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={deleteLabel}
+          accessibilityElementsHidden={!open}
+          importantForAccessibility={open ? "yes" : "no-hide-descendants"}
           style={styles.swipeDelete}
           onPress={() => latest.current.onDelete()}
         >
@@ -224,13 +271,14 @@ function SwipeableOrderRow({
           style={{ transform: [{ translateX }] }}
         >
           <Pressable
+            accessibilityRole="button"
             accessibilityActions={[{ name: "activate" }, { name: "delete", label: deleteLabel }]}
             accessibilityState={{ selected: editMode ? selected : undefined }}
             onAccessibilityAction={(event) => {
               if (event.nativeEvent.actionName === "delete") latest.current.onDelete();
               if (event.nativeEvent.actionName === "activate") handlePress();
             }}
-            style={({ pressed }) => [styles.orderCard, pressed && styles.cardPressed]}
+            style={({ pressed }) => [styles.orderCard, compact && styles.compactOrderCard, pressed && styles.cardPressed]}
             onPress={handlePress}
           >
             {editMode && (
@@ -255,11 +303,20 @@ export default function OrderHistoryScreen({
   onDetailChange?: (open: boolean) => void;
   onTabBarCompactChange?: (compact: boolean) => void;
 }) {
+  const styles = useThemeStyles(createStyles);
+  const colors = useColors();
   const t = useT();
   const insets = useSafeAreaInsets();
   const { bottomNavOverlay } = useAdaptiveLayout();
   const [orders, setOrders] = useState<SavedOrder[]>([]);
+  const compactHistory = Platform.OS === "ios";
+  const systemTop = React.useContext(NativeStatusTop);
+  const displayOrders = useMemo(() => compactHistory ? ordersByDate(orders) : orders, [orders, compactHistory]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [showSignIn, setShowSignIn] = useState(false);
+  const [photoRevision, setPhotoRevision] = useState(0);
+  const [remote, setRemote] = useState<{ order: string; user: string; photos: SubmittedPhoto[] }>();
   const [loading, setLoading] = useState(true);
   const [savingLineId, setSavingLineId] = useState<string | null>(null);
   const [restaurantDraft, setRestaurantDraft] = useState("");
@@ -267,6 +324,13 @@ export default function OrderHistoryScreen({
   const [selectedOrderIds, setSelectedOrderIds] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState(false);
   const handleTabBarScroll = useTabBarMinimizeOnScroll(onTabBarCompactChange);
+  const reduceMotion = useReducedMotion();
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const headerOpacity = scrollGlassOpacity(scrollY);
+  const handleHistoryScroll = useMemo(() => Animated.event(
+    [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+    { useNativeDriver: compactHistory, listener: handleTabBarScroll },
+  ), [compactHistory, handleTabBarScroll, scrollY]);
 
   useEffect(() => {
     void getOrders().then((next) => {
@@ -280,6 +344,25 @@ export default function OrderHistoryScreen({
     () => orders.find((order) => order.id === selectedId) ?? null,
     [orders, selectedId]
   );
+
+  useEffect(() => {
+    if (!photoRewardsEnabled) return;
+    let active = true, hadEvent = false;
+    const stop = watchAccountSession(next => { hadEvent = true; if (active) setSession(next); });
+    void currentAccountSession().then(next => { if (active && !hadEvent) setSession(next); }).catch(() => {});
+    return () => { active = false; stop(); };
+  }, []);
+  useEffect(() => {
+    if (!photoRewardsEnabled || !selectedId || !session) return;
+    let active = true;
+    const reload = () => void listSubmittedPhotos(session.access_token, selectedId).then(photos => {
+      if (active) setRemote({ order: selectedId, user: session.user.id, photos });
+    }).catch(() => {});
+    reload();
+    const timer = setInterval(reload, 20_000);
+    return () => { active = false; clearInterval(timer); };
+  }, [selectedId, session, photoRevision]);
+  const currentPhotos = remote && remote.order === selectedId && remote.user === session?.user.id ? remote.photos : [];
 
   useEffect(() => {
     onDetailChange?.(Boolean(selectedId) || editMode);
@@ -458,6 +541,51 @@ export default function OrderHistoryScreen({
     if (next) replaceOrder(next);
   }
 
+  async function sendPhoto(line: SavedOrderLine) {
+    if (!selected || !line.contribution || savingLineId) return;
+    const initial = await currentAccountSession().catch(() => null);
+    if (!initial) { setShowSignIn(true); return; }
+    const restaurant = selected.restaurant?.name ?? "";
+    const photo = line.contribution;
+    if (!restaurant) { Alert.alert(t("restaurantNeededTitle"), t("restaurantNeededBody")); return; }
+    Alert.alert(t("photoSubmit"), t("photoConsent"), [
+      { text: t("photoCancel"), style: "cancel" },
+      { text: t("photoSubmit"), onPress: () => { void (async () => {
+        setSavingLineId(line.id);
+        try {
+          const verified = await currentAccountSession();
+          if (!verified || verified.user.id !== initial.user.id) { setShowSignIn(true); return; }
+          const response = await submitDishPhoto(verified.access_token, {
+            orderRef: selected.id, lineRef: line.id, dish: line.dish.original_name || line.dish.translated_name || "",
+            restaurant, localUri: photo.localUri,
+          });
+          if (response.withdrawn) throw Error("photo_already_submitted_or_limit");
+          setRemote(prev => ({ order: selected.id, user: verified.user.id, photos: [response,
+            ...(prev?.order === selected.id && prev.user === verified.user.id ? prev.photos.filter(p => p.lineRef !== line.id) : [])] }));
+          setPhotoRevision(n => n + 1);
+        } catch (e) {
+          Alert.alert(t("photoSendFailed"), t(e instanceof Error && e.message === "photo_already_submitted_or_limit" ? "photoDuplicateOrLimit" : "photoTryAgain"));
+        } finally { setSavingLineId(null); }
+      })(); } },
+    ]);
+  }
+
+  function withdrawPhoto(item: SubmittedPhoto) {
+    if (!session || savingLineId) return;
+    Alert.alert(t("photoWithdraw"), t("photoWithdrawBody"), [
+      { text: t("photoCancel"), style: "cancel" },
+      { text: t("photoWithdraw"), style: "destructive", onPress: () => { void (async () => {
+        setSavingLineId(item.lineRef);
+        try {
+          await withdrawDishPhoto(session.access_token, item.id);
+          setRemote(prev => prev?.user === session.user.id ? { ...prev, photos: prev.photos.filter(p => p.id !== item.id) } : prev);
+          setPhotoRevision(n => n + 1);
+        } catch { Alert.alert(t("photoWithdraw"), t("photoTryAgain")); }
+        finally { setSavingLineId(null); }
+      })(); } },
+    ]);
+  }
+
   const goBack = () => {
     if (selectedId) {
       if (
@@ -485,31 +613,56 @@ export default function OrderHistoryScreen({
     setSelectedId(orderId);
   };
 
-  return (
+  const renderOrderDetail = (order: SavedOrder, insets: EdgeInsets, nativeBack = false) => (
+    <>
+    <AccountSignInSheet visible={showSignIn} onClose={() => setShowSignIn(false)} />
+    <OrderDetail
+      order={order}
+      insetsTop={nativeBack ? 0 : insets.top}
+      insetsBottom={insets.bottom}
+      nativeTitle={nativeBack ? orderTitle(order, t("menuFallback")) : undefined}
+      restaurantDraft={restaurantDraft}
+      setRestaurantDraft={setRestaurantDraft}
+      saveRestaurantName={saveRestaurantName}
+      savingLineId={savingLineId}
+      pickPhoto={pickPhoto}
+      removePhoto={removePhoto}
+      remotePhotos={currentPhotos}
+      sendPhoto={sendPhoto}
+      withdrawPhoto={withdrawPhoto}
+      signedIn={!!session}
+    />
+    </>
+  );
+
+  const renderHistory = (showLegacyDetail: SavedOrder | null, insets: EdgeInsets, bottomNavOverlay: boolean) => {
+    const historyTop = compactHistory ? Math.min(insets.top, systemTop ?? insets.top) : insets.top;
+    return (
     <View style={styles.container}>
-      <View style={[styles.headerMaterial, { height: insets.top + HEADER_HEIGHT }]}>
-        <EdgeGlass style={StyleSheet.absoluteFill} />
-      </View>
+      <Animated.View pointerEvents="none"
+        style={[styles.headerMaterial, { height: historyTop + HEADER_HEIGHT, opacity: compactHistory ? headerOpacity : 1 }]}>
+        <EdgeGlass style={StyleSheet.absoluteFill} feathered={compactHistory} />
+      </Animated.View>
       <View
         style={[
           styles.header,
-          { height: insets.top + HEADER_HEIGHT, paddingTop: insets.top + space(2) },
+          { height: historyTop + HEADER_HEIGHT, paddingTop: historyTop + space(2) },
         ]}
       >
-        {selected ? (
+        {showLegacyDetail ? (
           <GlassSurface style={styles.backGlass} intensity={50}>
             <Pressable style={styles.backButton} onPress={goBack} hitSlop={10}>
               <Text style={styles.backArrow}>‹</Text>
             </Pressable>
           </GlassSurface>
         ) : null}
-        <View style={[styles.headerCopy, !selected && styles.headerCopyRoot]}>
-          <Text style={styles.eyebrow}>TAVUE · FOOD MEMORY</Text>
-          <Text style={styles.title} numberOfLines={1}>
-            {selected ? orderTitle(selected, t("menuFallback")) : t("orderHistoryTitle")}
+        <View style={[styles.headerCopy, !showLegacyDetail && styles.headerCopyRoot]}>
+          {(!compactHistory || showLegacyDetail) && <Text style={styles.eyebrow}>TAVUE · FOOD MEMORY</Text>}
+          <Text style={showLegacyDetail ? styles.title : styles.rootTitle} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.76}>
+            {showLegacyDetail ? orderTitle(showLegacyDetail, t("menuFallback")) : t("orderHistoryTitle")}
           </Text>
         </View>
-        {!selected && orders.length > 0 && (
+        {!showLegacyDetail && orders.length > 0 && (
           <Pressable
             accessibilityRole="button"
             style={({ pressed }) => [styles.editButton, pressed && styles.editButtonPressed]}
@@ -522,44 +675,33 @@ export default function OrderHistoryScreen({
         )}
       </View>
 
-      {selected ? (
-        <OrderDetail
-          order={selected}
-          insetsTop={insets.top}
-          insetsBottom={insets.bottom}
-          restaurantDraft={restaurantDraft}
-          setRestaurantDraft={setRestaurantDraft}
-          saveRestaurantName={saveRestaurantName}
-          savingLineId={savingLineId}
-          pickPhoto={pickPhoto}
-          removePhoto={removePhoto}
-        />
-      ) : (
-        <FlatList
-          data={orders}
+      {showLegacyDetail ? renderOrderDetail(showLegacyDetail, insets) : (
+        <Animated.FlatList<SavedOrder>
+          data={displayOrders}
           extraData={{ editMode, selectedOrderIds }}
           keyExtractor={(order) => order.id}
           showsVerticalScrollIndicator={false}
-          onScroll={handleTabBarScroll}
+          onScroll={compactHistory ? handleHistoryScroll : handleTabBarScroll}
           scrollEventThrottle={16}
           contentContainerStyle={[
             styles.listContent,
+            compactHistory && styles.compactList,
             {
-              paddingTop: insets.top + HEADER_HEIGHT + space(5),
+              paddingTop: historyTop + HEADER_HEIGHT + (compactHistory ? space(2) : space(5)),
               paddingBottom: insets.bottom + (bottomNavOverlay ? TAB_BAR_CONTENT_INSET : space(6)),
             },
           ]}
-          ListHeaderComponent={
+          {...{ [Platform.OS === "ios" ? "ListFooterComponent" : "ListHeaderComponent"]:
             <View style={styles.rewardIntro}>
               <View style={styles.rewardMark}>
                 <Text style={styles.rewardMarkText}>＋1</Text>
               </View>
               <View style={styles.rewardIntroCopy}>
                 <Text style={styles.rewardTitle}>{t("photoRewardTitle")}</Text>
-                <Text style={styles.rewardBody}>{t("photoRewardBody")}</Text>
+                <Text style={styles.rewardBody}>{t(photoRewardsEnabled ? "photoRewardLiveBody" : "photoRewardBody")}</Text>
               </View>
             </View>
-          }
+          }}
           ListEmptyComponent={
             loading ? (
               <ActivityIndicator color={colors.accent} style={styles.loader} />
@@ -571,11 +713,19 @@ export default function OrderHistoryScreen({
               </View>
             )
           }
-          renderItem={({ item }) => {
+          renderItem={({ item, index }) => {
             const photos = contributionCount(item);
+            const day = orderDayKey(item.createdAt);
+            const dayLabel = compactHistory && day && (index === 0 || orderDayKey(displayOrders[index - 1].createdAt) !== day)
+              ? formatOrderDate(item.createdAt) : null;
+            const title = orderTitle(item, t("menuFallback"));
             const selectedForDeletion = selectedOrderIds.has(item.id);
             return (
+              <View>
+              {dayLabel ? <Text accessibilityRole="header" style={styles.historyDay}>{dayLabel}</Text> : null}
               <SwipeableOrderRow
+                compact={compactHistory}
+                reduceMotion={reduceMotion}
                 deleteLabel={t("deleteHistoryConfirm")}
                 editMode={editMode}
                 selected={selectedForDeletion}
@@ -583,6 +733,17 @@ export default function OrderHistoryScreen({
                 onOpen={() => openOrder(item.id)}
                 onToggle={() => toggleOrderSelection(item.id)}
               >
+                {compactHistory ? <View style={styles.compactRowContent}>
+                  <View style={styles.historyBadge} accessibilityElementsHidden>
+                    <Text style={styles.historyBadgeText}>{title.trim().slice(0, 2).toUpperCase()}</Text>
+                  </View>
+                  <View style={styles.orderIdentity}>
+                    <Text style={styles.compactOrderName} numberOfLines={1}>{title}</Text>
+                    <Text style={styles.compactSummary} numberOfLines={1}>{orderSummary(item, t("items"))}</Text>
+                    {photos > 0 && <Text style={styles.compactSummary}>{photos} {t("photosSaved")}</Text>}
+                  </View>
+                  <Text style={styles.compactChevron}>›</Text>
+                </View> : <>
                 <View style={styles.orderCardTop}>
                   <View style={styles.orderIdentity}>
                     <Text style={styles.orderName} numberOfLines={1}>
@@ -598,12 +759,14 @@ export default function OrderHistoryScreen({
                     {photos > 0 ? `${photos} ${t("photosSaved")}` : t("photosToAdd")}
                   </Text>
                 </View>
+                </>}
               </SwipeableOrderRow>
+              </View>
             );
           }}
         />
       )}
-      {!selected && editMode && (
+      {!showLegacyDetail && editMode && (
         <View
           pointerEvents="box-none"
           style={[styles.bulkDeletePositioner, { bottom: Math.max(insets.bottom, space(3)) }]}
@@ -629,43 +792,101 @@ export default function OrderHistoryScreen({
         </View>
       )}
     </View>
+    );
+  };
+
+  if (!compactHistory) return renderHistory(selected, insets, bottomNavOverlay);
+  // Keep a full-width native stack, like Scan → Results. UIKit can then
+  // place the standard back item in the Duo rail; only screen bodies inset.
+  return (
+    <ScreenStack style={styles.container}>
+      <ScreenStackItem screenId="order-history" activityState={2}
+        headerConfig={{
+          title: "",
+          translucent: true,
+          backgroundColor: "transparent",
+          hideShadow: true,
+        }}>
+        <NativeTabContent>
+          <HistoryScreenBody render={(bodyInsets, overlay) => renderHistory(null, bodyInsets, overlay)} />
+        </NativeTabContent>
+      </ScreenStackItem>
+      {selected && <ScreenStackItem
+        key={selected.id}
+        screenId="saved-order-detail"
+        activityState={2}
+        onDismissed={() => setSelectedId(current => current === selected.id ? null : current)}
+        headerConfig={{
+          backgroundColor: colors.background,
+          color: colors.text,
+          title: "",
+          backButtonDisplayMode: "minimal",
+          hideShadow: true,
+        }}
+      >
+        <NativeTabContent>
+          <HistoryScreenBody render={(bodyInsets) => renderOrderDetail(selected, bodyInsets, true)} />
+        </NativeTabContent>
+      </ScreenStackItem>}
+    </ScreenStack>
   );
+}
+
+function HistoryScreenBody({ render }: { render: (insets: EdgeInsets, bottomNavOverlay: boolean) => React.ReactNode }) {
+  const insets = useSafeAreaInsets();
+  const { bottomNavOverlay } = useAdaptiveLayout();
+  return <>{render(insets, bottomNavOverlay)}</>;
 }
 
 function OrderDetail({
   order,
   insetsTop,
   insetsBottom,
+  nativeTitle,
   restaurantDraft,
   setRestaurantDraft,
   saveRestaurantName,
   savingLineId,
   pickPhoto,
   removePhoto,
+  remotePhotos,
+  sendPhoto,
+  withdrawPhoto,
+  signedIn,
 }: {
   order: SavedOrder;
   insetsTop: number;
   insetsBottom: number;
+  nativeTitle?: string;
   restaurantDraft: string;
   setRestaurantDraft: (value: string) => void;
   saveRestaurantName: () => Promise<void>;
   savingLineId: string | null;
   pickPhoto: (line: SavedOrderLine, fromCamera: boolean) => Promise<void>;
   removePhoto: (line: SavedOrderLine) => Promise<void>;
+  remotePhotos: SubmittedPhoto[];
+  sendPhoto: (line: SavedOrderLine) => Promise<void>;
+  withdrawPhoto: (photo: SubmittedPhoto) => void;
+  signedIn: boolean;
 }) {
+  const styles = useThemeStyles(createStyles);
+  const colors = useColors();
   const t = useT();
-  const credits = potentialCredits(order);
   return (
     <ScrollView
       showsVerticalScrollIndicator={false}
       contentContainerStyle={[
         styles.detailContent,
         {
-          paddingTop: insetsTop + HEADER_HEIGHT + space(5),
+          paddingTop: insetsTop + (nativeTitle ? space(3) : HEADER_HEIGHT + space(5)),
           paddingBottom: insetsBottom + space(10),
         },
       ]}
     >
+      {nativeTitle && <View style={styles.nativeDetailTitle}>
+        <Text style={styles.eyebrow}>TAVUE · FOOD MEMORY</Text>
+        <Text style={[styles.title, styles.compactTitle]} accessibilityRole="header">{nativeTitle}</Text>
+      </View>}
       <View style={styles.detailMeta}>
         <Text style={styles.detailDate}>{formatOrderDate(order.createdAt)}</Text>
         <Text style={styles.detailCount}>{itemCount(order)} {t("items")}</Text>
@@ -693,7 +914,7 @@ function OrderDetail({
 
       <View style={styles.privacyNote}>
         <Text style={styles.privacyGlyph}>✓</Text>
-        <Text style={styles.privacyText}>{t("contributionPrivacy")}</Text>
+        <Text style={styles.privacyText}>{t(photoRewardsEnabled ? "photoPrivateReview" : "contributionPrivacy")}</Text>
       </View>
 
       <View style={styles.detailHeadingRow}>
@@ -701,16 +922,12 @@ function OrderDetail({
           <Text style={styles.detailEyebrow}>{t("orderedDishes")}</Text>
           <Text style={styles.detailHeading}>{t("addRealPhotos")}</Text>
         </View>
-        {credits > 0 && (
-          <View style={styles.creditPill}>
-            <Text style={styles.creditPillText}>+{credits} {t("scansWord")}</Text>
-          </View>
-        )}
       </View>
 
       {order.lines.map((line) => {
         const contribution = line.contribution;
         const busy = savingLineId === line.id;
+        const submitted = remotePhotos.find(p => p.lineRef === line.id);
         return (
           <View key={line.id} style={styles.dishCard}>
             <View style={styles.dishHeader}>
@@ -734,10 +951,7 @@ function OrderDetail({
                   <View style={styles.savedDot} />
                   <View style={styles.photoStatusCopy}>
                     <Text style={styles.photoStatusTitle}>{t("photoSavedLocally")}</Text>
-                    <Text style={styles.photoStatusBody}>{t("reviewNextBeta")}</Text>
-                  </View>
-                  <View style={styles.rewardBadge}>
-                    <Text style={styles.rewardBadgeText}>+1</Text>
+                    <Text style={styles.photoStatusBody}>{t(photoRewardsEnabled ? "photoDraftOnly" : "reviewNextBeta")}</Text>
                   </View>
                 </View>
                 <View style={styles.photoActions}>
@@ -780,6 +994,18 @@ function OrderDetail({
                 </View>
               </View>
             )}
+            {photoRewardsEnabled && submitted && <View style={styles.photoStatusRow}>
+              <View style={styles.photoStatusCopy}>
+                <Text style={styles.photoStatusTitle}>{t(submitted.status === "approved" ? "photoApproved" : submitted.status === "pending" ? "photoInReview" : "photoNotApproved")}</Text>
+              </View>
+              <Pressable style={styles.removeButton} disabled={busy} onPress={() => withdrawPhoto(submitted)}>
+                <Text style={styles.removeButtonText}>{t("photoWithdraw")}</Text>
+              </Pressable>
+            </View>}
+            {photoRewardsEnabled && contribution && (!submitted || submitted.status === "rejected") &&
+              <Pressable accessibilityRole="button" testID="tavue.photo.submit" style={styles.cameraButton} disabled={busy} onPress={() => void sendPhoto(line)}>
+                <Text style={styles.cameraButtonText}>{busy ? t("photoUploading") : t(signedIn ? "photoSubmit" : "photoSignIn")}</Text>
+              </Pressable>}
           </View>
         );
       })}
@@ -787,7 +1013,7 @@ function OrderDetail({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: "transparent" },
   headerMaterial: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 19 },
   header: {
@@ -805,9 +1031,10 @@ const styles = StyleSheet.create({
   backButton: { width: 38, height: 38, alignItems: "center", justifyContent: "center" },
   backArrow: { fontFamily: fonts.body, fontSize: 29, lineHeight: 30, color: colors.text, marginTop: -2 },
   headerCopy: { flex: 1, paddingHorizontal: space(3) },
+  nativeDetailTitle: { marginBottom: space(3) },
   headerCopyRoot: { paddingHorizontal: space(1) },
   eyebrow: { fontFamily: fonts.mono, fontSize: 8, letterSpacing: 1.2, color: colors.accent },
-  title: { fontFamily: fonts.display, fontSize: 27, lineHeight: 29, color: colors.text },
+  title: { fontFamily: fonts.display, fontSize: 27, lineHeight: 34, color: colors.text },
   editButton: {
     minWidth: 52,
     height: 34,
@@ -815,7 +1042,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: space(3),
-    backgroundColor: "rgba(255,255,255,0.48)",
+    backgroundColor: colors.controlGlass,
     borderWidth: 1,
     borderColor: colors.glassLine,
   },
@@ -826,6 +1053,28 @@ const styles = StyleSheet.create({
     color: colors.primaryAction,
   },
   listContent: { paddingHorizontal: space(5), gap: space(3) },
+  compactList: { gap: 0 },
+  rootTitle: { ...rootTabTitle, color: colors.text },
+  compactTitle: { fontSize: 29, lineHeight: 38 },
+  historyDay: {
+    color: colors.muted, fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1,
+    paddingTop: 16, paddingBottom: 7, textTransform: "uppercase",
+  },
+  compactSwipeShadow: { backgroundColor: "transparent", borderRadius: radius.image },
+  compactSwipeShell: { borderRadius: radius.image },
+  compactOrderCard: {
+    minHeight: 58, paddingVertical: 10, paddingHorizontal: 5, borderWidth: 0,
+    borderBottomWidth: StyleSheet.hairlineWidth, borderRadius: 0, backgroundColor: colors.background,
+  },
+  compactRowContent: { flexDirection: "row", alignItems: "center", gap: 10 },
+  historyBadge: {
+    width: 34, height: 34, borderRadius: 9, backgroundColor: colors.menuLocaleFill,
+    alignItems: "center", justifyContent: "center",
+  },
+  historyBadgeText: { color: colors.accentStrong, fontFamily: fonts.mono, fontSize: 11 },
+  compactOrderName: { fontFamily: fonts.bodySemibold, fontSize: 15, color: colors.text, paddingTop: 1 },
+  compactSummary: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, marginTop: 2 },
+  compactChevron: { color: colors.muted, fontFamily: fonts.body, fontSize: 20 },
   rewardIntro: {
     flexDirection: "row",
     gap: space(3),
@@ -834,7 +1083,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     backgroundColor: colors.accentWash,
     borderWidth: 1,
-    borderColor: "#F2D58B",
+    borderColor: colors.rewardLine,
   },
   rewardMark: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.accentMuted, alignItems: "center", justifyContent: "center" },
   rewardMarkText: { fontFamily: fonts.bodyBold, color: colors.text, fontSize: 14 },
@@ -955,8 +1204,6 @@ const styles = StyleSheet.create({
   detailHeadingRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginTop: space(7), marginBottom: space(3) },
   detailEyebrow: { fontFamily: fonts.mono, fontSize: 8, letterSpacing: 1.2, color: colors.accentStrong },
   detailHeading: { fontFamily: fonts.display, fontSize: 25, color: colors.text },
-  creditPill: { backgroundColor: colors.sageWash, borderRadius: radius.pill, paddingHorizontal: space(3), paddingVertical: space(1.5) },
-  creditPillText: { fontFamily: fonts.bodyBold, fontSize: 10, color: colors.sage },
   dishCard: { ...shadow.card, backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, padding: space(4), marginBottom: space(3) },
   dishHeader: { flexDirection: "row", gap: space(3), alignItems: "flex-start" },
   qtyBadge: { minWidth: 36, height: 36, borderRadius: 18, backgroundColor: colors.accentWash, alignItems: "center", justifyContent: "center" },
@@ -975,8 +1222,6 @@ const styles = StyleSheet.create({
   photoStatusCopy: { flex: 1 },
   photoStatusTitle: { fontFamily: fonts.bodySemibold, color: colors.text, fontSize: 11 },
   photoStatusBody: { fontFamily: fonts.body, color: colors.muted, fontSize: 9, marginTop: 1 },
-  rewardBadge: { backgroundColor: colors.sageWash, borderRadius: radius.pill, paddingHorizontal: space(3), paddingVertical: space(1.5) },
-  rewardBadgeText: { fontFamily: fonts.bodyBold, fontSize: 10, color: colors.sage },
   photoActions: { flexDirection: "row", gap: space(2), marginTop: space(3) },
   cameraButton: { flex: 1, minHeight: 42, borderRadius: radius.pill, backgroundColor: colors.primaryAction, alignItems: "center", justifyContent: "center" },
   cameraButtonText: { fontFamily: fonts.bodyBold, color: colors.onAccent, fontSize: 12 },

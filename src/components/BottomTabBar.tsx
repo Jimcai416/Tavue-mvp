@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  AccessibilityInfo,
   Animated,
   PanResponder,
   Pressable,
@@ -8,7 +9,8 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useT } from "../lib/i18n";
-import { colors, radius, space } from "../theme";
+import { radius, space, type ThemeColors } from "../theme";
+import { useColors, useThemeStyles } from "../appearance";
 import { SIDE_NAVIGATION_GAP, SIDE_NAVIGATION_WIDTH, useAdaptiveLayout } from "./AdaptiveLayout";
 import GlassSurface from "./GlassSurface";
 
@@ -22,8 +24,14 @@ const BAR_PADDING = 4;
 const BAR_HEIGHT = 52;
 const TAB_HEIGHT = BAR_HEIGHT - BAR_PADDING * 2;
 const DRAG_START_DISTANCE = 5;
+const COMPACT_SCALE = 0.86;
+const RELEASE_LOOKAHEAD_MS = 100;
+const clampTabPosition = (index: number) => Math.max(0, Math.min(ROOT_TABS.length - 1, index));
+
 
 function ScanGlyph({ active }: { active: boolean }) {
+  const colors = useColors();
+  const styles = useThemeStyles(createStyles);
   const tint = active ? colors.text : colors.muted;
   return (
     <View style={styles.scanGlyph}>
@@ -37,6 +45,8 @@ function ScanGlyph({ active }: { active: boolean }) {
 }
 
 function HistoryGlyph({ active }: { active: boolean }) {
+  const colors = useColors();
+  const styles = useThemeStyles(createStyles);
   const tint = active ? colors.text : colors.muted;
   return (
     <View style={[styles.historyGlyph, { borderColor: tint }]}>
@@ -47,14 +57,20 @@ function HistoryGlyph({ active }: { active: boolean }) {
 }
 
 function ProfileGlyph({ active }: { active: boolean }) {
+  const colors = useColors();
   const tint = active ? colors.text : colors.muted;
   return (
-    <View style={styles.profileGlyph}>
-      <View style={[styles.profileHead, { borderColor: tint }]} />
-      <View style={[styles.profileShoulders, { borderColor: tint }]} />
+    <View style={[profileIcon.ring, { borderColor: tint }]}>
+      <View style={[profileIcon.head, { backgroundColor: tint }]} />
+      <View style={[profileIcon.shoulders, { borderColor: tint }]} />
     </View>
   );
 }
+const profileIcon = StyleSheet.create({
+  ring: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, alignItems: "center", overflow: "hidden" },
+  head: { width: 5, height: 5, borderRadius: 3, marginTop: 4 },
+  shoulders: { width: 11, height: 6, marginTop: 2, borderWidth: 1.5, borderTopLeftRadius: 7, borderTopRightRadius: 7, borderBottomWidth: 0 },
+});
 
 export default function BottomTabBar({
   activeTab,
@@ -65,20 +81,24 @@ export default function BottomTabBar({
   compact?: boolean;
   onSelect: (tab: RootTab) => void;
 }) {
+  const styles = useThemeStyles(createStyles);
   const insets = useSafeAreaInsets();
   const { sideNavigation } = useAdaptiveLayout();
   const t = useT();
   const activeIndex = ROOT_TABS.indexOf(activeTab);
   const indicatorPosition = useRef(new Animated.Value(activeIndex)).current;
-  const indicatorValue = useRef(activeIndex);
-  const dragStartPosition = useRef(activeIndex);
-  const dragging = useRef(false);
+  const settledTarget = useRef<number | null>(activeIndex);
+  const gestureState = useRef<{ start: number; grantDx: number; step: number; position: number; activeIndex: number } | null>(null);
+  const settleAnimation = useRef<Animated.CompositeAnimation | null>(null);
+  const dragLensAnimation = useRef<Animated.CompositeAnimation | null>(null);
   const compactProgress = useRef(new Animated.Value(compact ? 1 : 0)).current;
+  const compactValue = useRef(compact ? 1 : 0);
   const lensResponse = useRef(new Animated.Value(1)).current;
   const tabLifts = useRef(
     ROOT_TABS.map((_, index) => new Animated.Value(index === activeIndex ? 1 : 0))
   ).current;
   const [barWidth, setBarWidth] = useState(0);
+  const [reduceMotion, setReduceMotion] = useState(true);
   const tabs: Array<{
     id: RootTab;
     label: string;
@@ -90,58 +110,25 @@ export default function BottomTabBar({
       label: t("tabHistory"),
       icon: (active) => <HistoryGlyph active={active} />,
     },
-    {
-      id: "profile",
-      label: t("tabProfile"),
-      icon: (active) => <ProfileGlyph active={active} />,
-    },
+    { id: "profile", label: t("tabProfile"), icon: (active) => <ProfileGlyph active={active} /> },
   ];
 
   useEffect(() => {
-    if (dragging.current) return;
-    Animated.parallel([
-      Animated.spring(indicatorPosition, {
-        toValue: activeIndex,
-        damping: 21,
-        stiffness: 245,
-        mass: 0.74,
-        useNativeDriver: true,
-      }),
-      Animated.sequence([
-        Animated.timing(lensResponse, {
-          toValue: 0,
-          duration: 75,
-          useNativeDriver: true,
-        }),
-        Animated.spring(lensResponse, {
-          toValue: 1,
-          damping: 18,
-          stiffness: 260,
-          mass: 0.62,
-          useNativeDriver: true,
-        }),
-      ]),
-      ...tabLifts.map((value, index) =>
-        Animated.spring(value, {
-          toValue: index === activeIndex ? 1 : 0,
-          damping: 19,
-          stiffness: 220,
-          mass: 0.7,
-          useNativeDriver: true,
-        })
-      ),
-    ]).start();
-  }, [activeIndex, indicatorPosition, lensResponse, tabLifts]);
-
-  useEffect(() => {
-    Animated.spring(compactProgress, {
-      toValue: compact ? 1 : 0,
-      damping: 20,
-      stiffness: 235,
-      mass: 0.72,
-      useNativeDriver: true,
-    }).start();
-  }, [compact, compactProgress]);
+    if (sideNavigation) return;
+    let listening = true;
+    let receivedEvent = false;
+    const subscription = AccessibilityInfo.addEventListener("reduceMotionChanged", (enabled) => {
+      receivedEvent = true;
+      setReduceMotion(enabled);
+    });
+    void AccessibilityInfo.isReduceMotionEnabled().then((enabled) => {
+      if (listening && !receivedEvent) setReduceMotion(enabled);
+    }).catch(() => {});
+    return () => {
+      listening = false;
+      subscription?.remove();
+    };
+  }, [sideNavigation]);
 
   const tabWidth = Math.max(
     0,
@@ -149,96 +136,158 @@ export default function BottomTabBar({
       ROOT_TABS.length
   );
   const tabStep = tabWidth + TAB_GAP;
-  const settleTabContent = (target: number) => {
-    Animated.parallel(
-      tabLifts.map((value, index) =>
-        Animated.spring(value, {
-          toValue: index === target ? 1 : 0,
-          damping: 19,
-          stiffness: 235,
-          mass: 0.66,
-          useNativeDriver: true,
-        })
-      )
-    ).start();
-  };
-  const settleIndicator = (index: number) => {
-    const target = Math.max(0, Math.min(ROOT_TABS.length - 1, index));
-    indicatorValue.current = target;
-    Animated.spring(indicatorPosition, {
-      toValue: target,
-      damping: 20,
-      stiffness: 270,
+  const latest = useRef({ activeIndex, onSelect, reduceMotion, tabStep, tabWidth, sideNavigation });
+  latest.current = { activeIndex, onSelect, reduceMotion, tabStep, tabWidth, sideNavigation };
+
+  const stopSettling = useCallback(() => {
+    settleAnimation.current?.stop();
+    settleAnimation.current = null;
+    dragLensAnimation.current?.stop();
+    dragLensAnimation.current = null;
+  }, []);
+
+  const settle = useCallback((index: number, forceInstant = false) => {
+    const target = clampTabPosition(index);
+    // The release already owns this spring. The parent's activeTab update
+    // acknowledges it rather than starting another spring or lens pulse.
+    if (!forceInstant && settledTarget.current === target) return;
+    settledTarget.current = target;
+    stopSettling();
+
+    if (forceInstant || latest.current.reduceMotion) {
+      indicatorPosition.setValue(target);
+      lensResponse.setValue(1);
+      tabLifts.forEach((lift, index) => lift.setValue(index === target ? 1 : 0));
+      return;
+    }
+
+    // Keep these few values on JS so a new drag can take ownership of the
+    // current position synchronously instead of racing a native stop callback.
+    const spring = (value: Animated.Value, toValue: number) => Animated.spring(value, {
+      toValue,
+      damping: 21,
+      stiffness: 265,
       mass: 0.68,
-      useNativeDriver: true,
-    }).start();
-    if (target !== activeIndex) onSelect(ROOT_TABS[target]);
-  };
+      overshootClamping: true,
+      isInteraction: false,
+      useNativeDriver: false,
+    });
+    const animation = Animated.parallel([
+      spring(indicatorPosition, target),
+      spring(lensResponse, 1),
+      ...tabLifts.map((lift, index) => spring(lift, index === target ? 1 : 0)),
+    ]);
+    settleAnimation.current = animation;
+    animation.start(() => {
+      if (settleAnimation.current === animation) settleAnimation.current = null;
+    });
+  }, [indicatorPosition, lensResponse, stopSettling, tabLifts]);
+
+  useEffect(() => {
+    if (sideNavigation) {
+      gestureState.current = null;
+      settledTarget.current = null;
+      stopSettling();
+      return;
+    }
+    if (gestureState.current) {
+      if (reduceMotion) {
+        dragLensAnimation.current?.stop();
+        lensResponse.setValue(1);
+      }
+      return;
+    }
+    settle(activeIndex, reduceMotion);
+  }, [activeIndex, lensResponse, reduceMotion, settle, sideNavigation, stopSettling]);
+
+  useEffect(() => {
+    if (sideNavigation) return;
+    if (reduceMotion) {
+      compactProgress.setValue(compact ? 1 : 0);
+      return;
+    }
+    const animation = Animated.spring(compactProgress, {
+      toValue: compact ? 1 : 0,
+      damping: 20,
+      stiffness: 235,
+      mass: 0.72,
+      isInteraction: false,
+      useNativeDriver: false,
+    });
+    animation.start();
+    return () => animation.stop();
+  }, [compact, compactProgress, reduceMotion, sideNavigation]);
+
+  useEffect(() => {
+    const listener = compactProgress.addListener(({ value }) => { compactValue.current = value; });
+    return () => compactProgress.removeListener(listener);
+  }, [compactProgress]);
+
+  useEffect(() => stopSettling, [stopSettling]);
+
   const panResponder = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_, gesture) =>
-          tabStep > 0 &&
-          Math.abs(gesture.dx) >= DRAG_START_DISTANCE &&
-          Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.15,
-        onPanResponderGrant: () => {
-          dragging.current = true;
-          indicatorPosition.stopAnimation((value) => {
-            indicatorValue.current = value;
-            dragStartPosition.current = value;
-          });
-          Animated.spring(lensResponse, {
+    () => PanResponder.create({
+      onMoveShouldSetPanResponder: (_, gesture) =>
+        !latest.current.sideNavigation && latest.current.tabWidth > 0 &&
+        gesture.numberActiveTouches === 1 &&
+        Math.abs(gesture.dx) >= DRAG_START_DISTANCE &&
+        Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.15,
+      onPanResponderGrant: (_, gesture) => {
+        const { activeIndex, tabStep } = latest.current;
+        stopSettling();
+        settledTarget.current = null;
+        // All attached animations are JS-driven. Capture the displayed values
+        // after stopping, and measure travel in the currently visible scale.
+        let start = activeIndex;
+        indicatorPosition.stopAnimation((value) => { start = value; });
+        gestureState.current = {
+          start, grantDx: gesture.dx, position: start, activeIndex,
+          step: tabStep * (1 - (1 - COMPACT_SCALE) * compactValue.current),
+        };
+        if (!latest.current.reduceMotion) {
+          const animation = Animated.spring(lensResponse, {
             toValue: 0,
-            damping: 18,
-            stiffness: 280,
-            mass: 0.55,
-            useNativeDriver: true,
-          }).start();
-        },
-        onPanResponderMove: (_, gesture) => {
-          if (tabStep <= 0) return;
-          const next = Math.max(
-            0,
-            Math.min(
-              ROOT_TABS.length - 1,
-              dragStartPosition.current + gesture.dx / tabStep
-            )
-          );
-          indicatorValue.current = next;
-          indicatorPosition.setValue(next);
-          tabLifts.forEach((value, index) =>
-            value.setValue(Math.max(0, 1 - Math.abs(next - index)))
-          );
-        },
-        onPanResponderRelease: (_, gesture) => {
-          dragging.current = false;
-          const projected = indicatorValue.current + gesture.vx * 0.16;
-          const target = Math.round(projected);
-          Animated.spring(lensResponse, {
-            toValue: 1,
-            damping: 18,
-            stiffness: 280,
+            damping: 19,
+            stiffness: 260,
             mass: 0.58,
-            useNativeDriver: true,
-          }).start();
-          settleTabContent(target);
-          settleIndicator(target);
-        },
-        onPanResponderTerminate: () => {
-          dragging.current = false;
-          Animated.spring(lensResponse, {
-            toValue: 1,
-            damping: 18,
-            stiffness: 280,
-            mass: 0.58,
-            useNativeDriver: true,
-          }).start();
-          settleTabContent(activeIndex);
-          settleIndicator(activeIndex);
-        },
-        onPanResponderTerminationRequest: () => false,
-      }),
-    [activeIndex, indicatorPosition, lensResponse, onSelect, tabLifts, tabStep]
+            isInteraction: false,
+            useNativeDriver: false,
+          });
+          dragLensAnimation.current = animation;
+          animation.start();
+        }
+      },
+      onPanResponderMove: (_, gesture) => {
+        const drag = gestureState.current;
+        if (!drag || drag.step <= 0 || gesture.numberActiveTouches !== 1) return;
+        const next = clampTabPosition(drag.start + (gesture.dx - drag.grantDx) / drag.step);
+        drag.position = next;
+        indicatorPosition.setValue(next);
+        tabLifts.forEach((value, index) =>
+          value.setValue(latest.current.reduceMotion ? Number(index === Math.round(next))
+            : Math.max(0, 1 - Math.abs(next - index)))
+        );
+      },
+      onPanResponderRelease: (_, gesture) => {
+        const drag = gestureState.current;
+        if (!drag) return;
+        gestureState.current = null;
+        const { activeIndex, onSelect } = latest.current;
+        // If navigation changed externally mid-gesture, don't override it.
+        const target = activeIndex !== drag.activeIndex || drag.step <= 0 ? activeIndex :
+          clampTabPosition(Math.round(drag.position + Math.max(-0.45, Math.min(0.45,
+            gesture.vx * RELEASE_LOOKAHEAD_MS / drag.step))));
+        settle(target);
+        if (target !== activeIndex) onSelect(ROOT_TABS[target]);
+      },
+      onPanResponderTerminate: () => {
+        if (!gestureState.current) return;
+        gestureState.current = null;
+        settle(latest.current.activeIndex);
+      },
+      onPanResponderTerminationRequest: () => false,
+    }),
+    [indicatorPosition, lensResponse, settle, stopSettling, tabLifts]
   );
 
   if (sideNavigation) {
@@ -278,13 +327,13 @@ export default function BottomTabBar({
               {
                 scaleX: compactProgress.interpolate({
                   inputRange: [0, 1],
-                  outputRange: [1, 0.86],
+                  outputRange: [1, COMPACT_SCALE],
                 }),
               },
               {
                 scaleY: compactProgress.interpolate({
                   inputRange: [0, 1],
-                  outputRange: [1, 0.86],
+                  outputRange: [1, COMPACT_SCALE],
                 }),
               },
             ],
@@ -376,12 +425,12 @@ export default function BottomTabBar({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   rail: { position: "absolute", width: SIDE_NAVIGATION_WIDTH - SIDE_NAVIGATION_GAP * 2, justifyContent: "center", zIndex: 80 },
   railGlass: { borderRadius: 28 },
   railTabs: { padding: 4, gap: 8 },
   railTab: { height: 48, alignItems: "center", justifyContent: "center", borderRadius: 24 },
-  railActive: { backgroundColor: "rgba(43,33,29,0.065)" },
+  railActive: { backgroundColor: colors.activeGlass },
   layer: {
     position: "absolute",
     left: 0,
@@ -418,7 +467,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.18)",
-    backgroundColor: "rgba(43,33,29,0.065)",
+    backgroundColor: colors.activeGlass,
   },
   tab: {
     flex: 1,
@@ -479,26 +528,5 @@ const styles = StyleSheet.create({
     top: 8.5,
     borderRadius: 1,
     transform: [{ rotate: "30deg" }],
-  },
-  profileGlyph: {
-    width: 22,
-    height: 20,
-    alignItems: "center",
-  },
-  profileHead: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    borderWidth: 1.5,
-  },
-  profileShoulders: {
-    position: "absolute",
-    bottom: 0,
-    width: 19,
-    height: 9,
-    borderWidth: 1.5,
-    borderBottomWidth: 0,
-    borderTopLeftRadius: 10,
-    borderTopRightRadius: 10,
   },
 });

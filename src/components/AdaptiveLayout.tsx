@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const LayoutContext = createContext({
   wide: false,
+  expanded: false,
   sideNavigation: false,
   bottomNavOverlay: false,
   short: false,
@@ -25,7 +26,8 @@ export default function AdaptiveLayout({
   const width = size.width - insets.left - insets.right;
   const wide = width >= 700;
   const split = width >= 352 && size.width >= 430 && size.width >= size.height * 0.66;
-  const sideNavigation = Boolean(navigation) && (wide || split);
+  const expanded = wide || split;
+  const sideNavigation = Boolean(navigation) && expanded;
   const rail = sideNavigation ? SIDE_NAVIGATION_WIDTH : 0;
   return (
     <View
@@ -41,6 +43,7 @@ export default function AdaptiveLayout({
       <LayoutContext.Provider
         value={{
           wide,
+          expanded,
           sideNavigation,
           bottomNavOverlay: Boolean(navigation) && !sideNavigation,
           short: size.height - insets.top - insets.bottom < 600,

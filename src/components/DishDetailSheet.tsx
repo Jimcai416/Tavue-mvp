@@ -1,6 +1,11 @@
-import React, { useState } from "react";
+import DraggableSheet, { type DraggableSheetHandle } from "./DraggableSheet";
+import { sheetOverscrollOffset, shouldCaptureSheetDrag, shouldDismissSheetDrag, shouldDismissSheetOverscroll } from "./sheetDrag";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Image,
+  Linking,
   Modal,
+  PanResponder,
   Platform,
   Pressable,
   ScrollView,
@@ -12,38 +17,147 @@ import {
 } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { Dish } from "../types";
-import { useT } from "../lib/i18n";
+import { getUiLanguage, useT } from "../lib/i18n";
+import { printedMenuAddons } from "../lib/printedMenuAddons";
+import { compactDishReference } from "../lib/compactDishReference";
+import { dietaryLabel } from "../lib/dietaryLabels";
+import type { Allergen, DietaryFit } from "../lib/dietary";
 import { convertedPriceForDish } from "../lib/currency";
-import { colors, fonts, radius, space } from "../theme";
+import { getWineProducerInfo, shouldReplaceGenericWineIngredients, wineDetailLabels } from "../lib/wineProducerInfo";
+import { fonts, radius, space, type ThemeColors } from "../theme";
+import { useThemeStyles } from "../appearance";
 import { DishFlagPill } from "./DishCard";
 import DishPhoto, { useDishImage } from "./GeneratedDishPhoto";
 import DishPhotoCredit from "./DishPhotoCredit";
 
 export default function DishDetailSheet({
   dish,
+  photoDish,
   qty,
   onAdd,
   onRemove,
   onShowServer,
   onClose,
   showConverted = true,
+  compactScan = false,
+  detailLanguage,
+  personalRisk = [],
+  dietFit,
 }: {
   dish: Dish | null;
+  photoDish?: Dish | null;
   qty: number;
   onAdd: (dish: Dish) => void;
   onRemove: (dish: Dish) => void;
   onShowServer: (dish: Dish) => void;
   onClose: () => void;
   showConverted?: boolean;
+  compactScan?: boolean;
+  detailLanguage?: string | null;
+  personalRisk?: Allergen[];
+  dietFit?: DietaryFit | null;
 }) {
+  const styles = useThemeStyles(createStyles);
   const t = useT();
-  const { height } = useWindowDimensions();
+  const { height, width } = useWindowDimensions();
+  const compactPreview = Platform.OS === "ios";
+  const sideBySide = compactPreview && width >= 620;
   const [openedPhotoFor, setOpenedPhotoFor] = useState<Dish | null>(null);
-  const photo = useDishImage(dish);
+  const sheet = useRef<DraggableSheetHandle>(null);
+  const scrollPosition = useRef(0);
+  const scrollDragStart = useRef<number | null>(null);
+  const bodyPullDistance = useRef(0);
+  const footerDrag = useMemo(() => PanResponder.create({
+    // The sticky footer is a sibling of the native scroll view. Claim only a
+    // clearly vertical pull, never a touch-down or normal button tap.
+    onMoveShouldSetPanResponderCapture: (_, gesture) =>
+      compactPreview && Math.abs(scrollPosition.current) <= 2 &&
+      gesture.dy >= 16 && shouldCaptureSheetDrag(gesture),
+    onPanResponderMove: (_, gesture) => {
+      if (gesture.numberActiveTouches === 1) sheet.current?.previewDrag(gesture.dy);
+    },
+    onPanResponderRelease: (_, gesture) => {
+      if (shouldDismissSheetDrag(gesture, height)) sheet.current?.dismiss(gesture.dy);
+      else sheet.current?.cancelPreviewDrag();
+    },
+    onPanResponderTerminate: () => sheet.current?.cancelPreviewDrag(),
+  }), [compactPreview, height]);
+  const photo = useDishImage(photoDish ?? dish);
+  const photoOpen = !!dish && openedPhotoFor === dish;
+  const sheetContentVisible = !!dish && !photoOpen;
+  const reference = compactScan && sheetContentVisible && dish && detailLanguage && !dish.description
+    ? compactDishReference(dish.original_name, detailLanguage) : null;
+  useEffect(() => {
+    if (!sheetContentVisible) {
+      scrollPosition.current = 0;
+      scrollDragStart.current = null;
+      bodyPullDistance.current = 0;
+    }
+  }, [sheetContentVisible]);
   if (!dish) return null;
-  const photoOpen = openedPhotoFor === dish;
   const closePhoto = () => setOpenedPhotoFor(null);
   const convertedPrice = showConverted ? convertedPriceForDish(dish) : null;
+  const producerInfo = getWineProducerInfo(dish.original_name);
+  const wineLabels = wineDetailLabels(getUiLanguage());
+  const showUnspecifiedWineIngredients = !!producerInfo && shouldReplaceGenericWineIngredients(dish.ingredients);
+
+  const addons = printedMenuAddons(dish.menu_addons);
+  const titleAndSummary = (
+    <>
+      <View style={styles.eyebrowRow}>
+        <Text style={styles.eyebrow}>{(dish.category || t("menuGuide")).toUpperCase()}</Text>
+        {dish.price ? (
+          <Text style={styles.price}>{dish.price}{convertedPrice ? ` · ${convertedPrice}` : ""}</Text>
+        ) : null}
+      </View>
+      <Text style={styles.original}>{dish.original_name}</Text>
+      {dish.romanized ? <Text style={styles.romanized}>{dish.romanized}</Text> : null}
+      {(!compactPreview || dish.translated_name !== dish.original_name) && (
+        <Text style={styles.translated}>{dish.translated_name}</Text>
+      )}
+      {dish.description ? <Text style={styles.description}>{dish.description}</Text> : null}
+      {!dish.description && dish.printed_note ? (
+        <View style={styles.printedSection}>
+          <Text style={styles.eyebrow}>{t("printedMenuNote")}</Text>
+          <Text style={styles.description}>{dish.printed_note_translated || dish.printed_note}</Text>
+        </View>
+      ) : null}
+      {Array.isArray(dish.printed_markers) && dish.printed_markers.length > 0 && (
+        <View style={styles.printedSection} testID="tavue.dish.printed-markers">
+          <Text style={styles.eyebrow}>{t("printedMenuMarkers")}</Text>
+          <Text style={styles.printedHint}>{dish.printed_markers.join(" · ")}</Text>
+        </View>
+      )}
+      {addons.length > 0 && (
+        <View style={styles.printedSection} testID="tavue.dish.printed-addons">
+          <Text style={styles.eyebrow}>{t("printedMenuAddons")}</Text>
+          {addons.map((addon, index) => (
+            <View key={index} style={styles.printedOption}>
+              <Text style={styles.printedOptionName}>{addon.translated_name || addon.original_name}</Text>
+              {addon.price !== null && <Text style={styles.price}>{addon.price}</Text>}
+            </View>
+          ))}
+        </View>
+      )}
+      {reference && (
+        <View style={styles.printedSection} testID="tavue.dish.general-guide">
+          <Text style={styles.eyebrow}>{t("generalDishGuide")}</Text>
+          <Text style={styles.description}>{reference}</Text>
+        </View>
+      )}
+      {compactScan && !dish.description && !dish.printed_note && (
+        <Text style={styles.printedHint}>{t("compactIngredientsNote")}</Text>
+      )}
+      {dish.flags.length > 0 && (
+        <View style={styles.flagRow}>
+          {dish.flags.map((flag) => <DishFlagPill key={flag} flag={flag} />)}
+        </View>
+      )}
+    </>
+  );
+  const openPhoto = () => setOpenedPhotoFor(dish);
+  const photoLabel = t("viewFullDishPhoto");
+  const photoKey = photo && (typeof photo.source === "number" ? photo.source : "uri" in photo.source ? photo.source.uri : undefined);
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={photoOpen ? closePhoto : onClose}>
@@ -64,52 +178,91 @@ export default function DishDetailSheet({
           </SafeAreaView>
         </SafeAreaProvider>
       ) : (
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => {}}>
-          <View style={styles.handle} />
+      <View style={styles.backdrop}>
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessible={false} />
+        <DraggableSheet style={styles.sheet} handleStyle={styles.handle}
+          onClose={onClose} handleTestID="tavue.dish.grab" dismissRef={sheet}>
 
           <ScrollView
-            showsVerticalScrollIndicator={false}
+            style={styles.scrollViewport}
             contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator
+            bounces={compactPreview}
+            alwaysBounceVertical={compactPreview}
+            directionalLockEnabled={compactPreview}
+            automaticallyAdjustContentInsets={false}
+            contentInsetAdjustmentBehavior="never"
+            scrollEventThrottle={16}
+            onScroll={compactPreview ? ({ nativeEvent }) => {
+              scrollPosition.current = nativeEvent.contentOffset.y;
+              if (scrollDragStart.current === null) return;
+              const nextDistance = sheetOverscrollOffset(scrollDragStart.current, scrollPosition.current);
+              if (nextDistance !== bodyPullDistance.current) {
+                bodyPullDistance.current = nextDistance;
+                sheet.current?.previewDrag(nextDistance);
+              }
+            } : undefined}
+            onScrollBeginDrag={compactPreview ? ({ nativeEvent }) => {
+              scrollDragStart.current = nativeEvent.contentOffset.y;
+              bodyPullDistance.current = 0;
+            } : undefined}
+            onScrollEndDrag={compactPreview ? ({ nativeEvent }) => {
+              const startY = scrollDragStart.current;
+              scrollDragStart.current = null;
+              const endY = nativeEvent.contentOffset.y;
+              scrollPosition.current = endY;
+              const previousDistance = bodyPullDistance.current;
+              bodyPullDistance.current = 0;
+              const distance = sheetOverscrollOffset(startY, endY);
+              if (shouldDismissSheetOverscroll(startY, endY)) sheet.current?.dismiss(distance);
+              else if (previousDistance > 0 || distance > 0) sheet.current?.cancelPreviewDrag();
+            } : undefined}
+            nestedScrollEnabled
+            testID="tavue.dish.scroll"
           >
-            {photo ? (
-              <Pressable onPress={() => setOpenedPhotoFor(dish)} accessibilityRole="button" accessibilityLabel={t("viewFullDishPhoto")}>
+            {photo && !compactPreview && (
+              <Pressable onPress={openPhoto} accessibilityRole="button" accessibilityLabel={photoLabel}>
                 <DishPhoto {...photo} style={[styles.image, { height: Math.max(160, Math.min(320, height * 0.42)) }]} resizeMode="contain" />
-                <Text style={styles.photoExpandLabel}>{t("viewFullDishPhoto")} ↗</Text>
+                <Text style={styles.photoExpandLabel}>{photoLabel} ↗</Text>
               </Pressable>
-            ) : null}
-            {photo?.attribution && <DishPhotoCredit photo={photo.attribution} />}
+            )}
+            {photo?.attribution && !compactPreview && <DishPhotoCredit photo={photo.attribution} />}
 
-            <View style={styles.content}>
-              <View style={styles.eyebrowRow}>
-                <Text style={styles.eyebrow}>
-                  {(dish.category || t("menuGuide")).toUpperCase()}
-                </Text>
-                {dish.price ? (
-                  <Text style={styles.price}>
-                    {dish.price}
-                    {convertedPrice ? ` · ${convertedPrice}` : ""}
-                  </Text>
-                ) : null}
-              </View>
+            <View style={[styles.content, compactPreview && styles.compactContent]}>
+              {compactPreview && photo ? (
+                <View style={sideBySide ? styles.wideHero : styles.compactHero}>
+                  <View style={sideBySide ? styles.widePhotoColumn : styles.compactPhotoColumn}>
+                    <DishPreview
+                      key={photoKey}
+                      photo={photo}
+                      label={photoLabel}
+                      onPress={openPhoto}
+                      maxWidth={sideBySide ? 230 : Math.max(96, Math.min(640, width) - space(10))}
+                      maxHeight={Math.max(128, Math.min(sideBySide ? 212 : 320, height * (sideBySide ? 0.32 : 0.50)))}
+                      fillColumn={!sideBySide}
+                    />
+                    {photo.attribution && <DishPhotoCredit photo={photo.attribution} />}
+                  </View>
+                  <View style={sideBySide && styles.summaryColumn}>{titleAndSummary}</View>
+                </View>
+              ) : titleAndSummary}
 
-              <Text style={styles.original}>{dish.original_name}</Text>
-              {dish.romanized ? <Text style={styles.romanized}>{dish.romanized}</Text> : null}
-              <Text style={styles.translated}>{dish.translated_name}</Text>
 
-              {dish.description ? (
-                <Text style={styles.description}>{dish.description}</Text>
-              ) : null}
-
-              {dish.flags.length > 0 && (
-                <View style={styles.flagRow}>
-                  {dish.flags.map((flag) => (
-                    <DishFlagPill key={flag} flag={flag} />
-                  ))}
+              {(personalRisk.length > 0 || dietFit) && (
+                <View style={styles.section}>
+                  {personalRisk.length > 0 && <Text style={styles.safetyText}>
+                    {dietaryLabel(getUiLanguage(), "allergenWarning")} {personalRisk.map(id => dietaryLabel(getUiLanguage(), id)).join(" · ")}
+                  </Text>}
+                  {dietFit && <Text style={styles.safetyText}>{dietaryLabel(getUiLanguage(), dietFit)}</Text>}
                 </View>
               )}
 
-              {(dish.ingredients?.length ?? 0) > 0 && (
+              {showUnspecifiedWineIngredients ? (
+                <View style={styles.section}>
+                  <Text style={styles.sectionLabel}>{wineLabels.menuIngredients}</Text>
+                  <Text style={styles.menuUnspecified}>{wineLabels.menuUnspecified}</Text>
+                </View>
+              ) : (dish.ingredients?.length ?? 0) > 0 && (
                 <View style={styles.section}>
                   <Text style={styles.sectionLabel}>{t("ingredients")}</Text>
                   <View style={styles.ingredientRow}>
@@ -119,6 +272,28 @@ export default function DishDetailSheet({
                       </View>
                     ))}
                   </View>
+                </View>
+              )}
+
+              {producerInfo && (
+                <View style={styles.producerCard}>
+                  <View style={styles.producerHeader}>
+                    <Text accessibilityRole="header" style={styles.producerTitle}>{wineLabels.grapesTitle}</Text>
+                    <View style={styles.producerBadge}>
+                      <Text style={styles.producerBadgeText}>{wineLabels.producerLabel}</Text>
+                    </View>
+                  </View>
+                  <View style={styles.ingredientRow}>
+                    {(wineLabels.grapes ?? producerInfo.grapes).map(grape => (
+                      <View key={grape} style={styles.ingredient}>
+                        <Text style={styles.ingredientText}>{grape}</Text>
+                      </View>
+                    ))}
+                  </View>
+                  <Pressable accessibilityRole="link" style={styles.producerSource}
+                    onPress={() => { void Linking.openURL(producerInfo.sourceUrl).catch(() => {}); }}>
+                    <Text style={styles.producerSourceText}>{producerInfo.sourceName} · {wineLabels.sourceLink} ↗</Text>
+                  </Pressable>
                 </View>
               )}
 
@@ -139,7 +314,7 @@ export default function DishDetailSheet({
             </View>
           </ScrollView>
 
-          <View style={styles.actions}>
+          <View style={styles.actions} {...(compactPreview ? footerDrag.panHandlers : undefined)}>
             <Pressable style={styles.serverBtn} onPress={() => onShowServer(dish)}>
               <Text style={styles.serverBtnText}>{t("showServer")}</Text>
             </Pressable>
@@ -164,14 +339,45 @@ export default function DishDetailSheet({
               </Pressable>
             )}
           </View>
-        </Pressable>
-      </Pressable>
+        </DraggableSheet>
+      </View>
       )}
     </Modal>
   );
 }
 
-const styles = StyleSheet.create({
+function DishPreview({ photo, label, onPress, maxWidth, maxHeight, fillColumn }: {
+  photo: NonNullable<ReturnType<typeof useDishImage>>;
+  label: string;
+  onPress: () => void;
+  maxWidth: number;
+  maxHeight: number;
+  fillColumn: boolean;
+}) {
+  const styles = useThemeStyles(createStyles);
+  const [loadedRatio, setLoadedRatio] = useState<number>();
+  const asset = typeof photo.source === "number" ? Image.resolveAssetSource(photo.source) : null;
+  const ratio = loadedRatio ?? (asset?.width && asset.height ? asset.width / asset.height : 1);
+  const width = Math.min(maxWidth, maxHeight * ratio);
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
+      style={[styles.previewButton, fillColumn && styles.fullWidthPreview]}>
+      <View style={[styles.previewFrame, { width: fillColumn ? "100%" : width, height: width / ratio }]}>
+        {fillColumn && width < maxWidth - 4 && (
+          <Image source={photo.source} resizeMode="cover" blurRadius={20} accessible={false}
+            style={styles.previewBackdrop} />
+        )}
+        <DishPhoto {...photo} resizeMode="contain" style={[styles.previewImage, { width, height: width / ratio }]}
+          onLoad={({ nativeEvent: { source } }) => {
+            if (source?.width > 0 && source?.height > 0) setLoadedRatio(source.width / source.height);
+          }} />
+      </View>
+      <Text style={styles.photoExpandLabel}>{label} ↗</Text>
+    </Pressable>
+  );
+}
+
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   backdrop: {
     flex: 1,
     justifyContent: "flex-end",
@@ -181,22 +387,20 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 640,
     alignSelf: "center",
-    maxHeight: "92%",
+    // A bounded body lets the ScrollView take the remaining height above the actions.
+    height: "92%",
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.sheet,
     borderTopRightRadius: radius.sheet,
     overflow: "hidden",
   },
   handle: {
-    position: "absolute",
-    top: space(2.5),
-    alignSelf: "center",
-    zIndex: 2,
     width: 38,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "rgba(255,255,255,0.72)",
+    backgroundColor: colors.lineStrong,
   },
+  scrollViewport: { flex: 1, minHeight: 0 },
   scrollContent: { paddingBottom: space(3) },
   image: {
     width: "100%",
@@ -211,6 +415,17 @@ const styles = StyleSheet.create({
   fullPhoto: { flex: 1, minHeight: 0, margin: space(2) },
   fullPhotoUnavailable: { alignSelf: "center", marginTop: space(6), color: "#fff", fontFamily: fonts.body },
   content: { padding: space(5), paddingBottom: space(3) },
+  compactContent: { paddingTop: space(1) },
+  compactHero: { gap: space(3) },
+  wideHero: { flexDirection: "row", alignItems: "center", gap: space(6) },
+  compactPhotoColumn: { alignSelf: "stretch", minWidth: 0 },
+  widePhotoColumn: { width: 230 },
+  summaryColumn: { flex: 1, minWidth: 0 },
+  previewButton: { alignItems: "center", maxWidth: "100%" },
+  fullWidthPreview: { alignSelf: "stretch" },
+  previewFrame: { overflow: "hidden", alignItems: "center", borderRadius: radius.image, backgroundColor: colors.background },
+  previewBackdrop: { position: "absolute", width: "100%", height: "100%", opacity: 0.72 },
+  previewImage: { backgroundColor: colors.background },
   eyebrowRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -270,6 +485,10 @@ const styles = StyleSheet.create({
     marginTop: space(5),
     paddingTop: space(4),
   },
+  printedSection: { gap: space(1.5), marginTop: space(3) },
+  printedOption: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", gap: space(3) },
+  printedOptionName: { flex: 1, fontFamily: fonts.body, color: colors.text, fontSize: 14, lineHeight: 20 },
+  printedHint: { color: colors.muted, fontFamily: fonts.body, fontSize: 12, lineHeight: 17, marginTop: space(2) },
   sectionLabel: {
     fontFamily: fonts.mono,
     fontSize: 9,
@@ -295,6 +514,28 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.text,
   },
+  menuUnspecified: {
+    color: colors.muted, fontFamily: fonts.body, fontSize: 12, marginTop: space(1.5),
+  },
+  producerCard: {
+    paddingHorizontal: space(3.5),
+    paddingTop: space(3),
+    marginTop: space(3),
+    borderWidth: 1,
+    borderColor: colors.lineStrong,
+    borderRadius: radius.image,
+  },
+  producerHeader: {
+    flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: space(2),
+  },
+  producerTitle: { color: colors.text, fontFamily: fonts.bodyBold, fontSize: 14 },
+  producerBadge: {
+    borderRadius: radius.pill, paddingVertical: space(1), paddingHorizontal: space(2),
+    backgroundColor: colors.accentWash, maxWidth: "100%",
+  },
+  producerBadgeText: { color: colors.accentStrong, fontFamily: fonts.bodySemibold, fontSize: 10 },
+  producerSource: { alignSelf: "flex-start", justifyContent: "center", minHeight: 44 },
+  producerSourceText: { color: colors.accentStrong, fontFamily: fonts.bodySemibold, fontSize: 11, textDecorationLine: "underline" },
   advice: {
     flexDirection: "row",
     borderRadius: radius.image,
@@ -352,6 +593,7 @@ const styles = StyleSheet.create({
     color: colors.muted,
   },
   actions: {
+    flexShrink: 0,
     flexDirection: "row",
     gap: space(2.5),
     paddingHorizontal: space(5),
