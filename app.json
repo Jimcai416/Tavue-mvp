@@ -2,10 +2,11 @@
   "expo": {
     "name": "Tavue",
     "slug": "dishlens",
-    "version": "1.1",
+    "scheme": "com.playbook.dishlens.auth",
+    "version": "1.3.1",
     "orientation": "default",
     "icon": "./assets/tavue-icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
       "image": "./assets/tavue-splash.png",
@@ -14,6 +15,7 @@
     },
     "ios": {
       "supportsTablet": false,
+      "usesAppleSignIn": true,
       "bundleIdentifier": "com.playbook.dishlens",
       "appleTeamId": "JPHT9663X6",
       "entitlements": {
@@ -53,6 +55,9 @@
     },
     "plugins": [
       "@bacons/apple-targets",
+      "expo-apple-authentication",
+      "expo-secure-store",
+      "expo-web-browser",
       [
         "expo-image-picker",
         {

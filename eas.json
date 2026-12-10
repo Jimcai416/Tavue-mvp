@@ -32,12 +32,25 @@
     },
     "duo-release": {
       "extends": "duo-gemini-preview"
-    }
-  },
-  "submit": {
-    "production": {
-      "ios": {
-        "ascAppId": "6779275590"
+    },
+    "duo-131-rewards": {
+      "extends": "duo-release",
+      "env": {
+        "TAVUE_INTERNAL_VERSION": "1.3.1",
+        "EXPO_PUBLIC_APP_ENV": "production-accounts",
+        "EXPO_PUBLIC_TAVUE_EMAIL_AUTH": "1",
+        "EXPO_PUBLIC_TAVUE_NATIVE_GOOGLE": "1",
+        "EXPO_PUBLIC_TAVUE_INSTALLED_MENU_TRANSLATION": "1",
+        "EXPO_PUBLIC_TAVUE_MENU_TRANSLATION_ORIGIN": "https://tavue-menu-translation.jimcai416.workers.dev",
+        "EXPO_PUBLIC_TAVUE_SCAN_TEXT_FIRST": "1",
+        "EXPO_PUBLIC_TAVUE_COMPACT_SCAN": "1",
+        "EXPO_PUBLIC_TAVUE_CLOUD_PROFILE": "1",
+        "EXPO_PUBLIC_TAVUE_FAST_SCAN_ACCOUNTS": "1",
+        "EXPO_PUBLIC_TAVUE_FAST_SCAN_ALLOWANCE_UI": "1",
+        "EXPO_PUBLIC_TAVUE_FAST_SCAN_ALLOWANCE_ORIGIN": "https://tavue-fast-scan.jimcai416.workers.dev",
+        "EXPO_PUBLIC_TAVUE_INTERNAL_SCAN_ORIGIN": "https://tavue-fast-scan.jimcai416.workers.dev",
+        "EXPO_PUBLIC_TAVUE_PHOTO_PREVIEW": "https://tavue-fast-scan-photos.jimcai416.workers.dev",
+        "EXPO_PUBLIC_TAVUE_PHOTO_REWARDS": "1"
       }
     }
   }

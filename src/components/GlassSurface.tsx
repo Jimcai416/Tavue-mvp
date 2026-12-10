@@ -1,5 +1,6 @@
 import React, { PropsWithChildren } from "react";
 import {
+  Animated,
   Platform,
   StyleProp,
   StyleSheet,
@@ -7,12 +8,14 @@ import {
   ViewStyle,
 } from "react-native";
 import { BlurView } from "expo-blur";
+import { LinearGradient } from "expo-linear-gradient";
 import {
   GlassView,
   isGlassEffectAPIAvailable,
   isLiquidGlassAvailable,
 } from "expo-glass-effect";
-import { colors } from "../theme";
+import { type ThemeColors } from "../theme";
+import { useAppearance, useColors, useThemeStyles } from "../appearance";
 
 type GlassSurfaceProps = PropsWithChildren<{
   style?: StyleProp<ViewStyle>;
@@ -27,7 +30,16 @@ type GlassSurfaceProps = PropsWithChildren<{
 type EdgeGlassProps = {
   style?: StyleProp<ViewStyle>;
   intensity?: number;
+  feathered?: boolean;
 };
+
+export function scrollGlassOpacity(offset: Animated.Value) {
+  return offset.interpolate({
+    inputRange: [0, 6, 24, 60, 100],
+    outputRange: [0, 0.03, 0.28, 0.78, 1],
+    extrapolate: "clamp",
+  });
+}
 
 export default function GlassSurface({
   children,
@@ -39,25 +51,25 @@ export default function GlassSurface({
   interactive = true,
   clear = false,
 }: GlassSurfaceProps) {
+  const styles = useThemeStyles(createStyles);
+  const { scheme } = useAppearance();
   const useNativeGlass =
     nativeGlass &&
     Platform.OS === "ios" &&
     isGlassEffectAPIAvailable() &&
     isLiquidGlassAvailable();
 
+  const tintColor = clear ? "transparent" : scheme === "dark"
+    ? (strong ? "rgba(48,37,34,0.58)" : "rgba(48,37,34,0.36)")
+    : (strong ? "rgba(255,255,255,0.28)" : "rgba(255,255,255,0.14)");
+
   if (useNativeGlass) {
     return (
       <GlassView
-        colorScheme={clear ? undefined : "light"}
+        colorScheme={scheme}
         glassEffectStyle={strong ? "regular" : "clear"}
         isInteractive={interactive}
-        tintColor={
-          clear
-            ? "transparent"
-            : strong
-              ? "rgba(255,255,255,0.28)"
-              : "rgba(255,255,255,0.14)"
-        }
+        tintColor={tintColor}
         style={[styles.frame, style]}
       >
         {!clear && (
@@ -78,7 +90,7 @@ export default function GlassSurface({
   return (
     <View style={[styles.frame, style]}>
       <BlurView
-        tint={clear ? "systemUltraThinMaterial" : "light"}
+        tint={clear ? (scheme === "dark" ? "systemUltraThinMaterialDark" : "systemUltraThinMaterialLight") : scheme}
         intensity={intensity}
         experimentalBlurMethod={
           Platform.OS === "android" ? "dimezisBlurView" : "none"
@@ -105,71 +117,54 @@ export default function GlassSurface({
  * every platform so its opacity can animate as content moves underneath it.
  * Interactive controls layered above still use the native Liquid Glass path.
  */
-export function EdgeGlass({ style, intensity = 52 }: EdgeGlassProps) {
+export function EdgeGlass({ style, intensity = 52, feathered = false }: EdgeGlassProps) {
+  const styles = useThemeStyles(createStyles);
+  const { scheme } = useAppearance();
+  const colors = useColors();
   return (
-    <View pointerEvents="none" style={[styles.edgeFrame, style]}>
+    <View pointerEvents="none" style={[styles.edgeFrame, feathered && styles.featheredFrame, style]}>
       <BlurView
-        tint="light"
+        tint={scheme}
         intensity={intensity}
         experimentalBlurMethod={
           Platform.OS === "android" ? "dimezisBlurView" : "none"
         }
         style={StyleSheet.absoluteFill}
       />
-      <View style={[StyleSheet.absoluteFill, styles.edgeTint]} />
+      {feathered ? <>
+        {/* Make the native blur boundary fully opaque before fading that same
+            canvas over content, so the end of the blur never draws a seam. */}
+        <LinearGradient
+          colors={[colors.glassEdge, colors.glassEdge, colors.background]}
+          locations={[0, 0.48, 1]}
+          style={StyleSheet.absoluteFill}
+        />
+        <LinearGradient
+          colors={[colors.background, colors.background + "DA", colors.background + "82", colors.background + "32", colors.background + "00"]}
+          locations={[0, 0.19, 0.50, 0.78, 1]}
+          style={styles.featherBottom}
+        />
+      </> : <View style={[StyleSheet.absoluteFill, styles.edgeTint]} />}
     </View>
   );
 }
 
-export function AmbientBackdrop() {
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <View style={[styles.orb, styles.coralOrb]} />
-      <View style={[styles.orb, styles.citrusOrb]} />
-      <View style={[styles.orb, styles.roseOrb]} />
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   frame: {
     overflow: "hidden",
     borderWidth: 1,
     borderColor: colors.glassLine,
-    backgroundColor: "rgba(255,255,255,0.18)",
+    backgroundColor: colors.glassFrame,
   },
   tint: { backgroundColor: colors.glass },
   tintStrong: { backgroundColor: colors.glassStrong },
-  nativeTint: { backgroundColor: "rgba(255,255,255,0.08)" },
-  nativeTintStrong: { backgroundColor: "rgba(255,255,255,0.16)" },
+  nativeTint: { backgroundColor: colors.nativeGlassTint },
+  nativeTintStrong: { backgroundColor: colors.nativeGlassTintStrong },
   edgeFrame: {
     overflow: "hidden",
     backgroundColor: "transparent",
   },
   edgeTint: { backgroundColor: colors.glassEdge },
-  orb: {
-    position: "absolute",
-    borderRadius: 999,
-  },
-  coralOrb: {
-    width: 260,
-    height: 260,
-    top: -128,
-    right: -102,
-    backgroundColor: colors.ambientCoral,
-  },
-  citrusOrb: {
-    width: 224,
-    height: 224,
-    top: 280,
-    left: -150,
-    backgroundColor: colors.ambientCitrus,
-  },
-  roseOrb: {
-    width: 280,
-    height: 280,
-    bottom: -170,
-    right: -142,
-    backgroundColor: colors.ambientRose,
-  },
+  featheredFrame: { overflow: "visible" },
+  featherBottom: { position: "absolute", left: 0, right: 0, top: "100%", height: 34 },
 });

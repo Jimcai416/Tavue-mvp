@@ -15,15 +15,20 @@ import { DMSans_400Regular } from "@expo-google-fonts/dm-sans/400Regular";
 import { DMSans_500Medium } from "@expo-google-fonts/dm-sans/500Medium";
 import { DMSans_600SemiBold } from "@expo-google-fonts/dm-sans/600SemiBold";
 import { DMSans_700Bold } from "@expo-google-fonts/dm-sans/700Bold";
+import { hasWebAccountReturn } from "./src/lib/accountAuth";
+import ProfileScreen from "./src/screens/ProfileScreen";
 import ScanScreen from "./src/screens/ScanScreen";
 import ResultsScreen from "./src/screens/ResultsScreen";
 import OrderHistoryScreen from "./src/screens/OrderHistoryScreen";
-import ProfileScreen from "./src/screens/ProfileScreen";
 import { Screen, ScanResult } from "./src/types";
-import { colors } from "./src/theme";
+import { type ThemeColors } from "./src/theme";
+import { AppearanceProvider, useAppearance, useThemeStyles, useColors } from "./src/appearance";
 import { GeneratedDishPhotoProvider } from "./src/components/GeneratedDishPhoto";
+import type { SavedScan } from "./src/lib/history";
 import type { RootTab } from "./src/components/BottomTabBar";
 import RootNavigation from "./src/components/RootNavigation";
+import { ServerOrderView, type ServerOrder } from "./src/components/OrderCart";
+import type { HomeDrawerAction } from "./src/components/homeDrawerAction";
 import { track } from "./src/lib/analytics";
 import { correctLaPetitFranceScan } from "./src/lib/laPetitFrance";
 import { captureOperationalError, withMonitoring } from "./src/lib/monitoring";
@@ -31,11 +36,25 @@ import { captureOperationalError, withMonitoring } from "./src/lib/monitoring";
 const WEB_FONT_TIMEOUT_MS = 5_000;
 
 function App() {
-  const [screen, setScreen] = useState<Screen>({ name: "scan" });
+  const { scheme } = useAppearance();
+  const styles = useThemeStyles(createStyles);
+  const colors = useColors();
+  const [screen, setScreen] = useState<Screen>(() => hasWebAccountReturn() ? { name: "profile" } : { name: "scan" });
+  const [serverOrder, setServerOrder] = useState<ServerOrder | null>(null);
+  const closeServerOrder = React.useCallback(() => setServerOrder(null), []);
   const [historyDetailOpen, setHistoryDetailOpen] = useState(false);
   const [scanBusy, setScanBusy] = useState(false);
+  const [homeMenuOpen, setHomeMenuOpen] = useState(false);
+  const [homeDrawerCanGoBack, setHomeDrawerCanGoBack] = useState(false);
+  const [homeDrawerAction, setHomeDrawerAction] = useState<HomeDrawerAction | null>(null);
+  const changeHomeDrawer = React.useCallback((open: boolean) => {
+    setHomeDrawerAction(null);
+    setHomeMenuOpen(open);
+  }, []);
   const [tabBarCompact, setTabBarCompact] = useState(false);
-  const latestResult = useRef<ScanResult | null>(null);
+  const latestResult = useRef<Extract<Screen, { name: "results" }> | null>(null);
+  const [resultFilterRequest, setResultFilterRequest] = useState(0);
+  const openResultFilter = React.useCallback(() => setResultFilterRequest(value => value + 1), []);
   const [webFontFallbackReady, setWebFontFallbackReady] = useState(false);
   const [fontsLoaded, fontError] = useFonts({
     CormorantGaramond_500Medium,
@@ -51,7 +70,7 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (Platform.OS === "web" || screen.name === "scan") return;
+    if (Platform.OS !== "android" || screen.name === "scan") return;
 
     const subscription = BackHandler.addEventListener(
       "hardwareBackPress",
@@ -70,7 +89,7 @@ function App() {
     const currentState = window.history.state as { tavueScreen?: Screen["name"] } | null;
     if (!currentState?.tavueScreen) {
       window.history.replaceState(
-        { ...(currentState ?? {}), tavueScreen: "scan" },
+        { ...(currentState ?? {}), tavueScreen: screen.name === "profile" ? "profile" : "scan" },
         "",
         window.location.href,
       );
@@ -80,7 +99,7 @@ function App() {
       const destination = (event.state as { tavueScreen?: Screen["name"] } | null)
         ?.tavueScreen;
       if (destination === "results" && latestResult.current) {
-        setScreen({ name: "results", result: latestResult.current });
+        setScreen(latestResult.current);
       } else if (destination === "orderHistory") {
         setScreen({ name: "orderHistory" });
       } else if (destination === "profile") {
@@ -94,16 +113,23 @@ function App() {
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
-  const showResults = (result: ScanResult) => {
+  const showResults = (result: ScanResult, savedScan?: SavedScan, offerFastScan = false) => {
+    closeServerOrder();
+    setHomeMenuOpen(false);
     const correctedResult = correctLaPetitFranceScan(result);
-    latestResult.current = correctedResult;
+    const next: Extract<Screen, { name: "results" }> = {
+      name: "results", result: correctedResult, offerFastScan,
+      savedScan: savedScan ? { id: savedScan.id, language: savedScan.language } : undefined,
+    };
+    latestResult.current = next;
     if (Platform.OS === "web" && typeof window !== "undefined") {
       window.history.pushState({ tavueScreen: "results" }, "", window.location.href);
     }
-    setScreen({ name: "results", result: correctedResult });
+    setScreen(next);
   };
 
   const showScan = () => {
+    closeServerOrder();
     if (
       Platform.OS === "web" &&
       typeof window !== "undefined" &&
@@ -117,14 +143,16 @@ function App() {
 
   const showRootTab = (tab: RootTab) => {
     if (screen.name === tab) return;
+    closeServerOrder();
     setHistoryDetailOpen(false);
+    setHomeMenuOpen(false);
     setTabBarCompact(false);
     if (Platform.OS === "web" && typeof window !== "undefined") {
       window.history.pushState({ tavueScreen: tab }, "", window.location.href);
     }
     if (tab === "scan") setScreen({ name: "scan" });
-    if (tab === "orderHistory") setScreen({ name: "orderHistory" });
-    if (tab === "profile") setScreen({ name: "profile" });
+    else if (tab === "orderHistory") setScreen({ name: "orderHistory" });
+    else setScreen({ name: "profile" });
   };
 
   useEffect(() => {
@@ -157,9 +185,11 @@ function App() {
 
     document.documentElement.style.backgroundColor = colors.background;
     document.body.style.backgroundColor = colors.background;
+    document.documentElement.style.colorScheme = scheme;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", colors.background);
     document.documentElement.style.overscrollBehaviorY = "none";
     document.body.style.overscrollBehaviorY = "none";
-  }, []);
+  }, [colors.background, scheme]);
 
   useEffect(() => {
     if (historyDetailOpen || scanBusy) setTabBarCompact(false);
@@ -181,26 +211,52 @@ function App() {
           style={[styles.root, Platform.OS === "web" && styles.webRoot]}
         >
           <StatusBar
-            barStyle="dark-content"
+            barStyle={scheme === "dark" ? "light-content" : "dark-content"}
           />
           <RootNavigation
             activeTab={screen.name === "results" ? "scan" : screen.name}
             hidden={screen.name === "results" || historyDetailOpen || scanBusy}
             compact={tabBarCompact}
             onSelect={showRootTab}
+            onDetailBack={showScan}
+            onOpenResultFilter={screen.name === "results" && screen.savedScan ? openResultFilter : undefined}
+            onServerOrderBack={closeServerOrder}
+            serverOrder={serverOrder && <ServerOrderView {...serverOrder} onBack={closeServerOrder} onClose={closeServerOrder} nativeBack />}
+            homeDrawerOpen={homeMenuOpen}
+            homeDrawerCanGoBack={homeDrawerCanGoBack}
+            onHomeDrawerBack={() => setHomeDrawerAction({ kind: "back" })}
+            onOpenHomeMenu={() => changeHomeDrawer(true)}
+            onCloseHomeMenu={() => setHomeDrawerAction({ kind: "close" })}
+            onHomeMenuSettings={() => setHomeDrawerAction({ kind: "settings" })}
+            detail={screen.name === "results" ? (
+              <GeneratedDishPhotoProvider dishes={screen.result.dishes} job={screen.result.photo_job}>
+                <ResultsScreen
+                  key={screen.savedScan?.id ?? "new-scan"}
+                  result={screen.result}
+                  savedScan={screen.savedScan}
+                  filterRequest={resultFilterRequest}
+                  offerFastScan={screen.offerFastScan}
+                  onFastScanOfferConsumed={() => {
+                    if (latestResult.current?.offerFastScan) latestResult.current = { ...latestResult.current, offerFastScan: false };
+                    setScreen(current => current.name === "results" && current.offerFastScan ? { ...current, offerFastScan: false } : current);
+                  }}
+                  onPresentServer={Platform.OS === "ios" ? setServerOrder : undefined}
+                  onBack={Platform.OS === "ios" ? undefined : showScan}
+                />
+              </GeneratedDishPhotoProvider>
+            ) : undefined}
           >
-          {screen.name === "scan" && (
+          {(screen.name === "scan" || screen.name === "results") && (
             <ScanScreen
               onResult={showResults}
               onBusyChange={setScanBusy}
+              onOpenHistory={() => showRootTab("orderHistory")}
+              drawerOpen={homeMenuOpen}
+              drawerAction={homeDrawerAction}
+              onDrawerCanGoBackChange={setHomeDrawerCanGoBack}
+              onDrawerChange={changeHomeDrawer}
               onTabBarCompactChange={setTabBarCompact}
             />
-          )}
-
-          {screen.name === "results" && (
-            <GeneratedDishPhotoProvider dishes={screen.result.dishes} job={screen.result.photo_job}>
-              <ResultsScreen result={screen.result} onBack={showScan} />
-            </GeneratedDishPhotoProvider>
           )}
 
           {screen.name === "orderHistory" && (
@@ -211,9 +267,7 @@ function App() {
             />
           )}
 
-          {screen.name === "profile" && (
-            <ProfileScreen onTabBarCompactChange={setTabBarCompact} />
-          )}
+          {screen.name === "profile" && <ProfileScreen onTabBarCompactChange={setTabBarCompact} />}
 
           </RootNavigation>
         </View>
@@ -222,9 +276,13 @@ function App() {
   );
 }
 
-export default withMonitoring(App);
+function ThemedApp() {
+  return <AppearanceProvider><App /></AppearanceProvider>;
+}
 
-const styles = StyleSheet.create({
+export default withMonitoring(ThemedApp);
+
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   root: {
     overflow: "hidden",
     flex: 1,
@@ -237,7 +295,7 @@ const styles = StyleSheet.create({
   },
   webCanvas: {
     width: "100%",
-    backgroundColor: "#EDE6DF",
+    backgroundColor: colors.background,
     alignItems: "center",
   },
   webRoot: {

@@ -1,7 +1,6 @@
 # Tavue 1.3.1 architecture
 
-This map describes the **iOS 1.3.1 release implementation**. The GitHub default
-branch is an older source snapshot and does not contain every file below.
+This map describes the **iOS 1.3.1 release implementation**. The repository’s default branch contains the iOS Build 93 source snapshot.
 Android closed-test and web builds share the client foundation but do not have
 iOS feature parity. The SwiftUI App Clip is a separate, reduced experience.
 

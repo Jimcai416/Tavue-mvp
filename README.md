@@ -11,12 +11,10 @@
 - [Tavue website](https://tavue.tavuelabs.com/) · [Web app](https://tavue.tavuelabs.com/try/)
 - [Android closed-test opt-in](https://play.google.com/apps/testing/com.playbook.dishlens) (eligible testers only; not a production listing)
 
-The links above show what is available on each channel. **1.3.1 is the release
-documented here, not a claim that the rollout is live.** The default branch is
-an older source snapshot: its Expo manifest still identifies 1.1. The
-[Android alpha source branch](https://github.com/Jimcai416/Tavue-mvp/tree/release/tavue-1.3.1-android-alpha)
-is tracked separately, and the iOS 1.3.1 release checkout is not represented
-by this branch. Do not build or tag a 1.3.1 release from the default branch.
+This public branch is a source snapshot of iOS 1.3.1 Build 93. It is not a
+statement of App Store availability, and it does not update the Android or web
+deployments. See the [source snapshot notes](docs/IOS-1.3.1-BUILD-93.md) for build
+configuration and what was intentionally left out.
 
 ## What Tavue does
 

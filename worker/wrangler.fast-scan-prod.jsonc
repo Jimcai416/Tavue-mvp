@@ -1,0 +1,16 @@
+// Set SCAN_SUPABASE_ORIGIN, SCAN_PRODUCTION_SUPABASE_ORIGIN, SCAN_SUPABASE_KEY,
+// SCAN_OWNER_EMAIL_SHA256 and ANTHROPIC_API_KEY through authorized deployment
+// secrets/bindings before serving. No value in this template falls back to beta.
+{
+  "name": "tavue-fast-scan",
+  "main": "src/scan-account-stage-entry.mjs",
+  "compatibility_date": "2026-12-09",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": { "SCAN_ACCOUNT_CHANNEL": "production", "SCAN_PHOTO_REWARDS": "false" },
+  "durable_objects": {
+    "bindings": [{ "name": "SCAN_ACCOUNT_STATE", "class_name": "ScanAccountStageState", "script_name": "tavue-fast-scan-prod-state" }]
+  },
+  "d1_databases": [{ "binding": "SCAN_PHOTO_REVIEW_DB", "database_name": "tavue-photo-review-private", "database_id": "fbba0c84-707c-4f59-91eb-c3b817454742" }],
+  "ratelimits": [{ "name": "SCAN_ACCOUNT_RATE", "namespace_id": "120261287", "simple": { "limit": 3, "period": 60 } }]
+}

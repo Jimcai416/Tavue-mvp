@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
 import { ScanResult } from "../types";
+import { clearSavedMenuLanguages } from "./savedMenuLanguage";
 import { readMigratedValue, removeValueAndLegacy } from "./storage";
 
 const KEY = "tavue.history";
@@ -25,18 +26,19 @@ export async function getHistory(): Promise<SavedScan[]> {
   }
 }
 
-export async function saveScan(
-  result: ScanResult,
-  language: string
-): Promise<void> {
+export function createSavedScan(result: ScanResult, language: string): SavedScan {
+  const now = Date.now();
+  return { id: String(now), date: new Date(now).toISOString(), language, result };
+}
+
+export async function saveScan(result: ScanResult, language: string): Promise<void> {
+  return persistSavedScan(createSavedScan(result, language));
+}
+
+export async function persistSavedScan(scan: SavedScan): Promise<void> {
   try {
     const list = await getHistory();
-    list.unshift({
-      id: `${Date.now()}`,
-      date: new Date().toISOString(),
-      language,
-      result,
-    });
+    list.unshift(scan);
     await AsyncStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX_SAVED)));
   } catch {
     // History is a convenience — never block a scan on it.
@@ -45,6 +47,7 @@ export async function saveScan(
 
 export async function clearHistory(): Promise<void> {
   await removeValueAndLegacy(KEY, LEGACY_KEYS);
+  await clearSavedMenuLanguages();
 }
 
 type RelativeTimeCopy = {

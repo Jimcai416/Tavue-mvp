@@ -1,28 +1,35 @@
+import { useReducedMotion } from "../lib/useReducedMotion";
 import { useAdaptiveLayout } from "../components/AdaptiveLayout";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
+import { NativeResultFilter } from "../components/nativeStatusInsets";
 import {
+  ActivityIndicator,
   Animated,
+  Modal,
+  Platform,
   Pressable,
   ScrollView,
-  SectionList,
   StyleSheet,
   Text,
   View,
 } from "react-native";
-import type { NativeScrollEvent, NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import DishCard from "../components/DishCard";
 import DishDetailSheet from "../components/DishDetailSheet";
-import { usePendingDishPhotos } from "../components/GeneratedDishPhoto";
-import GlassSurface, { EdgeGlass } from "../components/GlassSurface";
+import AccountSignInSheet from "../components/AccountSignInSheet";
+import DraggableSheet from "../components/DraggableSheet";
+import { usePendingDishPhotos, usePrioritizeDishPhoto } from "../components/GeneratedDishPhoto";
+import GlassSurface, { EdgeGlass, scrollGlassOpacity } from "../components/GlassSurface";
 import OrderSheet from "../components/OrderSheet";
-import OrderCart, { OrderLine, orderTotals } from "../components/OrderCart";
-import { useT } from "../lib/i18n";
+import OrderCart, { OrderLine, orderTotals, originalOrderTotal, type ServerOrder } from "../components/OrderCart";
+import { getUiLanguage, LANGUAGES, useT } from "../lib/i18n";
+import { dietaryLabel } from "../lib/dietaryLabels";
 import {
   convertedPriceForDish,
   displayCurrencyForResult,
   formatMoney,
   getCurrencySymbol,
+  getOriginalPricesOnly,
 } from "../lib/currency";
 import { track } from "../lib/analytics";
 import { Dish, ScanResult } from "../types";
@@ -30,13 +37,28 @@ import {
   EMPTY_FOOD_PROFILE,
   FoodProfile,
   getFoodProfile,
+  hasFoodProfile as profileIsSet,
+  dietaryFit,
   isForYou,
+  isPlantForward,
   riskFlags,
 } from "../lib/preferences";
-import { colors, fonts, radius, space } from "../theme";
+import { fonts, radius, space, type ThemeColors } from "../theme";
+import { useThemeStyles } from "../appearance";
 import { saveOrderFromCart } from "../lib/orders";
+import type { TranslationProgress } from "../lib/menuTranslationBatches";
+import {
+  getInstalledMenuTranslationStatus, hasInstalledMenuTranslation, prepareInstalledMenuTranslation,
+} from "../lib/installedMenuTranslation";
+import { offlineMenuLanguageCopy } from "../lib/offlineMenuLanguageCopy";
+import { polishMenuCopy } from "../lib/savedMenuCopy";
+import { presentTranslatedCopy, printedSourceLanguage } from "../lib/printedMenuCopy";
+import {
+  canTranslateSavedMenu, menuLanguageCopy, originalMenuCopy, ORIGINAL_MENU, pickDishCopy,
+  readSavedMenuLanguage, saveMenuLanguage, translateSavedMenu, type SavedLanguageView,
+} from "../lib/savedMenuLanguage";
 
-type Filter = "all" | "forYou" | "recommended" | "vegetarian" | "spicy";
+type Filter = "all" | "forYou" | "askDiet" | "recommended" | "vegetarian" | "spicy";
 const RESULTS_HEADER_HEIGHT = 68;
 
 function dishKey(dish: Dish): string {
@@ -45,6 +67,7 @@ function dishKey(dish: Dish): string {
 
 function matchesFilter(dish: Dish, filter: Filter, profile: FoodProfile): boolean {
   if (filter === "forYou") return isForYou(dish, profile);
+  if (filter === "askDiet") return showDietFit(dish, profile) === "ask";
   if (filter === "recommended") {
     return !!dish.worth_it || dish.flags.includes("house_special");
   }
@@ -57,42 +80,299 @@ function matchesFilter(dish: Dish, filter: Filter, profile: FoodProfile): boolea
   return true;
 }
 
+function showDietFit(dish: Dish, profile: FoodProfile) {
+  const fit = dietaryFit(dish, profile);
+  return fit === "possible" && profile.allergens.length ? null : fit;
+}
+
 export default function ResultsScreen({
   result,
+  savedScan,
+  filterRequest = 0,
+  offerFastScan = false,
+  onFastScanOfferConsumed,
   onBack,
+  onPresentServer,
 }: {
   result: ScanResult;
-  onBack: () => void;
+  savedScan?: { id: string; language: string };
+  filterRequest?: number;
+  offerFastScan?: boolean;
+  onFastScanOfferConsumed?: () => void;
+  onBack?: () => void;
+  onPresentServer?: (order: ServerOrder) => void;
 }) {
+  const styles = useThemeStyles(createStyles);
   const t = useT();
+  const reduceMotion = useReducedMotion();
   const pendingPhotos = usePendingDishPhotos();
   const insets = useSafeAreaInsets();
   const { contentWidth } = useAdaptiveLayout();
   const columns = contentWidth >= 700 ? 2 : 1;
+  const prioritizePhoto = usePrioritizeDishPhoto();
   const [selected, setSelected] = useState<Dish | null>(null);
   const [serverDish, setServerDish] = useState<Dish | null>(null);
   const [order, setOrder] = useState<OrderLine[]>([]);
   const [showCart, setShowCart] = useState(false);
+  const [showFastScanSignIn, setShowFastScanSignIn] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
+  const [filterOpen, setFilterOpen] = useState(false);
+  const nativeFilter = useContext(NativeResultFilter);
+  const previousFilterRequest = React.useRef(filterRequest);
+  const [languageView, setLanguageView] = useState<SavedLanguageView | null>(null);
+  const [languageReady, setLanguageReady] = useState(false);
+  const [languageExpanded, setLanguageExpanded] = useState(false);
+  const [offlineOffer, setOfflineOffer] = useState<{ code: string; phase: "checking" | "supported" | "unsupported" | "downloading" | "incomplete" } | null>(null);
+  const offlineRequest = React.useRef(0);
+  const [languagePending, setLanguagePending] = useState<({ code: string } & TranslationProgress) | null>(null);
+  const [languageError, setLanguageError] = useState<{ code: string; forceOnline: boolean } | null>(null);
+  const [languageTiming, setLanguageTiming] = useState<{ route: "iphone" | "cloud"; seconds: string; fallbackReason?: "missing_languages" | "unsupported" | "timed_out" | "engine_failure" } | null>(null);
+  const translationAbort = React.useRef<AbortController | null>(null);
+  const savedId = savedScan?.id;
+  const savedLanguage = savedScan?.language || "English";
+  const choice = languageView?.choice || savedLanguage;
+  const compactScan = result.details_pending === true;
+  const printedSource = compactScan ? printedSourceLanguage(result.menu_language) ?? "" : savedLanguage;
+  const [baseNotes, setBaseNotes] = useState<{ dishes: Dish[]; values: Map<number, string> } | null>(null);
+  const languageLabels = menuLanguageCopy(getUiLanguage());
+  const offlineCopy = offlineMenuLanguageCopy(getUiLanguage());
+  const cloudAvailable = !!process.env.EXPO_PUBLIC_TAVUE_MENU_TRANSLATION_ORIGIN;
+
+  useEffect(() => {
+    if (previousFilterRequest.current !== filterRequest) {
+      previousFilterRequest.current = filterRequest;
+      setLanguageExpanded(false);
+      setOfflineOffer(null);
+      setFilterOpen(true);
+    }
+  }, [filterRequest]);
+
+  useEffect(() => {
+    if (!savedId) return;
+    let live = true;
+    void readSavedMenuLanguage(savedId, result.dishes.length, compactScan ? result.dishes : undefined).then(stored => {
+      if (!live) return;
+      const translated = stored?.translated ?? {};
+      const choice = stored?.choice;
+      setLanguageView({
+        choice: choice && (choice === ORIGINAL_MENU || choice === savedLanguage || translated[choice]) ? choice : savedLanguage,
+        translated,
+      });
+      setLanguageReady(true);
+    });
+    return () => {
+      live = false;
+      ++offlineRequest.current;
+      translationAbort.current?.abort();
+      translationAbort.current = null;
+    };
+  }, [savedId, savedLanguage, result.dishes, compactScan]);
+
+  // First paint uses the original printed copy. Localize the short notes in
+  // the background, independent of photos, and retain the scan's dish names.
+  useEffect(() => {
+    if (!savedId || !languageReady || choice !== savedLanguage || !compactScan ||
+      printedSource === savedLanguage || !canTranslateSavedMenu) return;
+    const indices = result.dishes.flatMap((dish, index) => dish.printed_note?.trim() ? [index] : []);
+    if (!indices.length) return;
+    const notes = indices.map(index => ({ ...result.dishes[index], menu_addons: [] }));
+    const key = savedId + ":printed-notes";
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 60_000);
+    void (async () => {
+      const stored = await readSavedMenuLanguage(key, notes.length, notes);
+      if (controller.signal.aborted) return;
+      const cached = stored?.translated[savedLanguage];
+      const rows = cached ?? (await translateSavedMenu(
+        notes, printedSource, savedLanguage, controller.signal, undefined, { compact: true })).rows;
+      if (controller.signal.aborted) return;
+      setBaseNotes({ dishes: result.dishes, values: new Map(rows.flatMap((row, index) =>
+        row.printed_note_translated ? [[indices[index], row.printed_note_translated] as const] : [])) });
+      if (!cached) void saveMenuLanguage(key, { choice: savedLanguage, translated: { [savedLanguage]: rows } }).catch(() => {});
+    })().catch(() => { /* Keep clearly sourced original text if translation is unavailable. */ })
+      .finally(() => clearTimeout(timer));
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [savedId, languageReady, choice, savedLanguage, compactScan, printedSource, result.dishes]);
+
+  function closeFilters() {
+    ++offlineRequest.current;
+    setOfflineOffer(null);
+    setFilterOpen(false);
+  }
+
+  function openFilters(expandLanguage = false) {
+    setLanguageExpanded(expandLanguage);
+    setFilterOpen(true);
+  }
+
+  const languageLabel = (code: string) => code === ORIGINAL_MENU ? languageLabels.original
+    : LANGUAGES.find(item => item.code === code)?.label ?? (code || languageLabels.saved);
+  const languageOptions = useMemo(() => Array.from(new Set([ORIGINAL_MENU, savedLanguage, ...LANGUAGES.map(item => item.code)])), [savedLanguage]);
+
+  function cancelTranslation() {
+    const request = translationAbort.current;
+    translationAbort.current = null;
+    request?.abort();
+    setLanguagePending(null);
+  }
+
+  async function chooseLanguage(code: string) {
+    if (!savedId || !languageReady || !languageView || offlineOffer?.phase === "downloading") return;
+    const local = code === ORIGINAL_MENU || code === savedLanguage || languageView.translated[code];
+    if (local || code === choice || (compactScan && code === printedSource) || !hasInstalledMenuTranslation || languagePending?.code === code) {
+      void applyMenuLanguage(code);
+      return;
+    }
+    cancelTranslation();
+    setLanguageError(null);
+    const request = ++offlineRequest.current;
+    setOfflineOffer({ code, phase: "checking" });
+    const status = await getInstalledMenuTranslationStatus(printedSource, code).catch(() => "unavailable");
+    if (request !== offlineRequest.current) return;
+    if (status === "supported" || status === "unsupported") {
+      setOfflineOffer({ code, phase: status });
+    } else {
+      void applyMenuLanguage(code);
+    }
+  }
+
+  async function acceptOfflineDownload(code: string) {
+    if (offlineOffer?.phase === "downloading") return;
+    const request = ++offlineRequest.current;
+    setOfflineOffer({ code, phase: "downloading" });
+    const status = await prepareInstalledMenuTranslation(printedSource, code, { title: offlineCopy.download, message: offlineCopy.offlinePrompt, close: t("closeLabel") }).catch(() => "unavailable");
+    if (request !== offlineRequest.current) return;
+    if (status === "installed") void applyMenuLanguage(code);
+    else setOfflineOffer({ code, phase: status === "unsupported" ? "unsupported" : "incomplete" });
+  }
+
+  async function applyMenuLanguage(code: string, forceOnline = false) {
+    if (!savedId || !languageReady || !languageView) return;
+    if (languagePending?.code === code) { closeFilters(); return; }
+    cancelTranslation();
+    closeFilters();
+    setLanguageError(null);
+    setLanguageTiming(null);
+    if (code === choice) return;
+    const cached = languageView.translated[code];
+    if (code === ORIGINAL_MENU || code === savedLanguage || cached) {
+      const next = { ...languageView, choice: code };
+      setLanguageView(next);
+      void saveMenuLanguage(savedId, next).catch(() => {});
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 90_000);
+    translationAbort.current = controller;
+    setLanguagePending({ code, completed: 0, total: 0 });
+    const startedAt = Date.now();
+    try {
+      const translated = await translateSavedMenu(result.dishes, printedSource, code, controller.signal, progress => {
+        if (translationAbort.current === controller) setLanguagePending({ code, ...progress });
+      }, { forceOnline, compact: compactScan });
+      if (translationAbort.current !== controller) return;
+      if (controller.signal.aborted) throw new Error("Translation timed out");
+      const next = { choice: code, translated: { ...languageView.translated, [code]: translated.rows } };
+      setLanguageView(next);
+      if (process.env.EXPO_PUBLIC_APP_ENV === "testflight-accounts"
+        && process.env.EXPO_PUBLIC_TAVUE_INSTALLED_MENU_TRANSLATION === "1" && translated.route !== "original") {
+        setLanguageTiming({ route: translated.route, fallbackReason: translated.fallbackReason, seconds: ((Date.now() - startedAt) / 1000).toFixed(1) });
+      }
+      void saveMenuLanguage(savedId, next).catch(() => {});
+    } catch {
+      if (translationAbort.current === controller) {
+        controller.abort();
+        setLanguageError({ code, forceOnline });
+      }
+    } finally {
+      clearTimeout(timer);
+      if (translationAbort.current === controller) {
+        translationAbort.current = null;
+        setLanguagePending(null);
+      }
+    }
+  }
+
+  const pendingTitle = languagePending
+    ? [languageLabels.wait, languageLabel(languagePending.code), languagePending.total > 1
+      ? (languagePending.completed + "/" + languagePending.total) : ""].filter(Boolean).join(" · ")
+    : "";
+
+  function renderLanguageStatus() {
+    return languagePending ? (
+      <View style={styles.languageStatus} testID="tavue.results.language.pending">
+        <ActivityIndicator size="small" color={styles.filterCheck.color} />
+        <View style={styles.languageStatusCopy} accessibilityLiveRegion="polite">
+          <Text style={styles.compactFilterLabel}>{pendingTitle}</Text>
+          <Text style={styles.languageStatusHint}>{languageLabels.background}</Text>
+        </View>
+        <Pressable style={styles.languageStatusAction} accessibilityRole="button" onPress={cancelTranslation}>
+          <Text style={styles.filterCheck}>{languageLabels.cancel}</Text>
+        </Pressable>
+      </View>
+    ) : languageError ? (
+      <View style={styles.languageStatus} testID="tavue.results.language.error">
+        <Text accessibilityRole="alert" style={[styles.languageStatusCopy, styles.compactFilterLabel]}>{languageLabels.error}</Text>
+        <Pressable style={styles.languageStatusAction} accessibilityRole="button" onPress={() => void applyMenuLanguage(languageError.code, languageError.forceOnline)}>
+          <Text style={styles.filterCheck}>{languageLabels.retry}</Text>
+        </Pressable>
+      </View>
+    ) : languageTiming ? (
+      <View style={styles.languageStatus} testID="tavue.results.language.timing">
+        <Text accessibilityLiveRegion="polite" style={[styles.languageStatusCopy, styles.languageStatusHint]}>
+          {languageLabels[languageTiming.route]} · {languageTiming.seconds}s{languageTiming.fallbackReason ? (" · " + offlineCopy[languageTiming.fallbackReason]) : ""}
+        </Text>
+        <Pressable style={styles.languageStatusAction} accessibilityRole="button" onPress={() => setLanguageTiming(null)}>
+          <Text style={styles.filterCheck}>{t("done")}</Text>
+        </Pressable>
+      </View>
+    ) : null;
+  }
+
+  const { displayDishes, displayGroups } = useMemo(() => {
+    const dishes = new Map<Dish, Dish>();
+    const groups = new Map<string, string>();
+    const copies = choice === savedLanguage ? undefined : languageView?.translated[choice];
+    result.dishes.forEach((dish, index) => {
+      const candidate = copies?.[index];
+      const copy = choice === ORIGINAL_MENU ? originalMenuCopy(dish) : candidate && polishMenuCopy(candidate, dish, choice);
+      if (!copy) {
+        const note = choice === savedLanguage && baseNotes?.dishes === result.dishes ? baseNotes.values.get(index) : undefined;
+        if (note) dishes.set(dish, { ...dish, printed_note_translated: note });
+        return;
+      }
+      const sourceGroup = dish.category?.trim();
+      const label = copy.category?.trim();
+      if (sourceGroup && label && !groups.has(sourceGroup)) groups.set(sourceGroup, label);
+      dishes.set(dish, presentTranslatedCopy(dish, pickDishCopy(copy)));
+    });
+    return { displayDishes: dishes, displayGroups: groups };
+  }, [choice, savedLanguage, languageView, result.dishes, baseNotes]);
+
+  const presentedDish = (dish: Dish) => displayDishes.get(dish) ?? dish;
+  const presentedGroup = (group: string) => displayGroups.get(group) ?? group;
+  const cartDisplay = useMemo(() => order.map(line => {
+    const copy = displayDishes.get(line.dish);
+    return copy ? { ...line, dish: { ...line.dish, translated_name: copy.translated_name } } : line;
+  }), [order, displayDishes]);
+  const compact = Platform.OS === "ios";
+  const headerHeight = compact ? 58 : RESULTS_HEADER_HEIGHT;
   const [category, setCategory] = useState<string | null>(null);
   const [foodProfile, setFoodProfile] = useState<FoodProfile>(EMPTY_FOOD_PROFILE);
   const savedOrderId = React.useRef<string | null>(null);
   const scrollY = React.useRef(new Animated.Value(0)).current;
-  const topGlassOpacity = scrollY.interpolate({
-    inputRange: [0, 14, 62],
-    outputRange: [0, 0.7, 1],
-    extrapolate: "clamp",
-  });
-  const handleScroll = React.useCallback(
-    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      scrollY.setValue(event.nativeEvent.contentOffset.y);
-    },
-    [scrollY]
-  );
+  const topGlassOpacity = Platform.OS === "ios"
+    ? scrollGlassOpacity(scrollY)
+    : scrollY.interpolate({ inputRange: [0, 14, 62], outputRange: [0, 0.7, 1], extrapolate: "clamp" });
+  const handleScroll = useMemo(() => Animated.event(
+    [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+    { useNativeDriver: Platform.OS === "ios" },
+  ), [scrollY]);
   const displayCurrency = displayCurrencyForResult(result);
-  const showConverted = !result.currency || result.currency !== displayCurrency;
+  const showConverted = !(compact && getOriginalPricesOnly()) && (!result.currency || result.currency !== displayCurrency);
   useEffect(() => { void getFoodProfile().then(setFoodProfile); }, []);
-  const hasFoodProfile = foodProfile.avoid.length > 0 || foodProfile.prefer.length > 0;
+  const hasFoodProfile = profileIsSet(foodProfile);
+  const hasUncertainDiet = result.dishes.some(dish => showDietFit(dish, foodProfile) === "ask");
 
   const categories = useMemo(() => {
     const names: string[] = [];
@@ -117,12 +397,23 @@ export default function ResultsScreen({
 
     return Array.from(grouped, ([title, dishes]) => ({
       title, count: dishes.length,
-      data: Array.from({ length: Math.ceil(dishes.length / columns) }, (_, i) => dishes.slice(i * columns, (i + 1) * columns)),
+      data: (() => {
+        const ranked = filter === "forYou" && foodProfile.diet === "flexitarian"
+          ? [...dishes].sort((a,b) => Number(isPlantForward(b)) - Number(isPlantForward(a)))
+          : dishes;
+        return Array.from({ length: Math.ceil(ranked.length / columns) }, (_, i) => ranked.slice(i * columns, (i + 1) * columns));
+      })(),
     }));
   }, [category, filter, foodProfile, result.dishes, t, columns]);
 
   const count = order.reduce((total, line) => total + line.qty, 0);
   const totals = orderTotals(order);
+  const dockTotal = compact
+    ? originalOrderTotal(order, result.currency ?? undefined) ??
+      (showConverted && totals.converted > 0 ? "≈ " + formatMoney(totals.converted, displayCurrency) : "—")
+    : (totals.converted > 0 ? formatMoney(totals.converted, displayCurrency) : "—");
+  const currencyLabel = result.currency && result.currency !== displayCurrency && showConverted
+    ? result.currency + " · ≈ " + displayCurrency : result.currency ?? (showConverted ? displayCurrency : "");
 
   function qtyOf(dish: Dish): number {
     return order.find((line) => dishKey(line.dish) === dishKey(dish))?.qty ?? 0;
@@ -169,6 +460,7 @@ export default function ResultsScreen({
   const filters: Array<{ id: Filter; label: string }> = [
     { id: "all", label: t("filterAll") },
     ...(hasFoodProfile ? [{ id: "forYou" as Filter, label: t("filterForYou") }] : []),
+    ...(hasUncertainDiet ? [{ id: "askDiet" as Filter, label: dietaryLabel(getUiLanguage(), "askFilter") }] : []),
     { id: "recommended", label: t("filterRecommended") },
     { id: "vegetarian", label: t("filterVegetarian") },
     { id: "spicy", label: t("filterSpicy") },
@@ -176,15 +468,16 @@ export default function ResultsScreen({
 
   return (
     <View style={styles.container}>
-      <SectionList
+      <Animated.SectionList<Dish[]>
         sections={sections}
+        extraData={displayDishes}
         keyExtractor={(row) => dishKey(row[0])}
         stickySectionHeadersEnabled={false}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
           styles.listContent,
           {
-            paddingTop: insets.top + RESULTS_HEADER_HEIGHT,
+            paddingTop: insets.top + headerHeight,
             paddingBottom:
               insets.bottom + (count > 0 ? space(27) : space(8)),
           },
@@ -192,12 +485,23 @@ export default function ResultsScreen({
         onScroll={handleScroll}
         scrollEventThrottle={16}
         scrollIndicatorInsets={{
-          top: insets.top + RESULTS_HEADER_HEIGHT,
+          top: insets.top + headerHeight,
           bottom: insets.bottom + (count > 0 ? space(22) : 0),
         }}
         ListHeaderComponent={
           <View>
-            <View style={styles.menuMeta}>
+            {compact ? <View style={styles.compactMeta}>
+              <Text style={styles.compactMetaText}
+                accessibilityLabel={t("translatedFrom") + " " + (result.menu_language || t("unknownLanguage")) + ", " + t("pricesIn") + " " + currencyLabel}>
+                {[result.menu_language || t("unknownLanguage"), currencyLabel].filter(Boolean).join(" · ")}
+              </Text>
+              {!nativeFilter && <Pressable testID="tavue.results.filter" accessibilityRole="button" accessibilityState={{ expanded: filterOpen }}
+                accessibilityLabel={t("filterTitle") + (hasFoodProfile ? ". " + t("profileActive") : "")}
+                onPress={() => openFilters()} style={styles.compactFilterButton}>
+                <Text style={styles.compactFilterLabel}>☷  {t("filterTitle")}</Text>
+                {(filter !== "all" || hasFoodProfile) && <View style={styles.filterDot} />}
+              </Pressable>}
+            </View> : <View style={styles.menuMeta}>
               <View style={styles.menuMetaBlock}>
                 <Text style={styles.menuMetaLabel}>{t("translatedFrom")}</Text>
                 <Text style={styles.menuMetaValue}>
@@ -211,9 +515,19 @@ export default function ResultsScreen({
                   {getCurrencySymbol(displayCurrency)} {displayCurrency}
                 </Text>
               </View>
-            </View>
+            </View>}
 
-            <View style={styles.safetyBanner}>
+
+            {offerFastScan && <Pressable accessibilityRole="button" testID="tavue.results.fast-scan-sign-in"
+              onPress={() => { onFastScanOfferConsumed?.(); setShowFastScanSignIn(true); }}
+              style={styles.inlineLanguage}>
+              <Text style={styles.compactFilterLabel}>{t("fastScanSignInNext")} ›</Text>
+            </Pressable>}
+            {!compact && savedId && <Pressable accessibilityRole="button" onPress={() => openFilters(true)} style={styles.inlineLanguage}>
+              <Text style={styles.compactFilterLabel}>{languageLabels.title} · {languageLabel(choice)}</Text>
+            </Pressable>}
+            {!filterOpen && (languagePending || languageError || languageTiming) && <View style={styles.inlineLanguageStatus}>{renderLanguageStatus()}</View>}
+            <View style={[styles.safetyBanner, compact && styles.compactSafety]}>
               <View style={styles.safetyIcon}>
                 <Text style={styles.safetyIconText}>AI</Text>
               </View>
@@ -222,7 +536,7 @@ export default function ResultsScreen({
                 {pendingPhotos > 0 && <Text style={styles.safetyText}>{t("generatingDishPhotos")} · {pendingPhotos}</Text>}
               </View>
             </View>
-            {hasFoodProfile && (
+            {!compact && hasFoodProfile && (
               <Pressable style={styles.profileBanner} onPress={() => setFilter("forYou")}>
                 <View style={styles.profileMark}><Text style={styles.profileMarkText}>♡</Text></View>
                 <View style={styles.profileCopy}>
@@ -233,7 +547,7 @@ export default function ResultsScreen({
               </Pressable>
             )}
 
-            <ScrollView
+            {!compact && <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.filterRow}
@@ -252,7 +566,7 @@ export default function ResultsScreen({
                   </Pressable>
                 );
               })}
-            </ScrollView>
+            </ScrollView>}
 
             {categories.length > 1 && (
               <ScrollView
@@ -287,7 +601,7 @@ export default function ResultsScreen({
                           active && styles.categoryTextActive,
                         ]}
                       >
-                        {name}
+                        {presentedGroup(name)}
                       </Text>
                     </Pressable>
                   );
@@ -297,8 +611,8 @@ export default function ResultsScreen({
           </View>
         }
         renderSectionHeader={({ section }) => (
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>{section.title}</Text>
+          <View style={[styles.sectionHeader, compact && styles.compactSection]}>
+            <Text style={styles.sectionTitle}>{presentedGroup(section.title)}</Text>
             <Text style={styles.sectionCount}>
               {section.count} {t("items")}
             </Text>
@@ -308,8 +622,8 @@ export default function ResultsScreen({
           <View style={{ flexDirection: "row" }}>
             {row.map(item => (
               <View key={dishKey(item)} style={{ width: `${100 / columns}%` }}>
-                <DishCard dish={item} personalRisk={riskFlags(item, foodProfile).length > 0}
-                  onPress={() => { void track("dish_detail_opened", { source: "card" }); setSelected(item); }}
+                <DishCard dish={presentedDish(item)} photoDish={item} originalOnly={choice === ORIGINAL_MENU} personalRisk={riskFlags(item, foodProfile).length > 0} dietFit={showDietFit(item, foodProfile)}
+                  onPress={() => { void track("dish_detail_opened", { source: "card" }); setSelected(item); prioritizePhoto(item); }}
                   onAdd={() => addToOrder(item, "card")}
                   convertedPrice={showConverted ? convertedPriceForDish(item) : null} qty={qtyOf(item)} />
               </View>
@@ -342,31 +656,33 @@ export default function ResultsScreen({
         style={[
           styles.topMaterial,
           {
-            height: insets.top + RESULTS_HEADER_HEIGHT,
+            height: insets.top + headerHeight,
             opacity: topGlassOpacity,
           },
         ]}
       >
-        <EdgeGlass style={StyleSheet.absoluteFill} />
+        <EdgeGlass style={StyleSheet.absoluteFill} feathered={Platform.OS === "ios"} />
       </Animated.View>
 
       <View
         style={[
           styles.header,
           {
-            height: insets.top + RESULTS_HEADER_HEIGHT,
+            height: insets.top + headerHeight,
             paddingTop: insets.top + space(2),
           },
         ]}
       >
-        <GlassSurface style={styles.backGlass} intensity={46}>
-          <Pressable style={styles.backButton} onPress={onBack} hitSlop={10}>
-            <Text style={styles.backArrow}>‹</Text>
-          </Pressable>
-        </GlassSurface>
+        {onBack && (
+          <GlassSurface style={styles.backGlass} intensity={46}>
+            <Pressable style={styles.backButton} onPress={onBack} hitSlop={10}>
+              <Text style={styles.backArrow}>‹</Text>
+            </Pressable>
+          </GlassSurface>
+        )}
         <View style={styles.headerCopy}>
-          <Text style={styles.headerEyebrow}>TAVUE · {t("menuGuide").toUpperCase()}</Text>
-          <Text style={styles.headerTitle} numberOfLines={1}>
+          <Text style={styles.headerEyebrow} numberOfLines={1}>{pendingTitle || ("TAVUE · " + t("menuGuide").toUpperCase())}</Text>
+          <Text style={[styles.headerTitle, compact && styles.safeHeaderTitle]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
             {result.cuisine || t("menuFallback")}
           </Text>
         </View>
@@ -376,7 +692,7 @@ export default function ResultsScreen({
         </View>
       </View>
 
-      {count > 0 && (
+      {count > 0 && !showCart && (
         <GlassSurface
           style={[
             styles.cartDock,
@@ -387,6 +703,8 @@ export default function ResultsScreen({
           strong
         >
           <Pressable
+            testID="tavue.cart.open"
+            accessibilityRole="button"
             style={styles.cartBar}
             onPress={() => {
               void track("order_opened");
@@ -400,24 +718,91 @@ export default function ResultsScreen({
               <Text style={styles.cartLabel}>{t("viewOrder")}</Text>
               <Text style={styles.cartSub}>{t("orderReady")}</Text>
             </View>
-            <Text style={styles.cartTotal}>
-              {totals.converted > 0
-                ? formatMoney(totals.converted, displayCurrency)
-                : "—"}
-            </Text>
+            <Text style={styles.cartTotal}>{dockTotal}</Text>
             <Text style={styles.cartArrow}>›</Text>
           </Pressable>
         </GlassSurface>
       )}
 
+      {(compact || !!savedId) && <Modal visible={filterOpen} animationType={reduceMotion ? "none" : "fade"} transparent onRequestClose={closeFilters}>
+        <View style={styles.filterBackdrop}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("closeLabel")}
+            style={StyleSheet.absoluteFill} onPress={closeFilters} />
+          <DraggableSheet active={filterOpen} onClose={closeFilters}
+            disabled={offlineOffer?.phase === "downloading"} handleTestID="tavue.filters.grip"
+            handleStyle={styles.filterGrabber}
+            style={[styles.filterSheet, { paddingBottom: Math.max(insets.bottom + 12, 24) }]}>
+            <View style={styles.filterHeader}>
+              <Text accessibilityRole="header" style={styles.filterHeading}>{t("filterTitle")}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={t("closeLabel")} hitSlop={10}
+                onPress={closeFilters} style={styles.compactFilterButton}><Text style={styles.compactFilterLabel}>×</Text></Pressable>
+            </View>
+            {hasFoodProfile && <Text style={styles.filterNote}>{t("profileActiveSub")}</Text>}
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {!!savedId && <View style={styles.languageSection}>
+                <Pressable testID="tavue.results.menu-language" accessibilityRole="button"
+                  accessibilityState={{ expanded: languageExpanded }} style={styles.filterSheetRow}
+                  onPress={() => setLanguageExpanded(expanded => !expanded)}>
+                  <Text style={styles.compactFilterLabel}>{languageLabels.title}</Text>
+                  <Text style={styles.filterNote}>{languageLabel(choice)}  {languageExpanded ? "⌃" : "⌄"}</Text>
+                </Pressable>
+                {renderLanguageStatus()}
+                {!!offlineOffer && <View style={styles.offlineOffer} testID="tavue.results.offline.offer">
+                  <Text style={styles.compactFilterLabel}>{languageLabel(offlineOffer.code)}</Text>
+                  <Text style={styles.languageStatusHint} accessibilityLiveRegion="polite">
+                    {offlineOffer.phase === "supported" ? offlineCopy.offlinePrompt :
+                      offlineOffer.phase === "unsupported" ? offlineCopy.unsupported : offlineCopy[offlineOffer.phase]}
+                  </Text>
+                  {offlineOffer.phase !== "checking" && offlineOffer.phase !== "downloading" && <View style={styles.offlineActions}>
+                    {offlineOffer.phase !== "unsupported" && <Pressable testID="tavue.results.offline.download"
+                      accessibilityRole="button" onPress={() => void acceptOfflineDownload(offlineOffer.code)} style={styles.languageStatusAction}>
+                      <Text style={styles.filterCheck}>{offlineCopy.download}</Text>
+                    </Pressable>}
+                    {cloudAvailable && <Pressable testID="tavue.results.offline.online"
+                      accessibilityRole="button" onPress={() => void applyMenuLanguage(offlineOffer.code, true)} style={styles.languageStatusAction}>
+                      <Text style={styles.filterCheck}>{offlineCopy.online}</Text>
+                    </Pressable>}
+                  </View>}
+                </View>}
+                {choice === ORIGINAL_MENU && <Text style={styles.filterNote}>{languageLabels.originalNote}</Text>}
+                {languageExpanded && <>
+                  {!canTranslateSavedMenu && <Text style={styles.filterNote}>{languageLabels.unavailable}</Text>}
+                  {languageOptions.filter(code => canTranslateSavedMenu || code === ORIGINAL_MENU || code === savedLanguage || languageView?.translated[code])
+                    .map(code => <Pressable key={code} accessibilityRole="radio" testID={"tavue.results.language." + code}
+                      accessibilityState={{ checked: choice === code, disabled: !languageReady || offlineOffer?.phase === "downloading" }}
+                      disabled={!languageReady || offlineOffer?.phase === "downloading"} style={styles.languageChoice}
+                      onPress={() => void chooseLanguage(code)}>
+                      <Text style={styles.compactFilterLabel}>{languageLabel(code)}</Text>
+                      {choice === code && <Text style={styles.filterCheck}>✓</Text>}
+                    </Pressable>)}
+                </>}
+              </View>}
+              {filters.map(item => <Pressable key={item.id} accessibilityRole="radio"
+                accessibilityState={{ checked: filter === item.id }} style={styles.filterSheetRow}
+                onPress={() => { setFilter(item.id); closeFilters(); }}>
+                <Text style={styles.compactFilterLabel}>{item.label}</Text>
+                {filter === item.id && <Text style={styles.filterCheck}>✓</Text>}
+              </Pressable>)}
+            </ScrollView>
+          </DraggableSheet>
+        </View>
+      </Modal>}
+
+      <AccountSignInSheet visible={showFastScanSignIn} onClose={() => setShowFastScanSignIn(false)} />
+
       <DishDetailSheet
-        dish={selected}
+        compactScan={result.details_pending === true}
+        detailLanguage={choice}
+        dish={selected ? presentedDish(selected) : null}
+        photoDish={selected}
+        dietFit={selected ? showDietFit(selected, foodProfile) : null}
+        personalRisk={selected ? riskFlags(selected, foodProfile) : []}
         qty={selected ? qtyOf(selected) : 0}
-        onAdd={(dish) => addToOrder(dish, "detail")}
-        onRemove={removeFromOrder}
-        onShowServer={(dish) => {
+        onAdd={() => selected && addToOrder(selected, "detail")}
+        onRemove={() => selected && removeFromOrder(selected)}
+        onShowServer={() => {
+          setServerDish(selected);
           setSelected(null);
-          setServerDish(dish);
         }}
         onClose={() => setSelected(null)}
         showConverted={showConverted}
@@ -425,9 +810,10 @@ export default function ResultsScreen({
 
       <OrderCart
         visible={showCart}
-        lines={order}
+        lines={cartDisplay}
         displayCurrency={displayCurrency}
         menuLanguage={result.menu_language}
+        menuCurrency={result.currency ?? undefined}
         showConverted={showConverted}
         onAdd={(dish) => addToOrder(dish, "detail")}
         onRemove={removeFromOrder}
@@ -437,6 +823,7 @@ export default function ResultsScreen({
         }}
         onClose={() => setShowCart(false)}
         onShowServer={() => void saveShownOrder()}
+        onPresentServer={onPresentServer}
       />
 
       <OrderSheet
@@ -448,7 +835,7 @@ export default function ResultsScreen({
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: "transparent" },
   topMaterial: {
     position: "absolute",
@@ -512,6 +899,39 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
   },
   listContent: { paddingBottom: space(8) },
+  safeHeaderTitle: { lineHeight: 33, marginTop: -1 },
+  compactMeta: { flexDirection: "row", paddingHorizontal: space(5), alignItems: "center", minHeight: 37, gap: 8 },
+  compactMetaText: { flex: 1, color: colors.muted, fontFamily: fonts.bodyMedium, fontSize: 12, paddingVertical: 4 },
+  compactFilterButton: {
+    flexDirection: "row", alignItems: "center", minHeight: 44, gap: 5, paddingHorizontal: 10,
+    borderRadius: radius.pill, backgroundColor: colors.controlGlass,
+  },
+  compactFilterLabel: { color: colors.text, fontSize: 13, fontFamily: fonts.bodySemibold, flexShrink: 1 },
+  inlineLanguage: { alignSelf: "flex-end", minHeight: 44, justifyContent: "center", marginHorizontal: space(5) },
+  languageSection: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, marginBottom: space(2) },
+  offlineOffer: { backgroundColor: colors.controlGlass, borderRadius: radius.card, marginVertical: space(2), padding: space(3), gap: space(1) },
+  offlineActions: { flexDirection: "row", flexWrap: "wrap", gap: space(2) },
+  inlineLanguageStatus: { marginHorizontal: space(5), marginVertical: space(2) },
+  languageStatus: { flexDirection: "row", alignItems: "center", gap: space(2), paddingLeft: space(3), paddingRight: space(2),
+    backgroundColor: colors.controlGlass, borderRadius: radius.card, marginVertical: space(1) },
+  languageStatusCopy: { flex: 1, minWidth: 0, paddingVertical: space(2), gap: 2 },
+  languageStatusHint: { color: colors.muted, fontFamily: fonts.body, fontSize: 11 },
+  languageStatusAction: { justifyContent: "center", minHeight: 44, paddingHorizontal: space(2) },
+  languageChoice: { minHeight: 44, flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: space(3) },
+  filterDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.accentStrong },
+  compactSafety: { marginTop: 0, paddingVertical: 5, borderTopWidth: 0, borderBottomWidth: 0 },
+  compactSection: { paddingTop: 8 },
+  filterBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.overlay },
+  filterGrabber: { width: 32, height: 4, borderRadius: 2, backgroundColor: colors.lineStrong },
+  filterSheet: {
+    backgroundColor: colors.surface, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet,
+    paddingHorizontal: space(5), paddingTop: 12, maxHeight: "84%",
+  },
+  filterHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  filterHeading: { color: colors.text, fontFamily: fonts.display, fontSize: 30, paddingVertical: 5 },
+  filterNote: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, paddingBottom: 7 },
+  filterSheetRow: { minHeight: 48, flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
+  filterCheck: { color: colors.accentStrong, fontFamily: fonts.bodyBold },
   menuMeta: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -574,7 +994,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(184,58,41,0.2)",
     borderRadius: radius.image,
-    backgroundColor: "#FFF2EF",
+    backgroundColor: colors.accentSoft,
     padding: space(3),
   },
   profileMark: { width: 32, height: 32, borderRadius: 11, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface },

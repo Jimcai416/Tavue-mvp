@@ -1,0 +1,10 @@
+ALTER TABLE contributions ADD COLUMN account_subject TEXT;
+ALTER TABLE contributions ADD COLUMN order_ref TEXT;
+ALTER TABLE contributions ADD COLUMN line_ref TEXT;
+ALTER TABLE contributions ADD COLUMN image_digest TEXT;
+ALTER TABLE contributions ADD COLUMN withdrawn_at INTEGER;
+CREATE INDEX contributions_account_status ON contributions(account_subject,status,created_at);
+CREATE INDEX contributions_account_order ON contributions(account_subject,order_ref);
+CREATE UNIQUE INDEX contribution_account_photo ON contributions(account_subject,image_digest) WHERE image_digest IS NOT NULL;
+CREATE UNIQUE INDEX contribution_account_order_line ON contributions(account_subject,order_ref,line_ref) WHERE line_ref IS NOT NULL AND withdrawn_at IS NULL AND status <> 'rejected';
+CREATE TABLE photo_reward_erasure (account_subject TEXT PRIMARY KEY, created_at INTEGER NOT NULL);

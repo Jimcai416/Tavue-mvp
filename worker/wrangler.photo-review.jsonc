@@ -1,0 +1,26 @@
+{
+  "name": "tavue-photo-review-preview",
+  "main": "src/photo-review/index.mjs",
+  "compatibility_date": "2026-12-03",
+  "workers_dev": false,
+  "preview_urls": false,
+  "vars": {
+    "REVIEW_INTAKE_ENABLED": "false",
+    "REVIEW_TO": "jimcai@tavuelabs.com",
+    "REVIEW_FROM": "alerts@notify.tavuelabs.com"
+  },
+  "d1_databases": [
+    {
+      "binding": "REVIEW_DB",
+      "database_name": "tavue-photo-review-local",
+      "database_id": "00000000-0000-4000-8000-000000000001",
+      "migrations_dir": "src/photo-review/migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "REVIEW_ASSETS",
+      "bucket_name": "tavue-photo-review-local"
+    }
+  ]
+}

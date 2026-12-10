@@ -1,9 +1,16 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const indexPath = path.join(process.cwd(), "dist", "index.html");
+const args = process.argv.slice(2);
+const preserveScanner = args.includes("--preserve-scanner");
+const outputDir = args.find((arg) => !arg.startsWith("--")) || "dist";
+const indexPath = path.resolve(outputDir, "index.html");
 let html = fs.readFileSync(indexPath, "utf8");
 
+if (preserveScanner && !html.includes('id="tavue-visual-viewport"')) {
+  throw new Error("--preserve-scanner requires an exported Tavue scanner HTML shell");
+}
+if (!preserveScanner) {
 html = html.replace(
   /content="width=device-width, initial-scale=1, shrink-to-fit=no"/,
   'content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"'
@@ -98,7 +105,7 @@ html = html.replace(
 
         const resetHorizontalScroll = () => {
           document.documentElement.scrollLeft = 0;
-          document.body.scrollLeft = 0;
+          if (document.body) document.body.scrollLeft = 0;
         };
 
         applyViewport();
@@ -125,4 +132,30 @@ html = html.replace(
   </head>`
 );
 
-fs.writeFileSync(indexPath, html);
+
+}
+
+// The scanner keeps its Expo shell and asset URLs under the same origin,
+// so camera permissions, local scan history and settings survive the move.
+const distPath = path.dirname(indexPath);
+const scannerPath = path.join(distPath, "try");
+const landingPath = path.join(distPath, "tavue-landing");
+const projectPath = path.resolve(__dirname, "..");
+fs.mkdirSync(scannerPath, { recursive: true });
+fs.mkdirSync(landingPath, { recursive: true });
+fs.writeFileSync(path.join(scannerPath, "index.html"), html);
+
+const copyAsset = (source, target) =>
+  fs.copyFileSync(path.join(projectPath, source), path.join(landingPath, target));
+copyAsset("web/landing.css", "landing.css");
+copyAsset("assets/brand/tavue-symbol-flat.svg", "symbol.svg");
+copyAsset("web/example-duck.jpg", "dish.jpg");
+copyAsset("web/sans.woff2", "sans.woff2");
+copyAsset("node_modules/@expo-google-fonts/dm-sans/LICENSE_FONT", "sans-license.txt");
+copyAsset("web/editorial.woff2", "editorial.woff2");
+copyAsset("web/editorial-italic.woff2", "editorial-italic.woff2");
+copyAsset("node_modules/@expo-google-fonts/cormorant-garamond/LICENSE_FONT", "editorial-license.txt");
+
+const base = (process.env.TAVUE_WEB_BASE_URL || "").trim().replace(/\/+$/, "");
+const landing = fs.readFileSync(path.join(projectPath, "web", "landing.html"), "utf8");
+fs.writeFileSync(indexPath, landing.replaceAll("__WEB_BASE__", base));

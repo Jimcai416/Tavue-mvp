@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { normalizeDishName } from "../../shared/dishPhotos";
 import { menuPhotoNames, photoCandidates, type Candidate } from "./photo-candidates";
-import type { ScanResult } from "../../src/types";
+import type { ScanResult, PhotoJobStatus } from "../../src/types";
 import { privacyPage } from "./index.js";
 
 type Env = {
@@ -10,6 +10,9 @@ type Env = {
   PHOTO_ASSETS: R2Bucket;
   SUPPORT_EMAIL?: string;
   GEMINI_API_KEY?: string;
+  USE_BOUND_PHOTO_QUEUE?: string;
+  FORWARD_FAST_SCAN_AUTH?: string;
+  FAST_SCAN_AUTH_CHANNEL?: string;
   SCAN_UPSTREAM?: string;
   GEMINI_ORIGIN?: string;
 };
@@ -24,11 +27,15 @@ const DAILY_ATTEMPTS = 400;
 // Reserve $0.04 per 1K image request, including text and retries.
 const MONTHLY_ATTEMPTS = 5_000;
 const PARALLEL_IMAGES = 3;
+const PRIORITY_TTL_MS = 75_000;
+const REFILL_WINDOW_MS = 45_000;
+const LEASE_MS = 80_000;
 const MAX_SCAN_BYTES = 32_000_000;
 const MAX_IMAGE_BYTES = 1_800_000;
 const REQUEST_TIMEOUT = 50_000;
 const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const JOB_ID = /^[a-f0-9]{64}$/;
+const CLIENT_ID = /^[\w-]{12,128}$/;
 
 async function digest(value: string) {
   return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))),
@@ -77,6 +84,7 @@ async function generate(env: Env, dish: Candidate) {
 export class PhotoQueue extends DurableObject<Env> {
   private readonly storage = this.ctx.storage;
   private readonly sql = this.storage.sql;
+  private drain: Promise<void> | undefined;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -93,6 +101,9 @@ export class PhotoQueue extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS photo_attempt_retries (key TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS attempts (id TEXT PRIMARY KEY, count INTEGER NOT NULL);
     `);
+    if (!this.sql.exec<{ name: string }>("PRAGMA table_info(photos)").toArray().some(({ name }) => name === "priority_until")) {
+      this.sql.exec("ALTER TABLE photos ADD COLUMN priority_until INTEGER NOT NULL DEFAULT 0");
+    }
   }
 
   async enqueue(client: string, candidates: (Candidate | null)[], names: string[]) {
@@ -132,7 +143,19 @@ export class PhotoQueue extends DurableObject<Env> {
     return { id, ...this.status(id) };
   }
 
-  status(id: string) {
+  async prioritize(client: string, id: string, index: number) {
+    const row = this.sql.exec<{ keys_json: string }>("SELECT keys_json FROM jobs WHERE id = ?", id).toArray()[0];
+    if (!row) return false;
+    const keys = JSON.parse(row.keys_json) as (string | null)[];
+    if (await digest(JSON.stringify([client, keys])) !== id) return false;
+    const key = keys[index];
+    if (!key) return false;
+    this.sql.exec("UPDATE photos SET priority_until = ? WHERE key = ? AND status = 'queued' AND priority_until = 0",
+      Date.now() + PRIORITY_TTL_MS, key);
+    return true;
+  }
+
+  status(id: string): PhotoJobStatus | null {
     const row = this.sql.exec<{ keys_json: string }>("SELECT keys_json FROM jobs WHERE id = ?", id).toArray()[0];
     if (!row) return null;
     const keys = JSON.parse(row.keys_json) as (string | null)[];
@@ -147,6 +170,7 @@ export class PhotoQueue extends DurableObject<Env> {
     const entries = keys.map((key) => key ? rows.get(key) : null);
     return {
       images: entries.map((photo) => photo?.status === "ready" ? photo.asset : null),
+      states: entries.map((photo) => photo?.status ?? "not_requested"),
       pending: entries.filter((photo) => photo?.status === "queued" || photo?.status === "running").length,
       unavailable: entries.filter((photo) => photo?.status === "failed" || photo?.status === "limit").length,
     };
@@ -159,72 +183,98 @@ export class PhotoQueue extends DurableObject<Env> {
   }
 
   async alarm() {
-    const now = Date.now();
-    // A reserved attempt may already have reached Gemini if the isolate was interrupted.
-    // Mark it failed after its lease rather than silently buying a second image.
-    await this.storage.setAlarm(now + REQUEST_TIMEOUT + 15_000);
-    const date = new Date(now).toISOString().slice(0, 10);
-    const month = `month:${date.slice(0, 7)}`;
-    const count = (id: string) => this.sql.exec<{ count: number }>(
-      "SELECT count FROM attempts WHERE id = ?", id,
-    ).toArray()[0]?.count ?? 0;
-    const batch = this.storage.transactionSync(() => {
-      this.sql.exec("UPDATE photos SET status = 'failed', prompt = '' WHERE status = 'running' AND started <= ?",
-        now - REQUEST_TIMEOUT - 10_000);
-      if (!this.env.GEMINI_API_KEY) {
-        this.sql.exec("UPDATE photos SET status = 'failed', prompt = '' WHERE status = 'queued'");
-        return [];
-      }
-      const remaining = MONTHLY_ATTEMPTS - count(month);
-      const limit = Math.min(PARALLEL_IMAGES, DAILY_ATTEMPTS - count(date), remaining);
-      const photos = this.sql.exec<PhotoRow>(
-        "SELECT key, status, prompt, asset FROM photos WHERE status = 'queued' AND created <= ? ORDER BY created, rowid LIMIT ?", now, limit,
-      ).toArray();
-      if (photos.length) {
-        for (const id of [month, date]) this.sql.exec(
-          "INSERT INTO attempts VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET count = count + excluded.count", id, photos.length,
-        );
-        for (const { key } of photos) this.sql.exec(
-          "UPDATE photos SET status = 'running', started = ? WHERE key = ?", now, key,
-        );
-      }
-      return photos;
-    });
-    await Promise.all(batch.map(async ({ key, prompt }) => {
-      try {
-        const { mime, bytes } = await generate(this.env, JSON.parse(prompt));
-        const asset = crypto.randomUUID();
-        await this.env.PHOTO_ASSETS.put(asset, bytes, { httpMetadata: { contentType: mime } });
-        this.sql.exec("UPDATE photos SET status = 'ready', asset = ?, mime = ?, image = ?, prompt = '' WHERE key = ?",
-          asset, mime, null, key);
-      } catch (error) {
-        const reason = error instanceof Error && /^gemini_[a-z_0-9]+$/.test(error.message) ? error.message : "image_request_failed";
-        this.storage.transactionSync(() => {
-          const canRetry = /^(image_request_failed|gemini_http_(429|5\d\d))$/.test(reason);
-          const retry = canRetry && this.sql.exec("INSERT OR IGNORE INTO photo_attempt_retries VALUES (?) RETURNING key", key).toArray().length;
-          console.warn(JSON.stringify({ event: "preview_image_failed", reason, retry: Boolean(retry) }));
-          if (retry) this.sql.exec("UPDATE photos SET status = 'queued', created = ?, started = NULL WHERE key = ?", Date.now() + 5_000, key);
-          else this.sql.exec("UPDATE photos SET status = 'failed', prompt = '' WHERE key = ?", key);
-        });
-      }
-    }));
+    if (this.drain) return this.drain;
+    this.drain = this.drainReadyPhotos();
+    try {
+      await this.drain;
+    } finally {
+      this.drain = undefined;
+    }
+  }
 
+  private attemptCount(id: string) {
+    return this.sql.exec<{ count: number }>("SELECT count FROM attempts WHERE id = ?", id).toArray()[0]?.count ?? 0;
+  }
+
+  private claimPhoto() {
+    const now = Date.now();
+    const day = new Date(now).toISOString().slice(0, 10);
+    const month = `month:${day.slice(0, 7)}`;
+    return this.storage.transactionSync(() => {
+      if (this.attemptCount(day) >= DAILY_ATTEMPTS || this.attemptCount(month) >= MONTHLY_ATTEMPTS) return null;
+      const active = this.sql.exec<{ count: number }>("SELECT count(*) AS count FROM photos WHERE status = 'running'").one().count;
+      if (active >= PARALLEL_IMAGES) return null;
+      const photo = this.sql.exec<PhotoRow>(
+        "SELECT key, status, prompt, asset FROM photos WHERE status = 'queued' AND created <= ? ORDER BY CASE WHEN priority_until > ? THEN priority_until ELSE 0 END DESC, created, rowid LIMIT 1",
+        now, now,
+      ).toArray()[0];
+      if (!photo) return null;
+      for (const id of [month, day]) this.sql.exec(
+        "INSERT INTO attempts VALUES (?, 1) ON CONFLICT(id) DO UPDATE SET count = count + 1", id,
+      );
+      this.sql.exec("UPDATE photos SET status = 'running', started = ? WHERE key = ?", now, photo.key);
+      return photo;
+    });
+  }
+
+  private async drainReadyPhotos() {
+    const now = Date.now();
+    // A crashed request may already have been charged. Expired leases are not blindly replayed.
+    await this.storage.setAlarm(now + REFILL_WINDOW_MS + LEASE_MS);
+    this.sql.exec("UPDATE photos SET status = 'failed', prompt = '' WHERE status = 'running' AND started <= ?", now - LEASE_MS);
+    if (!this.env.GEMINI_API_KEY) {
+      this.sql.exec("UPDATE photos SET status = 'failed', prompt = '' WHERE status = 'queued'");
+    } else {
+      const refillBefore = now + REFILL_WINDOW_MS;
+      const slot = async () => {
+        while (Date.now() < refillBefore) {
+          const photo = this.claimPhoto();
+          if (!photo) return;
+          await this.generatePhoto(photo);
+        }
+      };
+      await Promise.all(Array.from({ length: PARALLEL_IMAGES }, slot));
+    }
+
+    // Recheck after deleting: enqueues can interleave with the storage await.
+    await this.storage.deleteAlarm();
     const next = this.sql.exec<{ created: number }>(
       "SELECT created FROM photos WHERE status = 'queued' ORDER BY created LIMIT 1",
     ).toArray()[0];
-    if (next) {
-      const tomorrow = Date.parse(`${date}T00:00:00Z`) + 86_400_000;
-      const today = new Date(now);
-      const nextMonth = Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 1);
-      const nextRun = count(month) >= MONTHLY_ATTEMPTS ? nextMonth
-        : count(date) >= DAILY_ATTEMPTS ? tomorrow : next.created;
-      await this.storage.setAlarm(Math.max(Date.now() + 150, nextRun));
-    } else {
-      await this.storage.deleteAlarm();
-      // An enqueue could interleave with the delete while its transaction persisted.
-      if (this.sql.exec("SELECT 1 FROM photos WHERE status IN ('queued', 'running') LIMIT 1").toArray().length) {
-        await this.storage.setAlarm(Date.now() + 500);
-      }
+    const active = this.sql.exec<{ started: number }>(
+      "SELECT started FROM photos WHERE status = 'running' ORDER BY started LIMIT 1",
+    ).toArray()[0];
+    const wallTime = Date.now();
+    const today = new Date(wallTime);
+    const day = today.toISOString().slice(0, 10);
+    const month = `month:${day.slice(0, 7)}`;
+    const readyAt = next
+      ? this.attemptCount(month) >= MONTHLY_ATTEMPTS
+        ? Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 1)
+        : this.attemptCount(day) >= DAILY_ATTEMPTS
+          ? Date.parse(`${day}T00:00:00Z`) + 86_400_000
+          : active ? Math.max(next.created, active.started + LEASE_MS) : next.created
+      : Infinity;
+    const wakeAt = Math.min(readyAt, active ? active.started + LEASE_MS : Infinity);
+    if (Number.isFinite(wakeAt)) await this.storage.setAlarm(Math.max(wallTime + 150, wakeAt));
+  }
+
+  private async generatePhoto({ key, prompt }: PhotoRow) {
+    try {
+      const { mime, bytes } = await generate(this.env, JSON.parse(prompt));
+      const asset = crypto.randomUUID();
+      await this.env.PHOTO_ASSETS.put(asset, bytes, { httpMetadata: { contentType: mime } });
+      this.sql.exec("UPDATE photos SET status = 'ready', asset = ?, mime = ?, image = ?, prompt = '' WHERE key = ?",
+        asset, mime, null, key);
+    } catch (error) {
+      const reason = error instanceof Error && /^gemini_[a-z_0-9]+$/.test(error.message) ? error.message : "image_request_failed";
+      this.storage.transactionSync(() => {
+        const canRetry = /^(image_request_failed|gemini_http_(429|5\d\d))$/.test(reason);
+        const retry = canRetry && this.sql.exec("INSERT OR IGNORE INTO photo_attempt_retries VALUES (?) RETURNING key", key).toArray().length;
+        console.warn(JSON.stringify({ event: "preview_image_failed", reason, retry: Boolean(retry) }));
+        if (retry) this.sql.exec("UPDATE photos SET status = 'queued', created = ?, started = NULL WHERE key = ?", Date.now() + 5_000, key);
+        else this.sql.exec("UPDATE photos SET status = 'failed', prompt = '' WHERE key = ?", key);
+      });
     }
   }
 }
@@ -242,9 +292,11 @@ function json(data: unknown, status = 200) {
 export default {
   async fetch(request: Request, env: Env) {
     const path = new URL(request.url).pathname;
-    if (request.method === "OPTIONS") return new Response(null, { headers: cors });
+    const photosConfigured = Boolean(env.GEMINI_API_KEY) || env.USE_BOUND_PHOTO_QUEUE === "true";
+    if (request.method === "OPTIONS") return new Response(null, { headers: env.FORWARD_FAST_SCAN_AUTH === "true"
+      ? { ...cors, "access-control-allow-headers": cors["access-control-allow-headers"] + ", authorization" } : cors });
     if (request.method === "GET" && path === "/health") {
-      return json({ service: "tavue-gemini-preview", configured: Boolean(env.GEMINI_API_KEY) });
+      return json({ service: "tavue-gemini-preview", configured: photosConfigured });
     }
     if (request.method === "GET" && path === "/privacy") {
       return new Response(privacyPage(env, true), { headers: { "content-type": "text/html; charset=utf-8" } });
@@ -252,11 +304,22 @@ export default {
     const queue = env.PHOTO_QUEUE.getByName("testflight");
     if (request.method === "POST" && path === "/scan") {
       const client = request.headers.get("x-tavue-client") ?? "";
-      if (!/^[\w-]{12,128}$/.test(client) || !request.body) return json({ code: "invalid_scan_request" }, 400);
+      if (!CLIENT_ID.test(client) || !request.body) return json({ code: "invalid_scan_request" }, 400);
       if (Number(request.headers.get("content-length")) > MAX_SCAN_BYTES) return json({ code: "scan_too_large" }, 413);
+      const authorization = request.headers.get("authorization");
+      const scanHeaders = new Headers({ "content-type": "application/json", "x-tavue-client": client });
+      // The opt-in exists only on the pinned TestFlight account proxy. Never
+      // forward an account token to the production scanner or photo storage.
+      const allowedAuthUpstream = env.FAST_SCAN_AUTH_CHANNEL === "production"
+        ? env.SCAN_UPSTREAM === "https://tavue-fast-scan.jimcai416.workers.dev/scan"
+        : !env.FAST_SCAN_AUTH_CHANNEL &&
+          /^https:\/\/[a-f0-9]{8}-dishlens-api\.jimcai416\.workers\.dev\/scan$/.test(env.SCAN_UPSTREAM ?? "");
+      if (authorization && env.FORWARD_FAST_SCAN_AUTH === "true" && allowedAuthUpstream) {
+        scanHeaders.set("authorization", authorization);
+      }
       const scanRequest = {
         method: "POST", body: request.body, redirect: "manual",
-        headers: { "content-type": "application/json", "x-tavue-client": client },
+        headers: scanHeaders,
       } satisfies RequestInit;
       let upstream: Response;
       try {
@@ -272,18 +335,34 @@ export default {
           ...cors, "content-type": "application/json", "cache-control": "no-store",
         } });
       }
+      const scanTiming = env.SCAN_UPSTREAM ? upstream.headers.get("Server-Timing") : null;
+      const scanReply = (payload: unknown) => scanTiming
+        ? Response.json(payload, {
+            headers: { ...cors, "cache-control": "no-store", "server-timing": scanTiming,
+              "access-control-expose-headers": "Server-Timing" },
+          })
+        : json(payload);
       const result = await upstream.json() as ScanResult;
-      if (env.GEMINI_API_KEY && Array.isArray(result.dishes) && result.dishes.length <= 160) {
+      if (photosConfigured && Array.isArray(result.dishes) && result.dishes.length <= 160) {
         try {
           const job = await queue.enqueue(client, photoCandidates(result), menuPhotoNames(result));
-          if (job) return json({ ...result, photo_job: job });
+          if (job) return scanReply({ ...result, photo_job: job });
         } catch {
           console.warn(JSON.stringify({ event: "preview_image_queue_unavailable" }));
         }
       }
-      return json(result);
+      return scanReply(result);
     }
     const parts = path.split("/");
+    if (request.method === "POST" && parts.length === 5 && parts[1] === "photo-jobs" &&
+        JOB_ID.test(parts[2]) && parts[3] === "priority" && /^(?:0|[1-9]\d{0,2})$/.test(parts[4])) {
+      const client = request.headers.get("x-tavue-client") ?? "";
+      if (!CLIENT_ID.test(client)) return json({ code: "invalid_photo_request" }, 400);
+      if (!await queue.prioritize(client, parts[2], Number(parts[4]))) {
+        return json({ code: "photo_job_not_found" }, 404);
+      }
+      return json({ ok: true });
+    }
     if (request.method === "GET" && parts.length === 3) {
       if (parts[1] === "photo-jobs" && JOB_ID.test(parts[2])) {
         const job = await queue.status(parts[2]);

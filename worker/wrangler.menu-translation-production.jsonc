@@ -1,0 +1,39 @@
+{
+  "name": "tavue-menu-translation",
+  "main": "src/menu-translation-production.mjs",
+  "compatibility_date": "2026-12-09",
+  "workers_dev": true,
+  "preview_urls": false,
+  "ai": {
+    "binding": "AI"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "TRANSLATION_BUDGET",
+        "class_name": "MenuTranslationBudget"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "translation-budget-v1",
+      "new_sqlite_classes": [
+        "MenuTranslationBudget"
+      ]
+    }
+  ],
+  "observability": {
+    "enabled": false
+  },
+  "ratelimits": [
+    {
+      "name": "TRANSLATION_LIMITER",
+      "namespace_id": "120261210",
+      "simple": {
+        "limit": 8,
+        "period": 60
+      }
+    }
+  ]
+}

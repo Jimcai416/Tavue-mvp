@@ -1,0 +1,21 @@
+{
+  "name": "tavue-fast-scan-photos",
+  "main": "src/gemini-preview.ts",
+  "compatibility_date": "2026-12-09",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "SUPPORT_EMAIL": "jimcai@tavuelabs.com",
+    "USE_BOUND_PHOTO_QUEUE": "true",
+    "TAVUE_ACCOUNT_PRIVACY": "true",
+    "TAVUE_PHOTO_REWARD_PRIVACY": "false",
+    "FORWARD_FAST_SCAN_AUTH": "true",
+    "FAST_SCAN_AUTH_CHANNEL": "production",
+    "SCAN_UPSTREAM": "https://tavue-fast-scan.jimcai416.workers.dev/scan"
+  },
+  "r2_buckets": [{ "binding": "PHOTO_ASSETS", "bucket_name": "tavue-gemini-dish-illustrations" }],
+  "durable_objects": {
+    "bindings": [{ "name": "PHOTO_QUEUE", "class_name": "PhotoQueue", "script_name": "tavue-gemini-preview" }]
+  }
+}

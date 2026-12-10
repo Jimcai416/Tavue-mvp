@@ -3,6 +3,14 @@ import { Dish, ScanResult } from "../types";
 import { readMigratedValue } from "./storage";
 
 export const CURRENCY_KEY = "tavue.targetCurrency";
+const ORIGINAL_PRICES_KEY = "tavue.originalPricesOnly";
+let originalPricesOnly = false;
+
+export function getOriginalPricesOnly(): boolean { return originalPricesOnly; }
+export function setOriginalPricesOnly(value: boolean): void {
+  originalPricesOnly = value;
+  void AsyncStorage.setItem(ORIGINAL_PRICES_KEY, value ? "1" : "0").catch(() => {});
+}
 const LEGACY_CURRENCY_KEYS = ["carte.targetCurrency"];
 
 export const CURRENCIES = [
@@ -45,7 +53,11 @@ export function setCurrency(code: string): CurrencyCode {
 
 export async function initCurrency(): Promise<CurrencyCode> {
   try {
-    const saved = await readMigratedValue(CURRENCY_KEY, LEGACY_CURRENCY_KEYS);
+    const [saved, savedOriginal] = await Promise.all([
+      readMigratedValue(CURRENCY_KEY, LEGACY_CURRENCY_KEYS),
+      AsyncStorage.getItem(ORIGINAL_PRICES_KEY),
+    ]);
+    originalPricesOnly = savedOriginal === "1";
     if (saved && CURRENCY_CODES.has(saved)) {
       currentCurrency = saved as CurrencyCode;
     }
