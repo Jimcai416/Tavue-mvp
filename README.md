@@ -1,170 +1,63 @@
 <div align="center">
   <img src="./assets/brand/tavue-icon-tile.png" alt="Tavue app icon" width="128" />
   <h1>Tavue</h1>
-  <p>Point Tavue at any restaurant menu. See every dish in your language.</p>
-  <p><strong>Version 1.1 · App Clip and automatic dish illustrations</strong></p>
+  <p>Scan a restaurant menu, understand the dishes, and show your order to the server.</p>
+  <p><strong>Product and architecture guide · 1.3.1</strong></p>
 </div>
 
-Tavue turns a photo of a restaurant menu into a clear, visual guide. It
-translates and organises the menu, explains unfamiliar dishes, shows dietary
-and allergen guidance, converts prices and helps the user build an order to
-show the server.
+## Try Tavue
 
-`scan → choose → show server → remember the order → add real dish photos`
+- [iOS App Store](https://apps.apple.com/gb/app/tavue-visual-menu/id6779275590)
+- [Tavue website](https://tavue.tavuelabs.com/) · [Web app](https://tavue.tavuelabs.com/try/)
+- [Android closed-test opt-in](https://play.google.com/apps/testing/com.playbook.dishlens) (eligible testers only; not a production listing)
 
-## Current product
+The links above show what is available on each channel. **1.3.1 is the release
+documented here, not a claim that the rollout is live.** The default branch is
+an older source snapshot: its Expo manifest still identifies 1.1. The
+[Android alpha source branch](https://github.com/Jimcai416/Tavue-mvp/tree/release/tavue-1.3.1-android-alpha)
+is tracked separately, and the iOS 1.3.1 release checkout is not represented
+by this branch. Do not build or tag a 1.3.1 release from the default branch.
 
-- One Expo / React Native product for iOS, Android and mobile Web
-- Zero-install Web flow with mobile camera/photo upload and single-page deployment
-- Camera and photo-library menu scanning
-- Claude-powered OCR, translation and menu structuring
-- Tavue App Clip for scanning a printed menu and viewing translations and dish illustrations
-- On iOS, scans reuse approved reference photos and cached illustrations. Gemini
-  fills in eligible missing images as they are generated. AI illustrations are
-  labelled, and entries such as “Soup of the Day” can stay without an image.
-- Menu sections, dietary filters and compact visual dish cards
-- Dish explanations, ingredients, prices and ordering advice
-- Allergen and dietary guidance with a visible confirmation warning
-- Persistent display-currency selection with approximate converted prices
-- Order builder with a converted total and a full-screen server handoff mode
-- Server view prioritising quantity, original dish name, printed section and price
-- Local Order History created automatically when the server handoff is opened
-- User-controlled Order History deletion, including associated local dish-photo drafts
-- Three-tab Scan / History / Profile navigation, with account features clearly
-  marked as a future backend phase
-- Restaurant confirmation and one real-photo contribution slot per ordered dish
-- Moderation-ready photo status and scan-credit reward records
-- Nine interface languages
-- Local history for up to 250 menus on mobile and ten on Web
-- Liquid Glass navigation on supported iOS versions, with BlurView fallbacks
+## What Tavue does
 
-The paywall prototype remains in the repository for future development, but it
-is not reachable and does not limit the beta.
+1. **Scan:** take or choose a menu photo. No account is required for standard scans.
+2. **Understand:** browse the translated menu, prices and dish details. Reference
+   photos and labelled AI illustrations appear separately from the menu results.
+   Always confirm ingredients and allergens with restaurant staff.
+3. **Order:** build an order and use **Show Server** to display original dish
+   names and quantities.
+4. **Return:** reopen saved menus and previous orders. On supported 1.3.1 iOS
+   builds, change a saved menu's language without rescanning. Supported offline
+   language pairs can be downloaded in Settings.
+5. **Optional account:** sign in for Profile and supported cloud-backed settings
+   and rewards. Verified accounts can get a daily Fast Scan allowance, and
+   eligible approved dish contributions can earn a bonus Fast Scan. Guests can
+   still use regular scanning.
 
-Contribution photos are compressed and saved on the user's device.
+## Project guide
 
-## Privacy and safeguards
+- [Product tree, code map and data flow](docs/ARCHITECTURE.md)
+- [TestFlight and release verification](docs/TESTFLIGHT.md)
+- [iPhone Duo adaptation](docs/DUO-ADAPTATION.md)
+- [Brand and migration record](docs/BRAND.md)
+- [Privacy notice and historical beta policy](docs/PRIVACY-POLICY.md)
+- [App Store privacy verification](docs/APP-STORE-PRIVACY.md)
+- [Reference photo attribution](assets/dishes/CREDITS.md)
 
-- Privacy-safe, first-party product analytics through Cloudflare Analytics Engine
-- Sentry crash monitoring with PII, screenshots and menu content disabled
-- Per-install burst protection and configurable daily scan limits
-- Explicit consent before a menu image is sent for AI processing
-- Gemini receives dish names and food details for illustrations. The menu photo
-  goes to Anthropic for recognition and translation.
-- Hosted privacy policy, support and health endpoints
-- Android microphone permission explicitly blocked
+## Run the checked-out source
 
-No menu photos, menu text, dish names, search terms or personal identity are
-sent to the analytics endpoint.
-
-## Run locally
-
-Requirements: Node.js 20+, npm and Expo Go or an iOS/Android development
-environment.
+Use Node.js 20+ and npm, then run:
 
 ```bash
 npm ci
 npx expo start --clear
-```
-
-Run the instant Web experience locally or export its static production build:
-
-```bash
 npm run web
 npm run export:web
 ```
 
-The production-ready single-page bundle is written to `dist/`. Deploy that
-directory to any static host; all scanning continues to use the existing
-Cloudflare Worker.
-
-The app currently points to the deployed Worker URL in `src/lib/api.ts`.
-Optional client environment variables are documented in `.env.example`.
-
-## Deploy the Worker
-
-```bash
-cd worker
-npx wrangler login
-npx wrangler secret put ANTHROPIC_API_KEY
-npx wrangler deploy
-```
-
-Optional image-search secrets:
-
-```bash
-npx wrangler secret put BRAVE_API_KEY
-# or
-npx wrangler secret put GOOGLE_CSE_KEY
-npx wrangler secret put GOOGLE_CSE_CX
-```
-
-The scan API requires an anonymous client ID and limits each installation to six
-scan attempts per minute. When a daily limit is configured, counters use
-`SCAN_LIMITS` or the existing `FEEDBACK` KV namespace with isolated `scan:` keys.
-
-The iOS 1.1 release build and App Clip use the separate dish illustration Worker
-configured in `worker/wrangler.gemini-preview.jsonc`. It calls the existing scan
-API for translation, queues missing illustrations under a monthly generation
-limit, and stores new Gemini images in Cloudflare R2. The Gemini API key stays
-in the Worker’s secrets.
-
-Worker endpoints:
-
-- `POST /scan` — scan and structure a menu
-- `POST /events` — strict, content-free beta event allowlist
-- `POST /feedback` — beta feedback collection
-- `GET /health` — deployment health and release version
-- `GET /privacy` — privacy policy
-- `GET /support` — support page
-
-See `worker/analytics.sql` for the core beta queries.
-
-## Project structure
-
-```text
-App.tsx
-assets/
-  tavue-icon.png
-  tavue-splash.png
-  tavue-adaptive-foreground.png
-  tavue-adaptive-monochrome.png
-src/
-  screens/
-    ScanScreen.tsx
-    ResultsScreen.tsx
-    PaywallScreen.tsx       # future feature; not in beta navigation
-  components/
-    DishCard.tsx
-    DishDetailSheet.tsx
-    GlassSurface.tsx
-    OrderCart.tsx
-    OrderSheet.tsx
-  lib/
-    analytics.ts
-    api.ts
-    currency.ts
-    history.ts
-    identity.ts
-    monitoring.ts
-    privacy.ts
-worker/
-  src/index.js
-  src/gemini-preview.ts
-  analytics.sql
-  wrangler.toml
-  wrangler.gemini-preview.jsonc
-targets/
-  clip/                     # native SwiftUI App Clip
-docs/
-  APP-STORE-PRIVACY.md
-  PRIVACY-POLICY.md
-  TESTFLIGHT.md
-```
-
-## Release handoff
-
-- Brand rules and migration record: [`docs/BRAND.md`](docs/BRAND.md)
-- TestFlight and EAS instructions: [`docs/TESTFLIGHT.md`](docs/TESTFLIGHT.md)
-- App Store privacy answers: [`docs/APP-STORE-PRIVACY.md`](docs/APP-STORE-PRIVACY.md)
-- Privacy policy source: [`docs/PRIVACY-POLICY.md`](docs/PRIVACY-POLICY.md)
+The last command exports the web client to `dist/`. These commands run the
+checked-out revision, not necessarily the current store build. Native
+sign-in, App Clip, and platform translation features require a native build
+with the appropriate service configuration; Expo Go is not a substitute
+for release validation. Client configuration examples live in
+[.env.example](.env.example). Never place server credentials in client settings.
