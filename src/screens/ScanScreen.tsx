@@ -1,7 +1,7 @@
 import { scanDiagnostics } from "../lib/api";
-import { likelyEnglish, quickLabels } from "../lib/earlyMenu";
+import { likelyEnglish, previewTitle, quickLabels } from "../lib/earlyMenu";
 import { previewEnglishNames } from "../lib/installedMenuTranslation";
-import { readPreviewPage } from "../lib/compactScanCrops";
+import { accuratePreview, readPreviewPage } from "../lib/compactScanCrops";
 import { previewNames } from "../lib/scanPreview";
 import MuffinPage from "../components/MuffinPage";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -205,6 +205,7 @@ export default function ScanScreen({
   const [showAppearance, setShowAppearance] = useState(false);
   const [pageReview, setPageReview] = useState<ImagePicker.ImagePickerAsset[] | null>(null);
   const [reviewCamera, setReviewCamera] = useState(true);
+  const [previewPhoto, setPreviewPhoto] = useState<string>();
   const [preview, setPreview] = useState<{name: string; label: string}[]>([]);
   const [scanLanguage, setScanLanguage] = useState("");
   const reduceMotion = useReducedMotion();
@@ -444,6 +445,7 @@ export default function ScanScreen({
     wantsFastScan.current = false;
     setTipAcknowledged(false);
     setScanLanguage(getLanguageLabel());
+    setPreviewPhoto(assets[0].uri);
     setPreview([]);
     onRunningChange?.(true);
     setBusy(true);
@@ -451,6 +453,7 @@ export default function ScanScreen({
     const phaseStarted: Partial<Record<ScanProgressPhase, number>> = { prepare: startedAt };
     let firstPreviewMs: number | undefined;
     let firstLabelMs: number | undefined;
+    let ocrLines = 0, previewCount = 0, retried = false;
     const previewController = new AbortController();
     const ticker = setInterval(() => {
       setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000));
@@ -467,24 +470,38 @@ export default function ScanScreen({
           for (const pending of preparing) {
             const photo = await pending;
             if (!active()) return;
-            const found = previewNames(await readPreviewPage(localPage(photo)));
+            const page = localPage(photo);
+            const lines = await readPreviewPage(page);
+            if (!active()) return;
+            ocrLines += lines.length;
+            let found = previewNames(lines);
+            if (!found.length && !retried && !names.size) {
+              retried = true;
+              const second = await accuratePreview(page);
+              ocrLines += second.length;
+              found = previewNames(second);
+            }
             if (!active()) return;
             for (const name of found) {
-              names.add(name);
+              names.add(previewTitle(name));
               if (names.size === 12) break;
             }
             if (names.size >= 3) break;
           }
           if (!active() || !names.size) return;
           const list = [...names];
-          const labels = quickLabels(list, history, requestedLanguage);
+          const labels = list.map(() => "");
           const publish = () => {
             if (!active()) return;
+            previewCount = list.length;
             firstPreviewMs ??= Date.now() - startedAt;
             if (labels.some(Boolean)) firstLabelMs ??= Date.now() - startedAt;
             setPreview(list.map((name, i) => ({ name, label: labels[i] })));
           };
           publish();
+          const cached = quickLabels(list, history, requestedLanguage);
+          cached.forEach((label,i) => { labels[i] = label; });
+          if (labels.some(Boolean)) publish();
           if (!likelyEnglish(list) || requestedLanguage === "English") return;
           const missing = list.flatMap((_, i) => labels[i] ? [] : [i]);
           const local = await previewEnglishNames(missing.map(i => list[i]), requestedLanguage, previewController.signal);
@@ -513,7 +530,8 @@ export default function ScanScreen({
       const timing = scanDiagnostics.get(result);
       if (timing) {
         const sec = (ms: number) => (ms / 1000).toFixed(1) + " s";
-        timing.push("Total · " + sec(Date.now() - startedAt));
+        timing.unshift("Total · " + sec(Date.now() - startedAt));
+        timing.push("OCR · " + ocrLines + (retried ? " (retry)" : "") + " · Preview · " + previewCount);
         if (phaseStarted.request) timing.push("Before upload · " + sec(phaseStarted.request - startedAt));
         if (firstPreviewMs !== undefined) timing.push("Preview · " + sec(firstPreviewMs));
         if (firstLabelMs !== undefined) timing.push("First translation · " + sec(firstLabelMs));
@@ -559,6 +577,7 @@ export default function ScanScreen({
       requestRef.current = null;
       onRunningChange?.(false);
       setPreview([]);
+      setPreviewPhoto(undefined);
       setBusy(false);
       refreshAllowance();
     }
@@ -604,7 +623,7 @@ export default function ScanScreen({
           contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingBottom: short ? 24 : 72 }}>
           <View style={styles.reading}>
             <Animated.Image accessible={false} resizeMode="contain" source={require("../../assets/brand/muffin-scan.png")}
-              style={{ width: "100%", height: Math.min(preview.length ? 136 : 200, windowHeight * 0.22),
+              style={{ width: "100%", height: Math.min(preview.length ? 72 : 110, windowHeight * 0.16),
                 transform: [{rotate: nod.interpolate({inputRange: [-1,1],outputRange: ["-3deg","3deg"]})}] }} />
             <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.readingTitle}>{steps[loadingLine]}</Text>
             <Text style={styles.readingLanguage}>{scanLanguage}</Text>
@@ -613,7 +632,9 @@ export default function ScanScreen({
               {steps.map((_, i) => <View key={i} style={{ flex: 1, backgroundColor: i <= loadingLine ? colors.primaryAction : colors.line }} />)}
             </View>
             {ticketHome && <Text style={styles.readingTime}>{t("scanTabs")}</Text>}
-            {!!preview.length && <View style={{width: "100%", marginTop: 22}}>
+            {!preview.length && previewPhoto && <Image testID="tavue.scan.source" source={{uri:previewPhoto}}
+              resizeMode="contain" accessible={false} style={{width:"100%",height: Math.min(320,windowHeight*.36),marginTop:16}} />}
+            {!!preview.length && <View testID="tavue.scan.names" style={{width: "100%", marginTop: 14}}>
               <Text style={{fontFamily: fonts.bodySemibold, color: colors.accentStrong, marginBottom: 8}}>{t("scanPreview")}</Text>
               {preview.map(({name, label}) => <View key={name} style={{borderTopWidth: StyleSheet.hairlineWidth,
                 borderColor: colors.line, paddingVertical: 10, gap: 3}}>

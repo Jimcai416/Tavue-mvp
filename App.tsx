@@ -1,4 +1,4 @@
-import { drainQueuedScans } from "./src/lib/api";
+import { drainQueuedScans, scanDiagnostics } from "./src/lib/api";
 import { initLanguage, refreshSystemLanguage } from "./src/lib/i18n";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -131,6 +131,8 @@ function App() {
     closeServerOrder();
     setHomeMenuOpen(false);
     const correctedResult = correctLaPetitFranceScan(result);
+    const timing = scanDiagnostics.get(result);
+    if (timing && correctedResult !== result) scanDiagnostics.set(correctedResult, timing);
     const next: Extract<Screen, { name: "results" }> = {
       name: "results", result: correctedResult, offerFastScan,
       savedScan: savedScan ? { id: savedScan.id, language: savedScan.language } : undefined,

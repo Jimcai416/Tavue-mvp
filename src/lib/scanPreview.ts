@@ -42,5 +42,22 @@ export function previewNames(lines: (CropLocatorLine & {confidence?: number})[])
     if (name.length >= 3 && name.length <= 64 && /\p{L}/u.test(name) && !/[0-9£€$¥₩@+]/.test(name)) names.add(name);
     if (names.size === 12) break;
   }
-  return [...names];
+  if (names.size >= 8) return [...names];
+
+  // A faded or distant price column can disappear entirely. Require several
+  // distinct rows sharing a left edge and exclude headings and contact text.
+  const rows = lines.flatMap(l => {
+    if (typeof l.text !== "string" || (l.confidence ?? 0) < .55 || l.height <= 0) return [];
+    const text = l.text.trim().replace(/^(?:[A-Z] +)?(?:snacks|starters|primi|mains|steaks|sides|desserts|antipasti)\s+/i, "")
+      .replace(/(?:[.·…]{2,}|\s+\d{1,3}(?:[/／]\d{1,3})?\s*$).*$/u, "").trim().replace(/[.,]+$/, "");
+    if (text.length < 4 || text.length > 64 || !/\p{L}/u.test(text) || /[0-9@+£€$¥₩©%]|https?|www\.|\b(?:allergies|allergens|service charge|please|telephone|opening hours)\b/iu.test(text) ||
+      /^(?:menu|snacks|starters|primi|mains|steaks|sauces|sides|desserts|antipasti|drinks|appetizers|小吃|前菜|主菜|配菜)$/i.test(text)) return [];
+    return [{text,x:l.x,y:l.y}];
+  });
+  const ordered = new Set<string>();
+  for (const row of rows) {
+    if (new Set(rows.filter(r => Math.abs(r.x-row.x)<.05).map(r=>Math.round(r.y*100))).size >= 4)
+      ordered.add(row.text);
+  }
+  return [...new Set([...ordered,...names])].slice(0,12);
 }

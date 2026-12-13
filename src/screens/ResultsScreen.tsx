@@ -1,3 +1,4 @@
+import { reviewedName } from "../lib/earlyMenu";
 import { scanDiagnostics } from "../lib/api";
 import { useReducedMotion } from "../lib/useReducedMotion";
 import { useAdaptiveLayout } from "../components/AdaptiveLayout";
@@ -350,18 +351,21 @@ export default function ResultsScreen({
     result.dishes.forEach((dish, index) => {
       const candidate = copies?.[index];
       const copy = choice === ORIGINAL_MENU ? originalMenuCopy(dish) : candidate && polishMenuCopy(candidate, dish, choice);
+      const reviewed = reviewedName(dish.original_name, choice);
       if (!copy) {
         const source = dish.category?.trim();
         const heading = polishMenuCopy(dish, dish, choice).category;
         if (source && heading) groups.set(source, heading);
         const note = choice === savedLanguage && baseNotes?.dishes === result.dishes ? baseNotes.values.get(index) : undefined;
-        if (note) dishes.set(dish, { ...dish, printed_note_translated: note });
+        if (note || reviewed) dishes.set(dish, { ...dish,
+          ...(note ? {printed_note_translated: note} : {}),
+          ...(reviewed ? {translated_name:reviewed} : {}) });
         return;
       }
       const sourceGroup = dish.category?.trim();
       const label = copy.category?.trim();
       if (sourceGroup && label && !groups.has(sourceGroup)) groups.set(sourceGroup, label);
-      dishes.set(dish, presentTranslatedCopy(dish, pickDishCopy(copy)));
+      dishes.set(dish, presentTranslatedCopy(dish, pickDishCopy(reviewed ? {...copy,translated_name:reviewed} : copy)));
     });
     return { displayDishes: dishes, displayGroups: groups };
   }, [choice, savedLanguage, languageView, result.dishes, baseNotes]);
@@ -372,6 +376,7 @@ export default function ResultsScreen({
     const copy = displayDishes.get(line.dish);
     return copy ? { ...line, dish: { ...line.dish, translated_name: copy.translated_name } } : line;
   }), [order, displayDishes]);
+  const timing = scanDiagnostics.get(result);
   const compact = Platform.OS === "ios";
   const headerHeight = compact ? 58 : RESULTS_HEADER_HEIGHT;
   const [category, setCategory] = useState<string | null>(null);
@@ -510,10 +515,16 @@ export default function ResultsScreen({
           <View>
             {compact ? <View style={styles.compactMeta}>
               <Text style={styles.compactMetaText}
-                onLongPress={scanDiagnostics.has(result) ? () => Alert.alert("Tavue · Scan", scanDiagnostics.get(result)?.join("\n")) : undefined}
                 accessibilityLabel={t("translatedFrom") + " " + (result.menu_language || t("unknownLanguage")) + ", " + t("pricesIn") + " " + currencyLabel}>
                 {[result.menu_language || t("unknownLanguage"), currencyLabel].filter(Boolean).join(" · ")}
               </Text>
+              {timing && <Pressable testID="tavue.scan.timing" accessibilityRole="button"
+                onPress={() => Alert.alert("Tavue · Scan", timing.join("\n"))}
+                style={{minHeight:44,justifyContent:"center",paddingHorizontal:10}}>
+                <Text style={styles.timingText}>
+                  {timing.find(line => line.startsWith("Total · "))?.slice(8) || "Scan"} ›
+                </Text>
+              </Pressable>}
               {!nativeFilter && <Pressable testID="tavue.results.filter" accessibilityRole="button" accessibilityState={{ expanded: filterOpen }}
                 accessibilityLabel={t("filterTitle") + (hasFoodProfile ? ". " + t("profileActive") : "")}
                 onPress={() => openFilters()} style={styles.compactFilterButton}>
@@ -920,6 +931,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   listContent: { paddingBottom: space(8) },
   safeHeaderTitle: { lineHeight: 33, marginTop: -1 },
   compactMeta: { flexDirection: "row", paddingHorizontal: space(5), alignItems: "center", minHeight: 37, gap: 8 },
+  timingText: { fontFamily: fonts.bodySemibold, color: colors.accentStrong, fontSize: 15 },
   compactMetaText: { flex: 1, color: colors.muted, fontFamily: fonts.bodyMedium, fontSize: 12, paddingVertical: 4 },
   compactFilterButton: {
     flexDirection: "row", alignItems: "center", minHeight: 44, gap: 5, paddingHorizontal: 10,

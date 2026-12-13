@@ -8,6 +8,7 @@ import { planCompactScanCrops, type CropLocatorLine } from "./compactScanCropPla
 export type CompactScanLocalPage = { uri: string; width: number; height: number };
 export type CompactScanCropAttachment = { pageIndex: number; mediaType: "image/jpeg"; base64: string };
 type VisionBridge = {
+  readPreviewText?(uri: string): Promise<CropLocatorLine[] | null>;
   recognizeMenuText(uris: string[]): Promise<CropLocatorLine[][] | null>;
 };
 
@@ -27,6 +28,15 @@ export function readPreviewPage(page: CompactScanLocalPage) {
   }).catch(() => []);
   reads.set(page, read);
   return read;
+}
+
+// This second pass runs only when there is no preview. It cannot hold
+// the upload or change the verification crops.
+export async function accuratePreview(page: CompactScanLocalPage) {
+  try {
+    if (Platform.OS !== "ios" || !page.uri.startsWith("file://")) return [];
+    return await requireOptionalNativeModule<VisionBridge>("TavueMenuOCR")?.readPreviewText?.(page.uri) ?? [];
+  } catch { return []; }
 }
 
 async function createCrops(page: CompactScanLocalPage, signal?: AbortSignal) {

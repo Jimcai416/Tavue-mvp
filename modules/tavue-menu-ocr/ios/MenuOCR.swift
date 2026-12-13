@@ -20,7 +20,7 @@ enum MenuOCR {
     return pages
   }
 
-  private static func recognizePage(_ uri: String) -> [[String: Any]]? {
+  static func recognizePage(_ uri: String, accurate: Bool = false) -> [[String: Any]]? {
     guard let url = URL(string: uri), url.isFileURL,
           url.host == nil || url.host == "" || url.host == "localhost",
           url.query == nil, url.fragment == nil,
@@ -35,10 +35,12 @@ enum MenuOCR {
           ] as CFDictionary) else { return nil }
 
     let request = VNRecognizeTextRequest()
-    // Used as local geometry hints for crop selection only. Retain the
-    // benchmarked fast English recognizer; this is not menu transcription.
-    request.recognitionLevel = .fast
-    request.recognitionLanguages = ["en-GB", "en-US"]
+    request.recognitionLevel = accurate ? .accurate : .fast
+    if accurate {
+      if #available(iOS 16.0, *) { request.automaticallyDetectsLanguage = true }
+    } else {
+      request.recognitionLanguages = ["en-GB", "en-US"]
+    }
     request.usesLanguageCorrection = true
     do {
       // ImageIO already applied its EXIF transform while downsizing.

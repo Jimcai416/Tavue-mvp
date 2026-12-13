@@ -4,6 +4,18 @@ import type { SavedScan } from "./history";
 // price, ingredient, allergen, category or order line on a newly scanned menu.
 const key = (s: string) => s.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
 const reviewed = new Map<string, [string, string]>([
+  ["marinated olives", ["腌橄榄","醃橄欖"]],
+  ["wildfarmed focaccia", ["Wildfarmed 佛卡夏面包","Wildfarmed 佛卡夏麵包"]],
+  ["focaccia", ["佛卡夏面包","佛卡夏麵包"]],
+  ["whipped cod's roe", ["打发鳕鱼籽酱","打發鱈魚卵醬"]],
+  ["anchovies", ["鳀鱼","鯷魚"]],
+  ["ricotta toasts", ["乳清奶酪烤面包","乳清起司烤麵包"]],
+  ["italian salumi", ["意式腌肉","義式醃肉"]],
+  ["sea bream crudo", ["生切鲷鱼","生切鯛魚"]],
+  ["bucatini cacio e pepe", ["奶酪黑胡椒空心意面","起司黑胡椒空心義大利麵"]],
+  ["rigatoni cavolo nero", ["黑羽衣甘蓝粗管面","黑羽衣甘藍粗管麵"]],
+  ["agnolotti carbonara", ["卡邦尼意式小饺","卡邦尼義式小餃"]],
+  ["wild mushroom gnocchi", ["野菌意式团子","野菇義式麵疙瘩"]],
   ["vietnamese spring rolls", ["越南春卷","越南春捲"]],
   ["summer rolls", ["越南生春卷","越南生春捲"]],
   ["chicken pho", ["鸡肉河粉","雞肉河粉"]],
@@ -34,6 +46,24 @@ const reviewed = new Map<string, [string, string]>([
   ["steamed rice", ["米饭","白飯"]],
 ]);
 
+const normalizeName = (name: string) => key(name).replace(/[’‘]/g, "'").replace(/[.·…]+$/, "").trim();
+export function reviewedName(name: string, target: string) {
+  if (!name) return undefined;
+  const pair = reviewed.get(normalizeName(name));
+  return target === "Chinese (Simplified)" ? pair?.[0] : target === "Chinese (Traditional)" ? pair?.[1] : undefined;
+}
+
+// OCR may concatenate the title and its italic note. Use the longest known
+// prefix only for previews, never to rewrite a final name with extra words.
+export function previewTitle(text: string) {
+  const norm = normalizeName(text);
+  let best = "";
+  for (const entry of reviewed.keys()) {
+    if (entry.length > best.length && (norm === entry || norm.startsWith(entry + " "))) best = entry;
+  }
+  return best.split(" ").length >= 2 || best === "anchovies" ? text.slice(0, best.length) : text;
+}
+
 export function quickLabels(names: string[], history: SavedScan[], target: string) {
   const wanted = new Set(names.map(key));
   const seen = new Map<string, string | null>();
@@ -49,8 +79,7 @@ export function quickLabels(names: string[], history: SavedScan[], target: strin
   }
   return names.map(name => {
     const id = key(name);
-    const pair = reviewed.get(id);
-    const fixed = target === "Chinese (Simplified)" ? pair?.[0] : target === "Chinese (Traditional)" ? pair?.[1] : undefined;
+    const fixed = reviewedName(name, target);
     return fixed ?? seen.get(id) ?? "";
   });
 }
@@ -58,6 +87,6 @@ export function quickLabels(names: string[], history: SavedScan[], target: strin
 // Only request installed English translation when several distinct English
 // menu terms agree. Unsupported or uncertain menus keep their printed names.
 export function likelyEnglish(names: string[]) {
-  const hits = names.join(" ").toLowerCase().match(/\b(?:grilled|roasted|roast|chicken|beef|pork|steak|duck|salad|fish|fried|rice|cheese|garlic|mushroom|steamed|bread|soup|potatoes|chips|noodles|prawns|vegetables|lamb|spicy|smoked|with)\b/g);
+  const hits = names.join(" ").toLowerCase().match(/\b(?:marinated|whipped|toasts|wild|grilled|roasted|roast|chicken|beef|pork|steak|duck|salad|fish|fried|rice|cheese|garlic|mushroom|steamed|bread|soup|potatoes|chips|noodles|prawns|vegetables|lamb|spicy|smoked|with)\b/g);
   return new Set(hits).size >= 3;
 }
