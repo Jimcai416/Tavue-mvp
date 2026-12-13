@@ -23,7 +23,7 @@ import { printedMenuAddons } from "../lib/printedMenuAddons";
 import { compactDishReference } from "../lib/compactDishReference";
 import { dietaryLabel } from "../lib/dietaryLabels";
 import type { Allergen, DietaryFit } from "../lib/dietary";
-import { convertedPriceForDish } from "../lib/currency";
+import { convertedPriceForDish, menuPrice } from "../lib/currency";
 import { getWineProducerInfo, shouldReplaceGenericWineIngredients, wineDetailLabels } from "../lib/wineProducerInfo";
 import { fonts, radius, space, type ThemeColors } from "../theme";
 import { useThemeStyles } from "../appearance";
@@ -32,6 +32,7 @@ import DishPhoto, { useDishImage } from "./GeneratedDishPhoto";
 import DishPhotoCredit from "./DishPhotoCredit";
 
 export default function DishDetailSheet({
+  menuCurrency,
   dish,
   photoDish,
   qty,
@@ -45,6 +46,7 @@ export default function DishDetailSheet({
   personalRisk = [],
   dietFit,
 }: {
+  menuCurrency?: string | null;
   dish: Dish | null;
   photoDish?: Dish | null;
   qty: number;
@@ -109,7 +111,7 @@ export default function DishDetailSheet({
       <View style={styles.eyebrowRow}>
         <Text style={styles.eyebrow}>{(dish.category || t("menuGuide")).toUpperCase()}</Text>
         {dish.price ? (
-          <Text style={styles.price}>{dish.price}{convertedPrice ? ` · ${convertedPrice}` : ""}</Text>
+          <Text style={styles.price}>{menuPrice(dish.price, menuCurrency, t("menuPriceLabel"))}{convertedPrice ? ` · ${convertedPrice}` : ""}</Text>
         ) : null}
       </View>
       <Text style={styles.original}>{dish.translated_name || dish.original_name}</Text>
@@ -135,7 +137,7 @@ export default function DishDetailSheet({
           {addons.map((addon, index) => (
             <View key={index} style={styles.printedOption}>
               <Text style={styles.printedOptionName}>{addon.translated_name || addon.original_name}</Text>
-              {addon.price !== null && <Text style={styles.price}>{addon.price}</Text>}
+              {addon.price !== null && <Text style={styles.price}>{menuPrice(addon.price, menuCurrency, t("menuPriceLabel"))}</Text>}
             </View>
           ))}
         </View>

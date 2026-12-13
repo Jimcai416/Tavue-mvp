@@ -205,7 +205,9 @@ async function requestScan(
   const [clientId, photoConsent] = await Promise.all([
     getClientId(), photoPreviewOrigin && AsyncStorage.getItem(PHOTO_PROCESSING_CONSENT_KEY),
   ]);
-  const qualified = TEXT_FIRST_SCAN && compactScanEnabled && verificationCrops.length > 0;
+  // Detail crops are optional. Plain price columns often need none.
+  const wholePage = FAST_SCAN_ACCOUNTS && Platform.OS === "ios" && pages.length === 1;
+  const qualified = TEXT_FIRST_SCAN && compactScanEnabled && (verificationCrops.length > 0 || wholePage);
   const token = FAST_SCAN_ACCOUNTS && qualified && accountConfigured
     ? (await currentAccountSession().catch(() => null))?.access_token : undefined;
   // A bad release flag must fall back to ordinary scanning, never send an
@@ -225,7 +227,7 @@ async function requestScan(
     headers: isTextFirst && token ? { ...baseHeaders, Authorization: "Bearer " + token } : baseHeaders,
     signal,
     body: JSON.stringify({ ...payload, ...(isTextFirst
-      ? qualified ? { scanResultMode: "compact-first-v1", menuDetailCrops: verificationCrops }
+      ? qualified ? { scanResultMode: "compact-first-v1", menuDetailCrops: verificationCrops.length ? verificationCrops : undefined }
         : { scanResultMode: "text-first-v1" }
       : {}) }),
   };
@@ -247,6 +249,7 @@ async function requestScan(
 
   const failureBody = async (response: Response) => response.ok ? null
     : await response.json().catch(() => null) as { error?: string; code?: string } | null;
+  let route = isTextFirst ? "fast" : "standard";
   let failure = await failureBody(res);
   if (isTextFirst && (res.status === 404 || res.status === 410 ||
       (res.status === 429 && failure?.code === "staging_model_budget") ||
@@ -254,6 +257,7 @@ async function requestScan(
     // Switch once from the experiment to the ordinary scanner. Both routes
     // keep their own abuse controls; this never retries inference in the beta.
     throwIfScanAborted(signal);
+    route = "standard (fallback)";
     const legacy = photoConsent === "accepted" ? LEGACY_PHOTO_PREVIEW : API_URL;
     res = await fetch(legacy + "/scan", { ...request, headers: baseHeaders, body: JSON.stringify(payload) });
     failure = await failureBody(res);
@@ -284,8 +288,19 @@ async function requestScan(
       "invalid_scan_response"
     );
   }
+  if (FAST_SCAN_ACCOUNTS) {
+    const mode = res.headers?.get?.("X-Tavue-Scan-Mode");
+    const parse = /\bparse;dur=(\d+)/.exec(res.headers?.get?.("Server-Timing") ?? "");
+    scanDiagnostics.set(data, [
+      mode && /^[a-z0-9-]{1,36}$/.test(mode) ? mode : route,
+      ...(parse ? ["Server parse · " + (Number(parse[1]) / 1000).toFixed(1) + " s"] : []),
+    ]);
+  }
   return data;
 }
+
+// Kept in memory only. No account IDs or menu text.
+export const scanDiagnostics = new WeakMap<ScanResult, string[]>();
 
 async function processQueuedJob(
   job: QueuedScanJob,

@@ -151,7 +151,7 @@ const previewImports = {
   "../lib/useReducedMotion": { useReducedMotion: () => true },
   "../lib/i18n": { getUiLanguage: ()=>"English", useT: ()=>key=>key },
   "../lib/dietaryLabels": { dietaryLabel: () => "dietaryLabel" },
-  "../lib/currency": { convertedPriceForDish: ()=>null },
+  "../lib/currency": { menuPrice: value=>value, convertedPriceForDish: ()=>null },
   "../lib/printedMenuAddons": { printedMenuAddons: ()=>[] },
   "../lib/compactDishReference": { compactDishReference: ()=>null },
   "../lib/wineProducerInfo": { getWineProducerInfo: ()=>null, wineDetailLabels: ()=>({}) },

@@ -61,7 +61,7 @@ function load(file, imports, extra = {}) {
   const photoBeta = "https://tavue-scan-copy-photo-beta.jimcai416.workers.dev";
   const prod = "https://dishlens-api.jimcai416.workers.dev";
   const photoLegacy = "https://tavue-gemini-preview.jimcai416.workers.dev";
-  const mockScan = (replies, consent = false, accounts = false, token) => {
+  const mockScan = (replies, consent = false, accounts = false, token, crops = [{...page, pageIndex:0}]) => {
     const calls = [];
     const api = load("src/lib/api.ts", {
       "./accountChannel": { testAccountChannel: true, productionAccountChannel: false },
@@ -73,7 +73,7 @@ function load(file, imports, extra = {}) {
       "./history": {},
       "../config": { API_CLIENT_HEADER: "x-tavue-client" },
       "./photoPreview": { photoPreviewOrigin: accounts ? "https://tavue-scan-account-photo-beta.jimcai416.workers.dev" : photoBeta, PHOTO_PROCESSING_CONSENT_KEY: "test" },
-      "./compactScanCrops": { compactScanEnabled: true, compactScanCrops: async () => [{...page, pageIndex:0}] },
+      "./compactScanCrops": { compactScanEnabled: true, compactScanCrops: async () => crops },
     }, { process: {env: {
       EXPO_PUBLIC_APP_ENV:"testflight-accounts", EXPO_PUBLIC_TAVUE_SCAN_TEXT_FIRST:"1",
       EXPO_PUBLIC_TAVUE_INTERNAL_SCAN_ORIGIN:stage,
@@ -115,6 +115,26 @@ function load(file, imports, extra = {}) {
   await assert.rejects(stopBeforeLegacy.api.scanMenuPages([page],"English","GBP",stopping.signal),{name:"AbortError"});
   assert.equal(stopBeforeLegacy.calls.length,1);
 
+  // A menu with bare prices produces no detail crops. It is still a
+  // valid whole-image request with the existing authenticated contract.
+  for (const consent of [true,false]) {
+    const fast = mockScan([() => new Response(JSON.stringify(good.body),{headers:{
+      "Server-Timing":"parse;dur=7280, reference;dur=45","X-Tavue-Scan-Mode":"compact-first-v1"
+    }})],consent,true,"session",[]);
+    const result = await fast.api.scanMenuPages([page]);
+    assert.deepEqual([...fast.api.scanDiagnostics.get(result)],["compact-first-v1","Server parse · 7.3 s"]);
+    assert.equal(fast.calls.length,1);
+    assert.equal(fast.calls[0].body.scanResultMode,"compact-first-v1");
+    assert.equal(fast.calls[0].body.menuDetailCrops,undefined);
+    assert.equal(fast.calls[0].headers.Authorization,"Bearer session");
+    assert.deepEqual(fast.calls[0].body.images,[page]);
+    for (const [pages,token] of [[[page],undefined],[[page,page],"session"]]) {
+      const normal = mockScan([good],consent,true,token,[]);
+      await normal.api.scanMenuPages(pages);
+      assert.equal(normal.calls[0].url,(consent ? photoLegacy : prod)+"/scan");
+      assert.equal(normal.calls[0].headers.Authorization,undefined);
+    }
+  }
   const guest = mockScan([good], true, true);
   await guest.api.scanMenuPages([page]);
   assert.deepEqual(guest.calls.map(c=>c.url), [photoLegacy+"/scan"]);

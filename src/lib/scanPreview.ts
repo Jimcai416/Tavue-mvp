@@ -9,6 +9,26 @@ const price = new RegExp('^' + amount.source + '$', 'u');
 // Display only. Never create order lines, prices or dietary information from OCR.
 export function previewNames(lines: (CropLocatorLine & {confidence?: number})[]) {
   const names = new Set<string>();
+  // Bare prices need layout evidence: dot leaders, or at least three
+  // distinct rows ending in the same numeric column. Never use these
+  // numbers as final prices or to populate the cart.
+  const plain = /^(?:(.{3,72}?)(?:\s+|[.·…]{2,}))?(\d{1,3}(?:\s*[/／]\s*\d{1,3})?)$/u;
+  const column = new Map<typeof lines[number],string>();
+  const candidates = lines.filter(l => (l.confidence ?? 0) >= .65 && typeof l.text === "string" &&
+    l.x + l.width > .4 && plain.test(l.text.trim()));
+  for (const p of candidates) {
+    const [, title] = p.text.trim().match(plain)!;
+    const aligned = candidates.filter(q => Math.abs(q.x + q.width - p.x - p.width) < .04);
+    if (new Set(aligned.map(q => Math.round(q.y * 100))).size < 3) continue;
+    if (title) column.set(p,title);
+    else {
+      const nearest = lines.filter(l => l.x + l.width <= p.x + .005 &&
+        Math.abs(l.y + l.height/2 - p.y - p.height/2) < l.height * .65 &&
+        typeof l.text === "string" && /\p{L}/u.test(l.text) && (l.confidence ?? 0) >= .65)
+        .sort((a,b) => (b.x+b.width)-(a.x+a.width))[0];
+      if (nearest) column.set(nearest,nearest.text);
+    }
+  }
   for (const line of lines) {
     if ((line.confidence ?? 0) < 0.65 || typeof line.text !== "string") continue;
     const text = line.text.trim();
@@ -16,7 +36,9 @@ export function previewNames(lines: (CropLocatorLine & {confidence?: number})[])
     const separatePrice = !match && lines.some(other => other.x >= line.x + line.width - .005
       && other.x - line.x - line.width < .28 && Math.abs(other.y + other.height/2 - line.y - line.height/2) < line.height * .52
       && (other.confidence ?? 1) >= .65 && typeof other.text === "string" && price.test(other.text.trim()));
-    const name = (match?.[1] ?? (separatePrice ? text : "")).trim();
+    const leader = text.match(/^(.{3,72}?)[.·…]{3,}\s*\d{1,3}(?:\s*[/／]\s*\d{1,3})?$/u);
+    const name = (match?.[1] ?? leader?.[1] ?? column.get(line) ?? (separatePrice ? text : ""))
+      .replace(/[.·…\s]+$/u, "").trim();
     if (name.length >= 3 && name.length <= 64 && /\p{L}/u.test(name) && !/[0-9£€$¥₩@+]/.test(name)) names.add(name);
     if (names.size === 12) break;
   }

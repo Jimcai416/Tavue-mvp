@@ -1,3 +1,4 @@
+import { scanDiagnostics } from "../lib/api";
 import { likelyEnglish, quickLabels } from "../lib/earlyMenu";
 import { previewEnglishNames } from "../lib/installedMenuTranslation";
 import { readPreviewPage } from "../lib/compactScanCrops";
@@ -509,6 +510,14 @@ export default function ScanScreen({
         localPages,
       );
 
+      const timing = scanDiagnostics.get(result);
+      if (timing) {
+        const sec = (ms: number) => (ms / 1000).toFixed(1) + " s";
+        timing.push("Total · " + sec(Date.now() - startedAt));
+        if (phaseStarted.request) timing.push("Before upload · " + sec(phaseStarted.request - startedAt));
+        if (firstPreviewMs !== undefined) timing.push("Preview · " + sec(firstPreviewMs));
+        if (firstLabelMs !== undefined) timing.push("First translation · " + sec(firstLabelMs));
+      }
       if (ticketHome) finishDietaryHint();
       const saved = createSavedScan(result, requestedLanguage);
       void persistSavedScan(saved).then(getHistory).then(setHistory);

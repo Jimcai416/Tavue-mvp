@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import { Dish } from "../types";
 import { useT } from "../lib/i18n";
-import { convertedPriceForDish } from "../lib/currency";
+import { convertedPriceForDish, menuPrice } from "../lib/currency";
 import { fonts, radius, space, type ThemeColors } from "../theme";
 import { useThemeStyles } from "../appearance";
 import DishPhoto, { useDishImage } from "./GeneratedDishPhoto";
@@ -21,10 +21,12 @@ import DishPhotoCredit from "./DishPhotoCredit";
 // Share requires: npx expo install react-native-view-shot expo-sharing
 
 export default function OrderSheet({
+  menuCurrency,
   dish,
   onClose,
   showConverted = true,
 }: {
+  menuCurrency?: string | null;
   dish: Dish | null;
   onClose: () => void;
   showConverted?: boolean;
@@ -80,7 +82,7 @@ export default function OrderSheet({
           {dish.price ? (
             <View style={styles.pricePill}>
               <Text style={styles.priceText}>
-                {dish.price}
+                {menuPrice(dish.price, menuCurrency, t("menuPriceLabel"))}
                 {convertedPrice ? `  ·  ${convertedPrice}` : ""}
               </Text>
             </View>

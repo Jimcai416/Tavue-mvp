@@ -20,6 +20,7 @@ import { Dish } from "../types";
 import { useT } from "../lib/i18n";
 import DraggableSheet from "./DraggableSheet";
 import {
+  menuPrice,
   convertedPriceForDish,
   formatMoney,
   parseMoney,
@@ -34,7 +35,8 @@ export interface OrderLine {
 
 export function orderTotals(lines: OrderLine[]): { converted: number } {
   return {
-    converted: lines.reduce(
+    converted: lines.some(({dish}) => (dish.price && !isSinglePrice(dish.price)) ||
+      !isSinglePrice(convertedPriceForDish(dish))) ? 0 : lines.reduce(
       (sum, line) => sum + parseMoney(convertedPriceForDish(line.dish)) * line.qty,
       0
     ),
@@ -124,10 +126,10 @@ function serverHeadingFor(menuLanguage: string): string {
   return headings.find(([pattern]) => pattern.test(language))?.[1] ?? "Our order";
 }
 
-export type ServerOrder = { lines: OrderLine[]; menuLanguage: string; total: string | null; saving?: Promise<boolean>; finishCart?: () => void };
+export type ServerOrder = { menuCurrency?: string; lines: OrderLine[]; menuLanguage: string; total: string | null; saving?: Promise<boolean>; finishCart?: () => void };
 
 export function ServerOrderView({
-  lines, menuLanguage, total, saving, finishCart, onBack, onClose, nativeBack = false,
+  lines, menuCurrency, menuLanguage, total, saving, finishCart, onBack, onClose, nativeBack = false,
 }: ServerOrder & {
   onBack: () => void;
   nativeBack?: boolean;
@@ -201,7 +203,7 @@ export function ServerOrderView({
   async function shareOrder() {
     const message = [
       heading, prompt, "",
-      ...lines.map(({ dish, qty }) => [`${qty}× ${dish.original_name}`, dish.price].filter(Boolean).join(" · ")),
+      ...lines.map(({ dish, qty }) => [`${qty}× ${dish.original_name}`, menuPrice(dish.price, menuCurrency, t("menuPriceLabel"))].filter(Boolean).join(" · ")),
       ...(total ? ["", `${t("totalWord")}: ${total}`] : []),
     ].join("\n");
 
@@ -275,7 +277,7 @@ export function ServerOrderView({
                   <Text style={styles.serverOriginal}>{dish.original_name}</Text>
                   {originalCategory ? <Text style={styles.serverCategory}>{originalCategory}</Text> : null}
                 </View>
-                {dish.price ? <Text style={styles.serverPrice}>{dish.price}</Text> : null}
+                {dish.price ? <Text style={styles.serverPrice}>{menuPrice(dish.price, menuCurrency, t("menuPriceLabel"))}</Text> : null}
               </View>
             );
           })}
@@ -336,7 +338,7 @@ export default function OrderCart({
   const totals = orderTotals(lines);
   const originalTotal = originalOrderTotal(lines, menuCurrency);
   const allConvertedPriced = lines.length > 0 && lines.every(line => isSinglePrice(convertedPriceForDish(line.dish)));
-  const serverTotal = originalTotal ?? (showConverted && allConvertedPriced
+  const serverTotal = originalTotal ?? (showConverted && allConvertedPriced && totals.converted > 0
     ? "≈ " + formatMoney(totals.converted, displayCurrency) : null);
   const [serverMode, setServerMode] = useState(false);
 
@@ -347,12 +349,13 @@ export default function OrderCart({
   const saveTask = useRef<Promise<boolean> | undefined>(undefined);
   function openServerMode() {
     const saving = onShowServer?.();
-    if (onPresentServer) onPresentServer({ lines, menuLanguage, total: serverTotal, saving, finishCart: onClose });
+    if (onPresentServer) onPresentServer({ lines, menuCurrency, menuLanguage, total: serverTotal, saving, finishCart: onClose });
     else { saveTask.current = saving; setServerMode(true); }
   }
 
   const content = serverMode ? (
     <ServerOrderView
+      menuCurrency={menuCurrency}
       lines={lines}
       menuLanguage={menuLanguage}
       total={serverTotal}
@@ -392,7 +395,7 @@ export default function OrderCart({
                 {!!item.dish.translated_name && item.dish.translated_name !== item.dish.original_name &&
                   <Text style={styles.lineSub}>{item.dish.original_name}</Text>}
                 <Text style={styles.linePrice}>
-                  {item.dish.price || ""}
+                  {menuPrice(item.dish.price, menuCurrency, t("menuPriceLabel"))}
                   {showConverted && convertedPriceForDish(item.dish)
                     ? `  ·  ${convertedPriceForDish(item.dish)}`
                     : ""}
@@ -425,7 +428,7 @@ export default function OrderCart({
           <Text style={styles.totalLabel}>{t("totalWord")}</Text>
           <Text style={styles.totalValue}>
             {Platform.OS === "ios"
-              ? originalTotal ?? (showConverted && allConvertedPriced && serverTotal ? serverTotal : "—")
+              ? originalTotal ?? (showConverted && allConvertedPriced && totals.converted > 0 && serverTotal ? serverTotal : "—")
               : (totals.converted > 0 ? formatMoney(totals.converted, displayCurrency) : "—")}
           </Text>
         </View>

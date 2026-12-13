@@ -1,3 +1,4 @@
+import { menuPrice } from "../lib/currency";
 import React from "react";
 import {
   GestureResponderEvent,
@@ -55,6 +56,7 @@ export function DishFlagPill({ flag }: { flag: DishFlag }) {
 }
 
 export default function DishCard({
+  menuCurrency,
   dish,
   photoDish,
   interimName,
@@ -66,6 +68,7 @@ export default function DishCard({
   personalRisk = false,
   dietFit,
 }: {
+  menuCurrency?: string | null;
   dish: Dish;
   photoDish?: Dish;
   interimName?: string;
@@ -123,7 +126,7 @@ export default function DishCard({
         {(interimName ? interimName !== dish.original_name : !originalOnly && !!dish.translated_name && dish.translated_name !== dish.original_name) &&
           <Text style={styles.translatedName} numberOfLines={2}>{dish.original_name}</Text>}
         {!!(dish.price || convertedPrice) && <View style={styles.priceGroup}>
-          {!!dish.price && <Text style={styles.priceText}>{dish.price}</Text>}
+          {!!dish.price && <Text style={styles.priceText}>{menuPrice(dish.price, menuCurrency, t("menuPriceLabel"))}</Text>}
           {!!convertedPrice && <Text style={styles.convertedPrice}>{convertedPrice}</Text>}
         </View>}
 
@@ -233,7 +236,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   originalName: { fontFamily: fonts.bodyBold, fontSize: 17, lineHeight: 23, color: colors.text },
   translatedName: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.muted, marginTop: 3 },
   priceGroup: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: 7, marginTop: 6 },
-  priceText: { fontFamily: fonts.bodySemibold, fontSize: 15, color: colors.text },
+  priceText: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.accentStrong, fontVariant: ["tabular-nums"] },
   convertedPrice: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
   description: {
     fontFamily: fonts.body,

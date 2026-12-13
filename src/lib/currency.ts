@@ -44,6 +44,26 @@ export function getCurrencySymbol(code: string | null | undefined): string {
   return CURRENCIES.find((item) => item.code === code)?.symbol ?? code ?? "";
 }
 
+// Never infer the printed currency from the conversion preference.
+// A slash does not establish portion sizes.
+export function menuPrice(value: string | null | undefined, currency?: string | null, label = "Price"): string {
+  const raw = value?.trim() ?? "";
+  const code = currency?.trim().toUpperCase();
+  if (!raw) return "";
+  if (!code || !/^[A-Z]{3}$/.test(code)) {
+    if (/\p{Sc}|\b[A-Z]{3}\b/u.test(raw)) return raw;
+    return label + " " + raw.replace(/\s*[/／]\s*/g, " / ");
+  }
+  const symbol = getCurrencySymbol(code);
+  const prefix = symbol + (/^[A-Z]{3}$/.test(symbol) || code === "AED" ? " " : "");
+  const parts = raw.split(/\s*[/／]\s*/);
+  const amounts = parts.map(p => p.startsWith(symbol) ? p.slice(symbol.length).trim() : p);
+  if (amounts.every(p => /^\d+(?:[.,]\d+)*$/.test(p))) {
+    return amounts.map(p => prefix + p).join(" / ");
+  }
+  return raw.replace(/^(each\s+|[+]\s*)(\d+(?:[.,]\d+)?)$/i, (_, label, n) => label + prefix + n);
+}
+
 export function setCurrency(code: string): CurrencyCode {
   if (!CURRENCY_CODES.has(code)) return currentCurrency;
   currentCurrency = code as CurrencyCode;
