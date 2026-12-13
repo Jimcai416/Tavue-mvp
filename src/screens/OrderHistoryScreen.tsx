@@ -693,9 +693,7 @@ export default function OrderHistoryScreen({
           ]}
           {...{ [Platform.OS === "ios" ? "ListFooterComponent" : "ListHeaderComponent"]:
             <View style={styles.rewardIntro}>
-              <View style={styles.rewardMark}>
-                <Text style={styles.rewardMarkText}>＋1</Text>
-              </View>
+              <Image accessible={false} source={require("../../assets/brand/muffin-camera.png")} style={{ width: 62, height: 62 }} />
               <View style={styles.rewardIntroCopy}>
                 <Text style={styles.rewardTitle}>{t("photoRewardTitle")}</Text>
                 <Text style={styles.rewardBody}>{t(photoRewardsEnabled ? "photoRewardLiveBody" : "photoRewardBody")}</Text>
@@ -707,7 +705,7 @@ export default function OrderHistoryScreen({
               <ActivityIndicator color={colors.accent} style={styles.loader} />
             ) : (
               <View style={styles.empty}>
-                <Text style={styles.emptyGlyph}>◎</Text>
+                <Image accessible={false} source={require("../../assets/brand/muffin-sleep.png")} style={{ width: 164, height: 164 }} />
                 <Text style={styles.emptyTitle}>{t("orderHistoryEmptyTitle")}</Text>
                 <Text style={styles.emptyBody}>{t("orderHistoryEmptyBody")}</Text>
               </View>
@@ -887,6 +885,7 @@ function OrderDetail({
         <Text style={styles.eyebrow}>TAVUE · FOOD MEMORY</Text>
         <Text style={[styles.title, styles.compactTitle]} accessibilityRole="header">{nativeTitle}</Text>
       </View>}
+      <Image accessible={false} source={require("../../assets/brand/muffin-pasta.png")} style={{ width: 112, height: 112, alignSelf: "center" }} />
       <View style={styles.detailMeta}>
         <Text style={styles.detailDate}>{formatOrderDate(order.createdAt)}</Text>
         <Text style={styles.detailCount}>{itemCount(order)} {t("items")}</Text>

@@ -16,7 +16,8 @@ if (releaseWithAccounts) {
   const requiredFlags = ["EXPO_PUBLIC_TAVUE_EMAIL_AUTH", "EXPO_PUBLIC_TAVUE_NATIVE_GOOGLE",
     "EXPO_PUBLIC_TAVUE_CLOUD_PROFILE", "EXPO_PUBLIC_TAVUE_FAST_SCAN_ACCOUNTS",
     "EXPO_PUBLIC_TAVUE_FAST_SCAN_ALLOWANCE_UI", "EXPO_PUBLIC_TAVUE_SCAN_TEXT_FIRST", "EXPO_PUBLIC_TAVUE_COMPACT_SCAN"];
-  if (betaVersion !== "1.3.1" ||
+  const muffinBeta = betaVersion === "2.0.0" && process.env.TAVUE_MUFFIN_BETA === "1";
+  if ((!muffinBeta && betaVersion !== "1.3.1") ||
       (process.env.EXPO_PUBLIC_TAVUE_MENU_TRANSLATION_ORIGIN &&
        process.env.EXPO_PUBLIC_TAVUE_MENU_TRANSLATION_ORIGIN !== "https://tavue-menu-translation.jimcai416.workers.dev") ||
       !/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(accountUrl ?? "") ||
@@ -28,7 +29,7 @@ if (releaseWithAccounts) {
       requiredFlags.some(flag => process.env[flag] !== "1") ||
       ["EXPO_PUBLIC_TAVUE_CITY_RECOMMENDATIONS","EXPO_PUBLIC_TAVUE_BRANDED_SHARE","EXPO_PUBLIC_TAVUE_CITY_SHARE_ORIGIN"]
         .some(flag => !!process.env[flag])) {
-    throw new Error("Production Tavue account build blocked: check isolated account/scan settings and remove 2.0 flags.");
+    throw new Error("Production Tavue account build blocked: check isolated account/scan settings and remove city and sharing flags.");
   }
 }
 // The App Clip does not run iPhone crop hints; keep its established scanner.
@@ -100,7 +101,8 @@ module.exports = {
   expo: {
     ...appJson.expo,
     ...(betaVersion ? { version: betaVersion } : {}),
-    plugins: [...appJson.expo.plugins, withClipConfiguration, ...(nativeGoogleEnabled ? [withNativeGoogle] : [])],
+    plugins: [...appJson.expo.plugins,
+      ["expo-localization", { supportedLocales: { ios: ["en", "zh-Hans", "zh-Hant", "fr", "it", "es", "ja", "ko", "th"] } }], withClipConfiguration, ...(nativeGoogleEnabled ? [withNativeGoogle] : [])],
     ...(webBaseUrl
       ? {
           experiments: {

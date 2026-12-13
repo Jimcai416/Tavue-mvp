@@ -30,7 +30,6 @@ import {
   getLanguage,
   getLanguageLabel,
   getUiLanguage,
-  initLanguage,
   LANGUAGES,
   setLanguage,
   useT,
@@ -211,7 +210,7 @@ export default function ScanScreen({
   const insets = useSafeAreaInsets();
   const systemTop = React.useContext(NativeStatusTop);
   const topInset = Math.min(insets.top, systemTop ?? insets.top);
-  const { bottomNavOverlay, contentWidth, expanded, sideNavigation, short } = useAdaptiveLayout();
+  const { bottomNavOverlay, contentWidth, sideNavigation, short } = useAdaptiveLayout();
   const { height: windowHeight, width: windowWidth } = useWindowDimensions();
   const ticketHome = Platform.OS === "ios";
   const usesTallHeroGlyphs = [
@@ -297,7 +296,6 @@ export default function ScanScreen({
   }, [finishDietaryHint, ticketHome]);
 
   useEffect(() => {
-    initLanguage();
     initCurrency().then(setTargetCurrency);
     getHistory().then(setHistory);
 
@@ -539,6 +537,8 @@ export default function ScanScreen({
           ) : null}
           <View style={styles.previewShade} />
           <ScanPreviewSweep />
+          <Image source={require("../../assets/brand/muffin-scan.png")} accessible={false}
+            style={{ position: "absolute", right: 12, top: 8, width: short ? 82 : 120, height: short ? 82 : 120 }} />
           <View style={styles.previewBadge}>
             <ActivityIndicator size="small" color={colors.onAccent} />
             <Text style={styles.previewBadgeText}>{steps[loadingLine]}</Text>
@@ -613,9 +613,6 @@ export default function ScanScreen({
   const configuredDiet = hasFoodProfile(foodProfile);
   const dietaryStatus = foodProfile.diet !== "none" ? dietaryLabel(uiLanguage, foodProfile.diet)
     : configuredDiet ? dietaryCopy.configured : dietaryCopy.unset;
-  // iOS owns its tab bar; use measured window geometry, not a JS rail.
-  // Keep the preference below scan controls when the available width is too small.
-  const showDietaryAlongside = ticketHome && expanded && contentWidth >= 450;
 
   return (
     <View style={styles.container} {...(ticketHome ? drawerMotion.panHandlers : {})}>
@@ -643,15 +640,61 @@ export default function ScanScreen({
           bottom: bottomPadding,
         }}
       >
-        <View style={useColumns ? styles.homeColumns : showDietaryAlongside ? styles.expandedHome : contentWidth >= 620 && styles.centeredHome}>
-        <View style={[
-          useColumns && styles.scanColumn,
-          ticketHome && !short && !useColumns && {
-            minHeight: heroMinHeight,
-            justifyContent: "space-between",
-            paddingTop: Math.min(64, Math.max(10, (heroMinHeight - 399) * 0.24)),
-          },
-        ]}>
+        <View style={useColumns ? styles.homeColumns : contentWidth >= 620 && styles.centeredHome}>
+        <View style={useColumns && styles.scanColumn}>
+        {ticketHome ? (
+          <View style={[styles.tableHome, { paddingTop: short ? 0 : Math.min(39, heroMinHeight * 0.045) }]}>
+            <Image source={require("../../assets/brand/muffin.png")} accessible={false}
+              style={{ alignSelf: "center", width: "100%", height: short ? 106 : Math.min(180, windowHeight * 0.19), marginBottom: short ? 8 : 18 }}
+              resizeMode="contain" />
+            <Pressable accessibilityRole="button" testID="home-target-language"
+              accessibilityLabel={t("langTitle")} accessibilityValue={{ text: getLanguageLabel() }}
+              onPress={() => setShowLangPicker(true)}
+              style={({ pressed }) => [styles.tableLanguage, { marginBottom: short ? 10 : 20 }, pressed && styles.actionPressed]}>
+              <Text style={styles.tableText}>{t("langTitle")}</Text>
+              <Text style={[styles.tableText, { color: colors.accentStrong, fontFamily: fonts.bodyBold }]}>{getLanguageLabel()}</Text>
+              <View accessible={false} style={styles.tableArrow} />
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => pick(true)}
+              style={({ pressed }) => [styles.tableCamera, pressed && styles.actionPressed]}>
+              <HomeActionIcon />
+              <Text style={[styles.primaryBtnText, { fontSize: 18, flexShrink: 1 }]}>{t("scanMenu")}</Text>
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => pick(false)}
+              style={({ pressed }) => [styles.tablePhotos, pressed && styles.actionPressed]}>
+              <HomeActionIcon album />
+              <Text style={styles.tableText}>{t("choosePhotos")}</Text>
+            </Pressable>
+            {allowanceLabel ? <Text style={[styles.fastScanHomeLabel, { textAlign: "center", marginTop: 0, marginLeft: 0 }]}
+              testID="tavue.home.fast-scan-allowance">{allowanceLabel}</Text> : null}
+            <View style={{ marginTop: short ? 18 : Math.min(64, windowHeight * 0.06), borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.lineStrong }}>
+              <Pressable testID="home-dietary-preferences" accessibilityRole="button"
+                accessibilityLabel={dietaryTitle} accessibilityValue={{ text: dietaryStatus }}
+                onPress={() => setShowFoodProfile(true)}
+                style={({ pressed }) => [styles.tableRow, pressed && styles.actionPressed]}>
+                <View accessible={false} style={styles.dietaryLeaf}><View style={styles.dietaryLeafVein} /></View>
+                <Text style={[styles.tableText, { flex: 1 }]}>{dietaryTitle}</Text>
+                <Text style={styles.tableValue}>{dietaryStatus}</Text>
+                <Text accessible={false} style={styles.dietaryChevron}>›</Text>
+              </Pressable>
+              {dietaryHintReady && !dietaryHintDismissed && (
+                <Text testID="home-dietary-hint" style={styles.dietaryHint}>{dietaryCopy.hint}</Text>
+              )}
+              {history.slice(0, 1).map(saved => (
+                <Pressable key={saved.id} accessibilityRole="button" onPress={() => onResult(saved.result, saved)}
+                  style={({ pressed }) => [styles.tableRow, pressed && styles.actionPressed]}>
+                  <View accessible={false} style={styles.tableClock}><View style={styles.tableHands} /></View>
+                  <Text style={[styles.tableText, { flex: 1 }]}>
+                    {uiLanguage === "Chinese (Simplified)" ? "上次菜单" : uiLanguage === "English" ? "Last menu" : t("recent")}
+                  </Text>
+                  <Text style={styles.tableValue} numberOfLines={2}>{saved.result.cuisine || t("menuFallback")} · {describeWhen(saved.date, uiLanguage)}</Text>
+                  <Text accessible={false} style={styles.dietaryChevron}>›</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : (
+        <>
         <Animated.View
           style={[
             styles.ticketMotion,
@@ -734,59 +777,6 @@ export default function ScanScreen({
             {ticketHome && <ReceiptTear />}
           </GlassSurface>
         </Animated.View>
-
-        {ticketHome ? (
-          <View style={[styles.scanActions, showDietaryAlongside && styles.actionsAlongside]}>
-            <View style={showDietaryAlongside && styles.primaryActionsAlongside}>
-              <View style={styles.actionRow}>
-                <Pressable
-                  accessibilityRole="button"
-                  style={({ pressed }) => [styles.scanPill, pressed && styles.actionPressed]}
-                  onPress={() => pick(true)}
-                >
-                  <HomeActionIcon />
-                  <Text style={styles.primaryBtnText}>{t("scanMenu")}</Text>
-                </Pressable>
-                <GlassSurface style={styles.albumPill} intensity={50} strong>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t("choosePhotos")}
-                    style={({ pressed }) => [styles.albumPress, pressed && styles.actionPressed]}
-                    onPress={() => pick(false)}
-                  >
-                    <HomeActionIcon album />
-                  </Pressable>
-                </GlassSurface>
-              </View>
-              {allowanceLabel ? <Text style={styles.fastScanHomeLabel} testID="tavue.home.fast-scan-allowance">{allowanceLabel}</Text> : null}
-            </View>
-            <View style={showDietaryAlongside && styles.dietaryAlongside}>
-              <GlassSurface style={styles.dietaryGlass} intensity={46} strong>
-                <Pressable
-                  testID="home-dietary-preferences"
-                  accessibilityRole="button"
-                  accessibilityLabel={dietaryTitle}
-                  accessibilityValue={{ text: dietaryStatus }}
-                  onPress={() => setShowFoodProfile(true)}
-                  style={({ pressed }) => [styles.dietaryButton, pressed && styles.actionPressed]}
-                >
-                  <View accessible={false} style={styles.dietaryLeaf}>
-                    <View style={styles.dietaryLeafVein} />
-                  </View>
-                  <Text style={styles.dietaryTitle}>{dietaryTitle}</Text>
-                  <Text
-                    numberOfLines={1}
-                    style={[styles.dietaryStatus, configuredDiet && styles.dietaryStatusConfigured]}
-                  >{dietaryStatus}</Text>
-                  <Text accessible={false} style={styles.dietaryChevron}>›</Text>
-                </Pressable>
-              </GlassSurface>
-              {dietaryHintReady && !dietaryHintDismissed && (
-                <Text testID="home-dietary-hint" style={styles.dietaryHint}>{dietaryCopy.hint}</Text>
-              )}
-            </View>
-          </View>
-        ) : (
         <View style={[styles.scanActions, useColumns && styles.scanActionsWide]}>
           <Pressable style={styles.primaryBtn} onPress={() => pick(true)}>
             <View style={styles.buttonIcon}>
@@ -809,6 +799,7 @@ export default function ScanScreen({
           </GlassSurface>
           <Text style={styles.footnote}>{t("footnote")}</Text>
         </View>
+        </>
         )}
         </View>
 
@@ -1113,6 +1104,16 @@ export default function ScanScreen({
 }
 
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
+  tableHome: { width: "100%", maxWidth: 480, alignSelf: "center", paddingHorizontal: 26 },
+  tableLanguage: { flexDirection: "row", alignItems: "center", justifyContent: "center", minHeight: 44, flexWrap: "wrap", gap: 7 },
+  tableArrow: { width: 8, height: 8, borderRightWidth: 1.6, borderBottomWidth: 1.6, borderColor: colors.accentStrong, transform: [{ rotate: "45deg" }], marginBottom: 4 },
+  tableText: { fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.text, flexShrink: 1 },
+  tableCamera: { flexDirection: "row", alignItems: "center", justifyContent: "center", minHeight: 60, borderRadius: 18, backgroundColor: colors.primaryAction, padding: 12, gap: 10 },
+  tablePhotos: { flexDirection: "row", alignItems: "center", justifyContent: "center", minHeight: 44, marginTop: 8, gap: 10 },
+  tableRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 62, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.lineStrong },
+  tableValue: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, maxWidth: "51%", textAlign: "right" },
+  tableClock: { borderRadius: 10, width: 19, height: 19, borderWidth: 1.5, borderColor: colors.text },
+  tableHands: { marginLeft: 7, marginTop: 2, width: 5, height: 7, borderLeftWidth: 1.5, borderBottomWidth: 1.5, borderColor: colors.text },
   homeColumns: { flexDirection: "row", alignItems: "flex-start", paddingHorizontal: space(5), gap: space(5) },
   centeredHome: { width: "100%", maxWidth: 560, alignSelf: "center" },
   expandedHome: { width: "100%", maxWidth: 760, alignSelf: "center" },

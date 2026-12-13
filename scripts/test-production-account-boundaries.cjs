@@ -20,6 +20,10 @@ function works(delta) {
 }
 assert.equal(works({}),true,"an isolated config is accepted");
 assert.equal(works({TAVUE_INTERNAL_VERSION:"2.0.0"}),false);
+const muffin = {TAVUE_INTERNAL_VERSION:"2.0.0",TAVUE_MUFFIN_BETA:"1"};
+assert.equal(works(muffin),true);
+assert.equal(works({...muffin,EXPO_PUBLIC_TAVUE_SUPABASE_URL:staging}),false);
+assert.equal(works({...muffin,EXPO_PUBLIC_TAVUE_BRANDED_SHARE:"1"}),false);
 assert.equal(works({EXPO_PUBLIC_TAVUE_MENU_TRANSLATION_ORIGIN:"https://tavue-menu-translation-staging.jimcai416.workers.dev"}),false);
 assert.equal(works({EXPO_PUBLIC_TAVUE_SUPABASE_URL:staging,EXPO_PUBLIC_TAVUE_PRODUCTION_SUPABASE_URL:staging}),false);
 assert.equal(works({EXPO_PUBLIC_TAVUE_SUPABASE_URL:"https://abcdefghijklmnopqrstXsupabase.co"}),false);

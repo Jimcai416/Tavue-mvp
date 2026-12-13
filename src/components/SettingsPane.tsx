@@ -4,7 +4,7 @@ import { useAppearance, useThemeStyles, appearanceModes } from "../appearance";
 import { CURRENCIES, CurrencyCode, getOriginalPricesOnly, setOriginalPricesOnly } from "../lib/currency";
 import { getInstalledMenuTranslationStatus, hasInstalledMenuTranslation, prepareInstalledMenuTranslation, type InstalledMenuTranslationStatus } from "../lib/installedMenuTranslation";
 import { offlineMenuLanguageCopy } from "../lib/offlineMenuLanguageCopy";
-import { getUiLanguage, getUiLanguageLabel, getLanguage, getLanguageLabel, LANGUAGES, setLanguage, setUiLanguage, useT } from "../lib/i18n";
+import { followsSystemLanguage, getUiLanguage, getUiLanguageLabel, getLanguage, getLanguageLabel, LANGUAGES, setLanguage, setUiLanguage, useT } from "../lib/i18n";
 import { fonts, settingsRhythm, space, ThemeColors } from "../theme";
 
 export type SettingsPaneKey = "settings" | "appearance" | "ui" | "translation" | "currency" | "offline";
@@ -160,7 +160,7 @@ export default function SettingsPane({ pane, setPane, currency, onCurrency, onFo
   return (<View style={styles.flow} testID="tavue.settings.flow">
             {pane === "settings" && <>
               {row(t("appearanceTitle"), () => setPane("appearance"), t(modeLabels[mode]))}
-              {row(t("appLanguageTitle"), () => setPane("ui"), getUiLanguageLabel())}
+              {row(t("appLanguageTitle"), () => setPane("ui"), followsSystemLanguage() ? t("appearanceSystem") : getUiLanguageLabel())}
               {row(t("langTitle"), () => setPane("translation"), getLanguageLabel())}
               {offlineShortcut && hasInstalledMenuTranslation && row(copy.title, openOffline)}
               {row(t("currencyTitle"), () => setPane("currency"), onlyOriginal ? undefined : currency)}
@@ -169,9 +169,11 @@ export default function SettingsPane({ pane, setPane, currency, onCurrency, onFo
             </>}
             {pane === "appearance" && appearanceModes.map(option => row(t(modeLabels[option]), () => setMode(option), undefined, option === mode))}
             {pane === "translation" && hasInstalledMenuTranslation && row(copy.title, openOffline)}
+            {pane === "ui" && row(t("appearanceSystem"), () => setUiLanguage("system"),
+              followsSystemLanguage() ? getUiLanguageLabel() : undefined, followsSystemLanguage())}
             {(pane === "ui" || pane === "translation") && LANGUAGES.map(lang =>
-              row(lang.label, () => pane === "ui" ? setUiLanguage(lang.code) : setLanguage(lang.code, true),
-                undefined, (pane === "ui" ? getUiLanguage() : getLanguage()) === lang.code))}
+              row(lang.label, () => pane === "ui" ? setUiLanguage(lang.code) : setLanguage(lang.code),
+                undefined, (pane === "ui" ? (followsSystemLanguage() ? null : getUiLanguage()) : getLanguage()) === lang.code))}
             {pane === "offline" && <>
               <Text style={styles.intro}>{copy.intro}</Text>
               <View style={styles.languagePair}>

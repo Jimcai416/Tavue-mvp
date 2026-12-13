@@ -188,12 +188,9 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     minHeight: 114,
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: colors.surface,
-    borderRadius: radius.image,
     marginHorizontal: space(5),
-    marginBottom: space(2.5),
-    padding: space(2),
-    borderWidth: 1,
+    paddingVertical: space(3),
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: colors.line,
   },
   cardPressed: { opacity: 0.78, transform: [{ scale: 0.995 }] },
@@ -201,7 +198,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     // Both dimensions must be explicit. A percentage-height Image inside a
     // minHeight-only parent can be measured from the remote image's intrinsic
     // aspect ratio on iOS, which lets one portrait image stretch the whole row.
-    width: 124,
+    width: 96,
     height: 96,
     flexShrink: 0,
     borderRadius: radius.image - 4,

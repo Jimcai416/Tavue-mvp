@@ -1,6 +1,8 @@
+import { initLanguage, refreshSystemLanguage } from "./src/lib/i18n";
 import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  AppState,
   BackHandler,
   Platform,
   StatusBar,
@@ -36,6 +38,13 @@ import { captureOperationalError, withMonitoring } from "./src/lib/monitoring";
 const WEB_FONT_TIMEOUT_MS = 5_000;
 
 function App() {
+  useEffect(() => {
+    void initLanguage();
+    const sub = AppState.addEventListener("change", state => {
+      if (state === "active") refreshSystemLanguage();
+    });
+    return () => sub.remove();
+  }, []);
   const { scheme } = useAppearance();
   const styles = useThemeStyles(createStyles);
   const colors = useColors();

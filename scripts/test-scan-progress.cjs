@@ -28,6 +28,7 @@ function load(file, imports, extra = {}) {
   const response = new Promise(resolve => { respond = resolve; });
   const body = new Promise(resolve => { parse = resolve; });
   const api = load("src/lib/api.ts", {
+    "./accountChannel": { testAccountChannel: false, productionAccountChannel: false },
     "@react-native-async-storage/async-storage": { getItem: async () => null },
     "react-native": { Platform: { OS: "web" } },
     "expo-file-system/legacy": {},
@@ -63,6 +64,7 @@ function load(file, imports, extra = {}) {
   const mockScan = (replies, consent = false, accounts = false, token) => {
     const calls = [];
     const api = load("src/lib/api.ts", {
+      "./accountChannel": { testAccountChannel: true, productionAccountChannel: false },
       "@react-native-async-storage/async-storage": { default: { getItem: async () => consent ? "accepted" : null } },
       "react-native": { Platform: { OS: "ios" } },
       "expo-file-system/legacy": {},

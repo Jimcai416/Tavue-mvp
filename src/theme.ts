@@ -5,12 +5,12 @@ import { Platform } from "react-native";
 // coral is reserved for action, while citrus adds small moments of appetite.
 
 export const colors = {
-  background: "#F7F3EE",
+  background: "#FCF9F2",
   surface: "#FFFDFC",
   surfaceRaised: "#FFFFFF",
   line: "#E7DED7",
   lineStrong: "#D6C8BE",
-  text: "#241D1B",
+  text: "#30251F",
   muted: "#71645F",
   mutedSoft: "#A59994",
   accent: "#E4573F",
@@ -26,8 +26,8 @@ export const colors = {
   rewardLine: "#F2D58B",
   paperMuted: "#654C41",
   paperAccent: "#844831",
-  accentStrong: "#B83A29",
-  primaryAction: "#B9513E",
+  accentStrong: "#AE4028",
+  primaryAction: "#B34229",
   onAccent: "#FFFFFF",
   onAccentMuted: "rgba(255, 255, 255, 0.84)",
   accentMuted: "#E9A51A",
@@ -51,8 +51,8 @@ export type ThemeColors = typeof colors;
 
 export const darkColors: ThemeColors = {
   ...colors,
-  background: "#171312",
-  surface: "#231C1A",
+  background: "#211B18",
+  surface: "#2B231F",
   surfaceRaised: "#302522",
   line: "#4B3B35",
   lineStrong: "#70574E",

@@ -158,7 +158,8 @@ export default function AccountSignInSheet({ visible, onClose }: { visible: bool
           </Pressable>
           <ScrollView bounces={false} keyboardShouldPersistTaps="handled"
             contentContainerStyle={[styles.content, { paddingBottom: expanded ? space(6) : Math.max(space(6), insets.bottom) }]}>
-            <Text style={styles.eyebrow}>TAVUE / {t("authEyebrow")}</Text>
+            {stage === "providers" && height > 720 && <Image accessible={false} resizeMode="contain"
+              source={require("../../assets/brand/muffin.png")} style={{ width: 132, height: 88, alignSelf: "center" }} />}
             <Text style={styles.heading} accessibilityRole="header">{t("profileSignIn")}</Text>
             <Text style={styles.body}>{t("authBody")}</Text>
             <View style={styles.perforation} />
@@ -265,12 +266,12 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     marginTop: space(4), marginBottom: space(4) },
   providers: { gap: space(2.25) },
   provider: { minHeight: 49, flexDirection: "row", justifyContent: "center", alignItems: "center",
-    borderWidth: 1, borderColor: "#dadce0", backgroundColor: "#ffffff", borderRadius: radius.pill,
-    paddingHorizontal: 44, paddingVertical: space(2) },
-  apple: { backgroundColor: "#22201f", borderColor: "#55504d" },
+    borderWidth: 1, borderColor: "#dadce0", backgroundColor: "#ffffff", borderRadius: 14, gap: 10,
+    paddingHorizontal: 18, paddingVertical: space(2) },
+  apple: { backgroundColor: "#000000", borderColor: "#55504d" },
   email: { backgroundColor: colors.activeGlass, borderColor: colors.lineStrong },
-  providerIcon: { position: "absolute", left: 16, width: 19, height: 19, resizeMode: "contain" },
-  providerLabel: { fontFamily: fonts.bodySemibold, color: "#282524", fontSize: 14, textAlign: "center" },
+  providerIcon: { width: 21, height: 21, resizeMode: "contain" },
+  providerLabel: { flexShrink: 1, fontFamily: fonts.native, fontWeight: "600", color: "#282524", fontSize: 16, textAlign: "center" },
   appleText: { color: "#ffffff" },
   emailText: { color: colors.text },
   later: { minHeight: 48, justifyContent: "center", alignItems: "center", marginTop: space(2.5) },

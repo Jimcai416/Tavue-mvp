@@ -1,3 +1,5 @@
+import { getLocales } from "expo-localization";
+import { resolveUiLanguage } from "./systemLanguage";
 import { useEffect, useReducer } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { readMigratedValue } from "./storage";
@@ -1880,7 +1882,12 @@ const STRINGS: Record<string, Strings> = {
 };
 
 // ---- tiny reactive store ----
-let current = "English";
+function deviceLanguage(): string {
+  try { return resolveUiLanguage(getLocales().map(locale => locale.languageTag)); }
+  catch { return "English"; }
+}
+let systemLanguage = deviceLanguage();
+let current = systemLanguage;
 let uiLanguage: string | null = null;
 const UI_LANG_KEY = "tavue.uiLanguage";
 const newUiKeys = ["navigationMenu", "settingsTitle", "appLanguageTitle", "filterTitle", "closeLabel", "reviewPagesTitle", "removePage", "backToOrder", "originalPrices", "cancelLabel", "foodProfileTitle", "backWord"] as const;
@@ -1906,7 +1913,16 @@ export function getLanguageLabel(): string {
 }
 
 export function getUiLanguage(): string {
-  return uiLanguage ?? current;
+  return uiLanguage ?? systemLanguage;
+}
+
+export function followsSystemLanguage() { return uiLanguage === null; }
+
+export function refreshSystemLanguage() {
+  const next = deviceLanguage();
+  if (next === systemLanguage) return;
+  systemLanguage = next;
+  if (uiLanguage === null) listeners.forEach(l => l());
 }
 
 export function getUiLanguageLabel(): string {
@@ -1914,18 +1930,14 @@ export function getUiLanguageLabel(): string {
 }
 
 export function setUiLanguage(code: string): void {
-  if (!STRINGS[code]) return;
-  uiLanguage = code;
+  if (code !== "system" && !STRINGS[code]) return;
+  uiLanguage = code === "system" ? null : code;
   AsyncStorage.setItem(UI_LANG_KEY, code).catch(() => {});
   listeners.forEach((l) => l());
 }
 
-export function setLanguage(code: string, separateUi = false): void {
+export function setLanguage(code: string): void {
   if (!STRINGS[code]) return;
-  if (separateUi && uiLanguage === null) {
-    uiLanguage = current;
-    AsyncStorage.setItem(UI_LANG_KEY, current).catch(() => {});
-  }
   current = code;
   AsyncStorage.setItem(LANG_KEY, code).catch(() => {});
   listeners.forEach((l) => l());

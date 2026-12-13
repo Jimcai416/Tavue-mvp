@@ -288,7 +288,10 @@ export default function ProfileScreen({ onTabBarCompactChange }: { onTabBarCompa
         </View>
       </> : pane === "edit" ? <>
         <View style={styles.editPortrait}>
-          {avatarView(photoDraft, true)}
+          <Pressable accessibilityRole="button" accessibilityLabel={t("profileChangePhoto")}
+            disabled={editDisabled} onPress={() => void pickAvatar()}>
+            {avatarView(photoDraft, true)}
+          </Pressable>
           <View style={styles.photoActions}>
             <Pressable accessibilityRole="button" testID="tavue.profile.change-photo" onPress={() => void pickAvatar()} disabled={editDisabled}
               style={({ pressed }) => [styles.photoAction, pressed && styles.pressed]}>
