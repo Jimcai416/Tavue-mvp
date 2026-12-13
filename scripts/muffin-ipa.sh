@@ -4,6 +4,28 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ "$(uname -s)" != Darwin ]]; then echo "Use a Mac with Xcode, Node, CocoaPods and Apple signing access." >&2; exit 1; fi
 for tool in node npm xcodebuild pod git; do command -v "$tool" >/dev/null || { echo "Missing $tool"; exit 1; }; done
+# /usr/bin/xcodebuild is also present on machines with only Command Line Tools.
+# Select the full IDE for this process and its children, without a global switch.
+developer="${DEVELOPER_DIR:-$(xcode-select -p 2>/dev/null || true)}"
+if [[ ! -x "$developer/usr/bin/xcodebuild" && ! -x "$developer/Contents/Developer/usr/bin/xcodebuild" ]]; then
+  developer=""
+  for candidate in /Applications/Xcode.app /Applications/Xcode*.app "$HOME"/Applications/Xcode*.app; do
+    if [[ -x "$candidate/Contents/Developer/usr/bin/xcodebuild" ]]; then
+      developer="$candidate/Contents/Developer"
+      break
+    fi
+  done
+  if [[ -z "$developer" ]]; then
+    echo "Full Xcode is required. Install and open Xcode, or set DEVELOPER_DIR to the installed Xcode.app/Contents/Developer." >&2
+    exit 1
+  fi
+fi
+export DEVELOPER_DIR="$developer"
+echo "Using $DEVELOPER_DIR"
+if ! xcodebuild -version || ! xcodebuild -checkFirstLaunchStatus || ! xcrun --sdk iphoneos --show-sdk-version; then
+  echo "Open the selected Xcode, complete first launch and install iOS support, then retry." >&2
+  exit 1
+fi
 build="${1:-}"
 if ! [[ "$build" =~ ^[1-9][0-9]*$ ]]; then echo "Usage: bash scripts/muffin-ipa.sh <unused Apple build number>"; exit 1; fi
 if [[ -z "${EXPO_PUBLIC_TAVUE_SUPABASE_PUBLISHABLE_KEY:-}" ]]; then
