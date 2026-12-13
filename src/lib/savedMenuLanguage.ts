@@ -55,11 +55,13 @@ export async function translateSavedMenu(
   language: string,
   signal: AbortSignal,
   onProgress?: (value: TranslationProgress) => void,
-  options?: { forceOnline?: boolean; compact?: boolean },
+  options?: { forceOnline?: boolean; compact?: boolean; onBatch?: (start: number, rows: DishCopy[]) => void },
 ): Promise<{ rows: DishCopy[]; route: "iphone" | "cloud" | "original"; fallbackReason?: InstalledFallback }> {
   const input = options?.compact ? dishes.map(compactTranslationInput) : dishes;
-  const polish = (rows: DishCopy[]) => rows.map((copy, index) => polishMenuCopy(
-    options?.compact ? restoreCompactTranslation(dishes[index], copy) : copy, dishes[index], language));
+  const polish = (rows: DishCopy[], start = 0) => rows.map((copy, index) => {
+    const dish = dishes[start + index];
+    return polishMenuCopy(options?.compact ? restoreCompactTranslation(dish, copy) : copy, dish, language);
+  });
   if (signal.aborted) throw new Error("Translation cancelled");
   if (options?.compact && sourceLanguage === language) {
     return { rows: polish(input.map(dish => ({ ...dish, category: dish.category ?? null }))), route: "original" };
@@ -69,8 +71,14 @@ export async function translateSavedMenu(
   if (installed?.ok) return { rows: polish(installed.dishes), route: "iphone" };
   if (!origin) throw new Error("Translation unavailable");
   const clientId = await getClientId();
-  const rows = await runMenuTranslationBatches(dishes.length, BATCH_SIZE, signal, async start => {
-    const rows = input.slice(start, start + BATCH_SIZE).map((dish, i) => ({
+  // Size batches by content. Short name-only menus can use the full 20-row
+  // endpoint capacity. Long descriptions retain the conservative limit.
+  const batchSize = input.every(dish => !dish.ingredients?.length && !dish.worth_it &&
+    (dish.description?.length ?? 0) <= 64 && dish.original_name.length <= 64 &&
+    (dish.translated_name?.length ?? 0) <= 64 && (dish.original_category || dish.category || "").length <= 48)
+    ? (input.length <= 20 ? BATCH_SIZE : Math.min(20, Math.ceil(input.length / 2))) : BATCH_SIZE;
+  const rows = await runMenuTranslationBatches(dishes.length, batchSize, signal, async start => {
+    const rows = input.slice(start, start + batchSize).map((dish, i) => ({
       id: start + i, original_name: dish.original_name.slice(0, 200),
       translated_name: (dish.translated_name ?? "").slice(0, 200),
       category: (dish.original_category || dish.category || "").slice(0, 100),
@@ -89,9 +97,12 @@ export async function translateSavedMenu(
       || rows.some(({ id }, index) => payload.rows?.[index]?.id !== id || !validCopy(payload.rows[index]))) {
       throw new Error("Incomplete translation");
     }
-    return payload.rows.map(pickDishCopy);
+    if (signal.aborted) throw new Error("Translation cancelled");
+    const verified = polish(payload.rows.map(pickDishCopy), start);
+    options?.onBatch?.(start, verified);
+    return verified;
   }, onProgress);
-  return { rows: polish(rows), route: "cloud", fallbackReason: installed?.reason };
+  return { rows, route: "cloud", fallbackReason: installed?.reason };
 }
 
 const labelCopy = {

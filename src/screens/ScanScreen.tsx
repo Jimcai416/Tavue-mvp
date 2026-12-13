@@ -1,3 +1,5 @@
+import { likelyEnglish, quickLabels } from "../lib/earlyMenu";
+import { previewEnglishNames } from "../lib/installedMenuTranslation";
 import { readPreviewPage } from "../lib/compactScanCrops";
 import { previewNames } from "../lib/scanPreview";
 import MuffinPage from "../components/MuffinPage";
@@ -202,7 +204,7 @@ export default function ScanScreen({
   const [showAppearance, setShowAppearance] = useState(false);
   const [pageReview, setPageReview] = useState<ImagePicker.ImagePickerAsset[] | null>(null);
   const [reviewCamera, setReviewCamera] = useState(true);
-  const [preview, setPreview] = useState<string[]>([]);
+  const [preview, setPreview] = useState<{name: string; label: string}[]>([]);
   const [scanLanguage, setScanLanguage] = useState("");
   const reduceMotion = useReducedMotion();
   const nod = useRef(new Animated.Value(0)).current;
@@ -379,6 +381,13 @@ export default function ScanScreen({
     };
     // Prepare locally during review. Never upload until Scan is confirmed.
     const warm = new WeakMap<ImagePicker.ImagePickerAsset, Promise<Awaited<ReturnType<typeof prepareMenuImage>> | null>>();
+    type Prepared = Awaited<ReturnType<typeof prepareMenuImage>>;
+    const pages = new WeakMap<Prepared, {uri: string; width: number; height: number}>();
+    function localPage(photo: Prepared) {
+      const page = pages.get(photo) ?? {uri: photo.previewUri, width: photo.width, height: photo.height};
+      pages.set(photo, page);
+      return page;
+    }
     let assets: ImagePicker.ImagePickerAsset[] = [];
     if (ticketHome) {
       while (true) {
@@ -389,6 +398,9 @@ export default function ScanScreen({
         for (const asset of assets) {
           if (!warm.has(asset)) warm.set(asset, prepareMenuImage(asset).catch(() => null));
         }
+        // Start Vision while the user reviews the first page. Its WeakMap
+        // entry is shared with the crop planner, including after page removal.
+        void warm.get(assets[0])?.then(photo => photo && readPreviewPage(localPage(photo))).catch(() => {});
         const review = await reviewPages(assets, fromCamera);
         assets = review.pages;
         if (review.action === "cancel") return;
@@ -436,18 +448,52 @@ export default function ScanScreen({
     setBusy(true);
 
     const phaseStarted: Partial<Record<ScanProgressPhase, number>> = { prepare: startedAt };
+    let firstPreviewMs: number | undefined;
+    let firstLabelMs: number | undefined;
+    const previewController = new AbortController();
     const ticker = setInterval(() => {
       setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000));
     }, 1000);
 
     try {
-      const preparedPages = await Promise.all(assets.map(async asset => (await warm.get(asset)) ?? prepareMenuImage(asset)));
-      const localPages = preparedPages.map(page => ({uri: page.previewUri, width: page.width, height: page.height}));
-      if (ticketHome && localPages.length && !controller.signal.aborted) {
-        void readPreviewPage(localPages[0]).then(lines => {
-          if (requestRef.current === controller && !controller.signal.aborted) setPreview(previewNames(lines));
-        }).catch(() => {});
+      const preparing = assets.map(async asset => (await warm.get(asset)) ?? prepareMenuImage(asset));
+      if (ticketHome) {
+        const active = () => requestRef.current === controller && !controller.signal.aborted && !previewController.signal.aborted;
+        void (async () => {
+          const names = new Set<string>();
+          // No dependency from the upload to this task. If the first page is
+          // a cover, continue on to the next page instead of showing nothing.
+          for (const pending of preparing) {
+            const photo = await pending;
+            if (!active()) return;
+            const found = previewNames(await readPreviewPage(localPage(photo)));
+            if (!active()) return;
+            for (const name of found) {
+              names.add(name);
+              if (names.size === 12) break;
+            }
+            if (names.size >= 3) break;
+          }
+          if (!active() || !names.size) return;
+          const list = [...names];
+          const labels = quickLabels(list, history, requestedLanguage);
+          const publish = () => {
+            if (!active()) return;
+            firstPreviewMs ??= Date.now() - startedAt;
+            if (labels.some(Boolean)) firstLabelMs ??= Date.now() - startedAt;
+            setPreview(list.map((name, i) => ({ name, label: labels[i] })));
+          };
+          publish();
+          if (!likelyEnglish(list) || requestedLanguage === "English") return;
+          const missing = list.flatMap((_, i) => labels[i] ? [] : [i]);
+          const local = await previewEnglishNames(missing.map(i => list[i]), requestedLanguage, previewController.signal);
+          if (!local || !active()) return;
+          missing.forEach((i, n) => { if (list[i] !== local[n]) labels[i] = local[n]; });
+          publish();
+        })().catch(() => { /* The final scan is independent of local hints. */ });
       }
+      const preparedPages = await Promise.all(preparing);
+      const localPages = preparedPages.map(localPage);
       const result = await scanMenuPages(
         preparedPages.map((page) => ({
           base64: page.base64,
@@ -487,6 +533,7 @@ export default function ScanScreen({
         setFailedScan({queuedId: error instanceof ScanError ? error.queuedId : undefined, message: error?.message || t("scanErrBody"), camera: fromCamera});
       }
     } finally {
+      previewController.abort();
       clearInterval(ticker);
       if (__DEV__) {
         const stop = Date.now();
@@ -494,7 +541,7 @@ export default function ScanScreen({
         const finishStart = phaseStarted.finish;
         // Diagnostic timings only: no user/device identifiers or menu data.
         console.info("[Tavue scan timing]", {
-          pageCount: assets.length,
+          pageCount: assets.length, firstPreviewMs, firstLabelMs,
           prepareMs: (networkStart ?? stop) - startedAt,
           requestMs: networkStart === undefined ? null : (finishStart ?? stop) - networkStart,
           finishMs: finishStart === undefined ? null : stop - finishStart,
@@ -559,8 +606,11 @@ export default function ScanScreen({
             {ticketHome && <Text style={styles.readingTime}>{t("scanTabs")}</Text>}
             {!!preview.length && <View style={{width: "100%", marginTop: 22}}>
               <Text style={{fontFamily: fonts.bodySemibold, color: colors.accentStrong, marginBottom: 8}}>{t("scanPreview")}</Text>
-              {preview.map(name => <Text key={name} style={{borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line,
-                paddingVertical: 12, color: colors.text, fontSize: 16, fontFamily: fonts.bodyMedium}}>{name}</Text>)}
+              {preview.map(({name, label}) => <View key={name} style={{borderTopWidth: StyleSheet.hairlineWidth,
+                borderColor: colors.line, paddingVertical: 10, gap: 3}}>
+                <Text style={{color: colors.text, fontSize: 17, fontFamily: fonts.bodySemibold}}>{label || name}</Text>
+                {!!label && <Text style={{color: colors.muted, fontSize: 14, fontFamily: fonts.body}}>{name}</Text>}
+              </View>)}
             </View>}
           {showGuestTip && <View style={styles.fastScanTip} testID="tavue.scan.guest-fast-tip">
 

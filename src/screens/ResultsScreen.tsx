@@ -124,6 +124,9 @@ export default function ResultsScreen({
   const [languageExpanded, setLanguageExpanded] = useState(false);
   const [offlineOffer, setOfflineOffer] = useState<{ code: string; phase: "checking" | "supported" | "unsupported" | "downloading" | "incomplete" } | null>(null);
   const offlineRequest = React.useRef(0);
+  // Interim names are display-only. Cart, detail, history and provider
+  // identity stay bound to the last complete translation until commit.
+  const [incomingNames, setIncomingNames] = useState<Map<Dish, string> | null>(null);
   const [languagePending, setLanguagePending] = useState<({ code: string } & TranslationProgress) | null>(null);
   const [languageError, setLanguageError] = useState<{ code: string; forceOnline: boolean } | null>(null);
   const [languageTiming, setLanguageTiming] = useState<{ route: "iphone" | "cloud"; seconds: string; fallbackReason?: "missing_languages" | "unsupported" | "timed_out" | "engine_failure" } | null>(null);
@@ -213,6 +216,7 @@ export default function ResultsScreen({
     const request = translationAbort.current;
     translationAbort.current = null;
     request?.abort();
+    setIncomingNames(null);
     setLanguagePending(null);
   }
 
@@ -269,7 +273,14 @@ export default function ResultsScreen({
     try {
       const translated = await translateSavedMenu(result.dishes, printedSource, code, controller.signal, progress => {
         if (translationAbort.current === controller) setLanguagePending({ code, ...progress });
-      }, { forceOnline, compact: compactScan });
+      }, { forceOnline, compact: compactScan, onBatch: (start, rows) => {
+        if (controller.signal.aborted || translationAbort.current !== controller) return;
+        setIncomingNames(previous => {
+          const next = new Map(previous);
+          rows.forEach((row, i) => next.set(result.dishes[start + i], row.translated_name));
+          return next;
+        });
+      } });
       if (translationAbort.current !== controller) return;
       if (controller.signal.aborted) throw new Error("Translation timed out");
       const next = { choice: code, translated: { ...languageView.translated, [code]: translated.rows } };
@@ -288,6 +299,7 @@ export default function ResultsScreen({
       clearTimeout(timer);
       if (translationAbort.current === controller) {
         translationAbort.current = null;
+        setIncomingNames(null);
         setLanguagePending(null);
       }
     }
@@ -474,7 +486,7 @@ export default function ResultsScreen({
     <View style={styles.container}>
       <Animated.SectionList<Dish[]>
         sections={sections}
-        extraData={displayDishes}
+        extraData={incomingNames ?? displayDishes}
         keyExtractor={(row) => dishKey(row[0])}
         stickySectionHeadersEnabled={false}
         showsVerticalScrollIndicator={false}
@@ -626,7 +638,7 @@ export default function ResultsScreen({
           <View style={{ flexDirection: "row" }}>
             {row.map(item => (
               <View key={dishKey(item)} style={{ width: `${100 / columns}%` }}>
-                <DishCard dish={presentedDish(item)} photoDish={item} originalOnly={choice === ORIGINAL_MENU} personalRisk={riskFlags(item, foodProfile).length > 0} dietFit={showDietFit(item, foodProfile)}
+                <DishCard dish={presentedDish(item)} interimName={incomingNames?.get(item)} photoDish={item} originalOnly={choice === ORIGINAL_MENU} personalRisk={riskFlags(item, foodProfile).length > 0} dietFit={showDietFit(item, foodProfile)}
                   onPress={() => { void track("dish_detail_opened", { source: "card" }); setSelected(item); prioritizePhoto(item); }}
                   onAdd={() => addToOrder(item, "card")}
                   convertedPrice={showConverted ? convertedPriceForDish(item) : null} qty={qtyOf(item)} />

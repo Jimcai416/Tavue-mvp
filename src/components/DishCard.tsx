@@ -57,6 +57,7 @@ export function DishFlagPill({ flag }: { flag: DishFlag }) {
 export default function DishCard({
   dish,
   photoDish,
+  interimName,
   originalOnly = false,
   onPress,
   onAdd,
@@ -67,6 +68,7 @@ export default function DishCard({
 }: {
   dish: Dish;
   photoDish?: Dish;
+  interimName?: string;
   originalOnly?: boolean;
   onPress?: () => void;
   onAdd?: () => void;
@@ -116,9 +118,9 @@ export default function DishCard({
 
       <View style={styles.body}>
         <Text style={styles.originalName} numberOfLines={2}>
-          {originalOnly ? dish.original_name : dish.translated_name || dish.original_name}
+          {interimName || (originalOnly ? dish.original_name : dish.translated_name || dish.original_name)}
         </Text>
-        {!originalOnly && !!dish.translated_name && dish.translated_name !== dish.original_name &&
+        {(interimName ? interimName !== dish.original_name : !originalOnly && !!dish.translated_name && dish.translated_name !== dish.original_name) &&
           <Text style={styles.translatedName} numberOfLines={2}>{dish.original_name}</Text>}
         {!!(dish.price || convertedPrice) && <View style={styles.priceGroup}>
           {!!dish.price && <Text style={styles.priceText}>{dish.price}</Text>}
@@ -130,7 +132,7 @@ export default function DishCard({
             <Text style={styles.riskText}>{dietaryLabel(getUiLanguage(), "allergenWarning")}</Text>
           </View>
         )}
-        {!!dish.printed_note && !personalRisk && !originalOnly &&
+        {!!dish.printed_note && !personalRisk && !originalOnly && !interimName &&
           <Text style={styles.description} numberOfLines={1}>{dish.printed_note_translated || dish.printed_note}</Text>}
         {dietFit && !personalRisk && (
           <Text style={[styles.dietNote, dietFit === "possible" && styles.dietPossible]}>
