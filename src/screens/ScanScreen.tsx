@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Alert,
   Animated,
   Easing,
@@ -43,7 +42,6 @@ import {
 } from "../lib/currency";
 import { SIDE_NAVIGATION_WIDTH, useAdaptiveLayout } from "../components/AdaptiveLayout";
 import MenuPageReview, { type ReviewAction } from "../components/MenuPageReview";
-import ScanPreviewSweep from "../components/ScanPreviewSweep";
 import HomeDrawer from "../components/HomeDrawer";
 import { homeDrawerWidth } from "../components/homeDrawerMotion";
 import { useHomeDrawerMotion } from "../components/useHomeDrawerMotion";
@@ -149,38 +147,6 @@ function HomeActionIcon({ album }: { album?: boolean }) {
   );
 }
 
-function LoadingStep({
-  label,
-  index,
-  activeIndex,
-}: {
-  label: string;
-  index: number;
-  activeIndex: number;
-}) {
-  const styles = useThemeStyles(createStyles);
-  const complete = index < activeIndex;
-  const active = index === activeIndex;
-
-  return (
-    <View style={styles.loadingStep}>
-      <View
-        style={[
-          styles.loadingDot,
-          (complete || active) && styles.loadingDotActive,
-        ]}
-      >
-        <Text style={[styles.loadingDotText, (complete || active) && styles.loadingDotTextActive]}>
-          {complete ? "✓" : index + 1}
-        </Text>
-      </View>
-      <Text style={[styles.loadingStepText, active && styles.loadingStepTextActive]}>
-        {label}
-      </Text>
-    </View>
-  );
-}
-
 // A warm tab switch must not replay the cold-start boarding pass entrance.
 let ticketIntroShown = false;
 
@@ -227,7 +193,6 @@ export default function ScanScreen({
   const [busy, setBusy] = useState(false);
   const [scanPhase, setScanPhase] = useState<ScanProgressPhase>("prepare");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [showAppearance, setShowAppearance] = useState(false);
   const [pageReview, setPageReview] = useState<ImagePicker.ImagePickerAsset[] | null>(null);
   const [reviewCamera, setReviewCamera] = useState(true);
@@ -433,7 +398,6 @@ export default function ScanScreen({
 
     const controller = new AbortController();
     requestRef.current = controller;
-    setPreviewUri(assets[0].uri);
     setScanPhase("prepare");
     setElapsedSeconds(0);
     wantsFastScan.current = false;
@@ -447,7 +411,6 @@ export default function ScanScreen({
 
     try {
       const preparedPages = await Promise.all(assets.map(prepareMenuImage));
-      setPreviewUri(preparedPages[0].previewUri);
       const result = await scanMenuPages(
         preparedPages.map((page) => ({
           base64: page.base64,
@@ -501,7 +464,6 @@ export default function ScanScreen({
         });
       }
       requestRef.current = null;
-      setPreviewUri(null);
       setBusy(false);
       refreshAllowance();
     }
@@ -531,40 +493,18 @@ export default function ScanScreen({
           </Pressable>
         </View>
 
-        <View style={[styles.previewCard, short && styles.previewCardShort]}>
-          {previewUri ? (
-            <Image source={{ uri: previewUri }} style={styles.previewImage} resizeMode="cover" />
-          ) : null}
-          <View style={styles.previewShade} />
-          <ScanPreviewSweep />
-          <Image source={require("../../assets/brand/muffin-scan.png")} accessible={false}
-            style={{ position: "absolute", right: 12, top: 8, width: short ? 82 : 120, height: short ? 82 : 120 }} />
-          <View style={styles.previewBadge}>
-            <ActivityIndicator size="small" color={colors.onAccent} />
-            <Text style={styles.previewBadgeText}>{steps[loadingLine]}</Text>
-          </View>
-        </View>
-
-        <View style={styles.loadingPanel}>
-          <Text style={styles.loadingTitle}>{t("makingMenuClear")}</Text>
-          <Text style={styles.loadingSub}>{t("loadingSub").replace("{seconds}", String(elapsedSeconds))}</Text>
-          <View
-            accessibilityRole="progressbar"
-            accessibilityLiveRegion="polite"
-            accessibilityLabel={steps[loadingLine]}
-            style={styles.loadingProgress}
-          >
-            {steps.map((label, index) => (
-              <View
-                key={label}
-                style={[
-                  styles.loadingSegment,
-                  index < loadingLine && styles.loadingSegmentDone,
-                  index === loadingLine && styles.loadingSegmentActive,
-                ]}
-              />
-            ))}
-          </View>
+        <ScrollView testID="tavue.scan.progress" showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingBottom: short ? 24 : 72 }}>
+          <View style={styles.reading}>
+            <Image accessible={false} resizeMode="contain" source={require("../../assets/brand/muffin-scan.png")}
+              style={{ width: "100%", height: Math.min(228, windowHeight * 0.26) }} />
+            <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.readingTitle}>{steps[loadingLine]}</Text>
+            <Text style={styles.readingLanguage}>{t("langTitle")} · {getLanguageLabel()}</Text>
+            <View accessibilityRole="progressbar" accessibilityLabel={steps[loadingLine]}
+              accessibilityValue={{ text: (loadingLine + 1) + " / " + steps.length }} style={styles.readingTrack}>
+              {steps.map((_, i) => <View key={i} style={{ flex: 1, backgroundColor: i <= loadingLine ? colors.primaryAction : colors.line }} />)}
+            </View>
+            <Text style={styles.readingTime}>{t("loadingSub").replace("{seconds}", String(elapsedSeconds))}</Text>
           {showGuestTip && <View style={styles.fastScanTip} testID="tavue.scan.guest-fast-tip">
             <Text style={styles.fastScanTipTitle}>{t("fastScanTipTitle")}</Text>
             <Text style={styles.fastScanTipBody}>{t("fastScanTipBody")}</Text>
@@ -574,17 +514,8 @@ export default function ScanScreen({
                 <Text style={styles.fastScanTipLink}>{t("fastScanLearn")} ›</Text>
               </Pressable>}
           </View>}
-          {(!short || !showGuestTip) && <View style={styles.loadingSteps}>
-            {steps.map((label, index) => (
-              <LoadingStep
-                key={label}
-                label={label}
-                index={index}
-                activeIndex={loadingLine}
-              />
-            ))}
-          </View>}
-        </View>
+          </View>
+        </ScrollView>
       </View>
     );
   }
@@ -1566,92 +1497,17 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     fontSize: 13,
     color: colors.muted,
   },
-  previewCard: {
-    height: 300,
-    borderRadius: radius.card,
-    overflow: "hidden",
-    backgroundColor: colors.line,
-    position: "relative",
-  },
-  previewCardShort: { height: 185 },
-  previewImage: { width: "100%", height: "100%" },
-  previewShade: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: colors.imageShade,
-  },
-  previewBadge: {
-    position: "absolute",
-    left: space(3),
-    bottom: space(3),
-    maxWidth: "90%",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space(2),
-    backgroundColor: colors.accent,
-    borderRadius: radius.pill,
-    paddingHorizontal: space(3),
-    paddingVertical: space(2),
-  },
-  previewBadgeText: {
-    flexShrink: 1,
-    fontFamily: fonts.bodySemibold,
-    color: colors.onAccent,
-    fontSize: 11,
-  },
-  loadingPanel: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: radius.card,
-    padding: space(5),
-    marginTop: space(4),
-  },
-  loadingTitle: {
-    fontFamily: fonts.display,
-    fontSize: 28,
-    lineHeight: 31,
-    color: colors.text,
-  },
-  loadingSub: {
-    fontFamily: fonts.body,
-    fontSize: 11,
-    color: colors.muted,
-    marginTop: space(1),
-  },
-  loadingProgress: { flexDirection: "row", gap: space(2), marginTop: space(3) },
-  loadingSegment: { flex: 1, height: 3, borderRadius: radius.pill, backgroundColor: colors.line },
-  loadingSegmentDone: { backgroundColor: colors.accent },
-  loadingSegmentActive: { backgroundColor: colors.accent, opacity: 0.55 },
-  loadingSteps: { gap: space(3), marginTop: space(3) },
+  reading: { alignSelf: "center", width: "100%", maxWidth: 420, alignItems: "center", paddingHorizontal: 12 },
+  readingTitle: { fontFamily: fonts.bodyBold, fontSize: 24, lineHeight: 32, textAlign: "center", color: colors.text, marginTop: 18 },
+  readingLanguage: { fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.muted, marginTop: 10, textAlign: "center" },
+  readingTrack: { flexDirection: "row", height: 5, width: "86%", borderRadius: 3, overflow: "hidden", gap: 3, marginVertical: 22 },
+  readingTime: { fontFamily: fonts.body, color: colors.muted, fontSize: 14 },
   fastScanHomeLabel: { color: colors.muted, fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 17, marginTop: space(2), marginLeft: space(2) },
   fastScanTip: { gap: space(1), marginTop: space(3), borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingTop: space(2) },
   fastScanTipTitle: { color: colors.text, fontFamily: fonts.bodySemibold, fontSize: 13, lineHeight: 18 },
   fastScanTipBody: { color: colors.muted, fontFamily: fonts.body, fontSize: 12, lineHeight: 17 },
   fastScanTipAction: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   fastScanTipLink: { color: colors.accentStrong, fontFamily: fonts.bodySemibold, fontSize: 12 },
-  loadingStep: { flexDirection: "row", alignItems: "center", gap: space(3) },
-  loadingDot: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    borderWidth: 1,
-    borderColor: colors.lineStrong,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  loadingDotActive: { borderColor: colors.accent, backgroundColor: colors.accentWash },
-  loadingDotText: {
-    fontFamily: fonts.bodySemibold,
-    fontSize: 10,
-    color: colors.muted,
-  },
-  loadingDotTextActive: { color: colors.accentStrong },
-  loadingStepText: {
-    fontFamily: fonts.body,
-    fontSize: 13,
-    color: colors.muted,
-  },
-  loadingStepTextActive: { fontFamily: fonts.bodySemibold, color: colors.text },
   modalBackdrop: {
     flex: 1,
     backgroundColor: colors.overlay,

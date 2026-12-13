@@ -160,6 +160,7 @@ export default function SettingsPane({ pane, setPane, currency, onCurrency, onFo
   return (<View style={styles.flow} testID="tavue.settings.flow">
             {pane === "settings" && <>
               {row(t("appearanceTitle"), () => setPane("appearance"), t(modeLabels[mode]))}
+              <Text style={styles.group}>{t("menuGuide")}</Text>
               {row(t("appLanguageTitle"), () => setPane("ui"), followsSystemLanguage() ? t("appearanceSystem") : getUiLanguageLabel())}
               {row(t("langTitle"), () => setPane("translation"), getLanguageLabel())}
               {offlineShortcut && hasInstalledMenuTranslation && row(copy.title, openOffline)}
@@ -210,14 +211,15 @@ export default function SettingsPane({ pane, setPane, currency, onCurrency, onFo
 }
 
 const createStyles = (c: ThemeColors) => StyleSheet.create({
+  group: { fontFamily: fonts.bodyBold, fontSize: 19, color: c.text, marginTop: 22, marginBottom: 6 },
   flow: { rowGap: settingsRhythm.rowGap },
   languagePair: { rowGap: settingsRhythm.rowGap },
   downloadSection: { rowGap: space(2), paddingBottom: space(2) },
   row: { flexDirection: "row", alignItems: "center", minHeight: settingsRhythm.rowMinHeight, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: c.line, gap: 8 },
   rowPressed: { backgroundColor: c.activeGlass },
   copy: { flex: 1, minWidth: 0 },
-  label: { color: c.text, fontFamily: fonts.bodySemibold, fontSize: 15 },
-  value: { color: c.muted, fontFamily: fonts.body, fontSize: 12, flexShrink: 1, textAlign: "right" },
+  label: { color: c.text, fontFamily: fonts.bodyMedium, fontSize: 16 },
+  value: { color: c.accentStrong, fontFamily: fonts.bodyMedium, fontSize: 14, flexShrink: 1, textAlign: "right" },
   detail: { color: c.muted, fontFamily: fonts.body, fontSize: 12, marginVertical: 3 },
   chevron: { minWidth: 16, fontSize: 17, color: c.muted },
   selected: { color: c.accentStrong },

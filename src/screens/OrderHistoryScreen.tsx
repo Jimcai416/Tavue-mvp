@@ -92,7 +92,7 @@ function itemCount(order: SavedOrder): number {
   return order.lines.reduce((total, line) => total + line.qty, 0);
 }
 
-function ContributionImage({ uri }: { uri: string }) {
+function ContributionImage({ uri, thumbnail = false }: { uri: string; thumbnail?: boolean }) {
   const styles = useThemeStyles(createStyles);
   const colors = useColors();
   const [resolvedUri, setResolvedUri] = useState<string | null>(
@@ -113,14 +113,15 @@ function ContributionImage({ uri }: { uri: string }) {
     };
   }, [uri]);
 
+  const imageStyle = thumbnail ? styles.historyPhoto : styles.contributionImage;
   if (!resolvedUri) {
     return (
-      <View style={[styles.contributionImage, styles.contributionImageLoading]}>
+      <View style={[imageStyle, styles.contributionImageLoading]}>
         <ActivityIndicator color={colors.accent} />
       </View>
     );
   }
-  return <Image source={{ uri: resolvedUri }} style={styles.contributionImage} />;
+  return <Image source={{ uri: resolvedUri }} style={imageStyle} />;
 }
 
 function confirmOrderDeletion({
@@ -713,6 +714,7 @@ export default function OrderHistoryScreen({
           }
           renderItem={({ item, index }) => {
             const photos = contributionCount(item);
+            const cover = item.lines.find(line => line.contribution?.localUri)?.contribution?.localUri;
             const day = orderDayKey(item.createdAt);
             const dayLabel = compactHistory && day && (index === 0 || orderDayKey(displayOrders[index - 1].createdAt) !== day)
               ? formatOrderDate(item.createdAt) : null;
@@ -733,7 +735,8 @@ export default function OrderHistoryScreen({
               >
                 {compactHistory ? <View style={styles.compactRowContent}>
                   <View style={styles.historyBadge} accessibilityElementsHidden>
-                    <Text style={styles.historyBadgeText}>{title.trim().slice(0, 2).toUpperCase()}</Text>
+                    {cover ? <ContributionImage thumbnail key={cover} uri={cover} /> :
+                      <Image source={require("../../assets/brand/muffin-pasta.png")} style={{ width: 60, height: 60 }} />}
                   </View>
                   <View style={styles.orderIdentity}>
                     <Text style={styles.compactOrderName} numberOfLines={1}>{title}</Text>
@@ -1056,23 +1059,23 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   rootTitle: { ...rootTabTitle, color: colors.text },
   compactTitle: { fontSize: 29, lineHeight: 38 },
   historyDay: {
-    color: colors.muted, fontFamily: fonts.mono, fontSize: 10, letterSpacing: 1,
-    paddingTop: 16, paddingBottom: 7, textTransform: "uppercase",
+    color: colors.text, fontFamily: fonts.bodyBold, fontSize: 19, paddingTop: 21, paddingBottom: 8,
   },
   compactSwipeShadow: { backgroundColor: "transparent", borderRadius: radius.image },
   compactSwipeShell: { borderRadius: radius.image },
   compactOrderCard: {
-    minHeight: 58, paddingVertical: 10, paddingHorizontal: 5, borderWidth: 0,
+    minHeight: 88, paddingVertical: 14, paddingHorizontal: 0, borderWidth: 0,
     borderBottomWidth: StyleSheet.hairlineWidth, borderRadius: 0, backgroundColor: colors.background,
   },
   compactRowContent: { flexDirection: "row", alignItems: "center", gap: 10 },
   historyBadge: {
-    width: 34, height: 34, borderRadius: 9, backgroundColor: colors.menuLocaleFill,
+    width: 62, height: 62, borderRadius: 14, overflow: "hidden", backgroundColor: colors.menuLocaleFill,
     alignItems: "center", justifyContent: "center",
   },
+  historyPhoto: { width: 62, height: 62 },
   historyBadgeText: { color: colors.accentStrong, fontFamily: fonts.mono, fontSize: 11 },
-  compactOrderName: { fontFamily: fonts.bodySemibold, fontSize: 15, color: colors.text, paddingTop: 1 },
-  compactSummary: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, marginTop: 2 },
+  compactOrderName: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.text, paddingTop: 1 },
+  compactSummary: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, marginTop: 2 },
   compactChevron: { color: colors.muted, fontFamily: fonts.body, fontSize: 20 },
   rewardIntro: {
     flexDirection: "row",
@@ -1190,7 +1193,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   detailMeta: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: space(4) },
   detailDate: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
   detailCount: { fontFamily: fonts.mono, fontSize: 9, color: colors.accentStrong, textTransform: "uppercase" },
-  restaurantCard: { backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, padding: space(4) },
+  restaurantCard: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingVertical: 18 },
   fieldLabel: { fontFamily: fonts.bodyBold, color: colors.text, fontSize: 14 },
   fieldHelp: { fontFamily: fonts.body, color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 2 },
   restaurantRow: { flexDirection: "row", gap: space(2), marginTop: space(3) },
@@ -1203,7 +1206,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   detailHeadingRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginTop: space(7), marginBottom: space(3) },
   detailEyebrow: { fontFamily: fonts.mono, fontSize: 8, letterSpacing: 1.2, color: colors.accentStrong },
   detailHeading: { fontFamily: fonts.display, fontSize: 25, color: colors.text },
-  dishCard: { ...shadow.card, backgroundColor: colors.surface, borderRadius: radius.card, borderWidth: 1, borderColor: colors.line, padding: space(4), marginBottom: space(3) },
+  dishCard: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingVertical: 18 },
   dishHeader: { flexDirection: "row", gap: space(3), alignItems: "flex-start" },
   qtyBadge: { minWidth: 36, height: 36, borderRadius: 18, backgroundColor: colors.accentWash, alignItems: "center", justifyContent: "center" },
   qtyText: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.accentStrong },

@@ -99,6 +99,15 @@ function usesLatinPromptFont(menuLanguage: string): boolean {
   ].some((script) => language.includes(script));
 }
 
+function serverTotalLabel(language: string) {
+  const labels = [
+    [/italian/i, "Totale"], [/french|spanish/i, "Total"], [/japanese/i, "合計"],
+    [/korean/i, "합계"], [/thai/i, "รวม"], [/traditional|cantonese/i, "合計"],
+    [/chinese|mandarin/i, "合计"],
+  ] as const;
+  return labels.find(([match]) => match.test(language))?.[1] ?? "Total";
+}
+
 function serverHeadingFor(menuLanguage: string): string {
   const language = menuLanguage.toLowerCase();
   const headings = [
@@ -229,7 +238,7 @@ export function ServerOrderView({
 
       <ScrollView style={styles.serverScroll} contentContainerStyle={styles.serverScrollContent} showsVerticalScrollIndicator={false}>
         <View style={[styles.serverPaper, tableTicket && styles.tableTicket, nightTicket && styles.tableTicketNight, bright && styles.serverPaperBright]}>
-          {tableTicket && <View style={[styles.ticketRule, nightTicket && styles.ticketRuleNight]} />}
+
           <Text style={[styles.paperEyebrow, nightTicket && styles.ticketKickerNight]}>{menuLanguage || "MENU"}</Text>
           <Text style={[styles.paperHeading, usesLatinPromptFont(menuLanguage) && styles.paperHeadingLatin, nightTicket && styles.ticketInkNight]}>{heading}</Text>
           <Text style={[styles.serverPrompt, nightTicket && styles.ticketSubNight]}>{prompt}</Text>
@@ -239,8 +248,8 @@ export function ServerOrderView({
             return <View key={lineKey({ dish, qty })} style={[styles.tableTicketRow, nightTicket && styles.ticketRowNight]}>
               {showCategory && <Text style={[styles.tableCategory, nightTicket && styles.ticketSubNight]}>{category}</Text>}
               <View style={styles.tableLine}>
+                <Text style={[styles.tableQty, nightTicket && styles.ticketKickerNight]}>{qty} ×</Text>
                 <Text style={[styles.tableOriginal, nightTicket && styles.ticketInkNight]}>{dish.original_name}</Text>
-                <Text style={[styles.tableQty, nightTicket && styles.ticketInkNight]}>×{qty}</Text>
               </View>
             </View>;
           }) : lines.map(({ dish, qty }) => {
@@ -256,10 +265,10 @@ export function ServerOrderView({
               </View>
             );
           })}
-          {!tableTicket && total ? (
+          {total && (!tableTicket || !total.startsWith("≈")) ? (
             <View style={styles.paperTotal}>
-              <Text style={styles.paperTotalText}>{t("totalWord")}</Text>
-              <Text style={styles.paperTotalText}>{total}</Text>
+              <Text style={[styles.paperTotalText, nightTicket && styles.ticketInkNight]}>{serverTotalLabel(menuLanguage)}</Text>
+              <Text style={[styles.paperTotalText, nightTicket && styles.ticketInkNight]}>{total}</Text>
             </View>
           ) : null}
         </View>
@@ -363,12 +372,11 @@ export default function OrderCart({
           renderItem={({ item }) => (
             <View style={styles.line}>
               <View style={styles.lineCopy}>
-                <Text style={styles.lineName} numberOfLines={1}>
-                  {item.dish.original_name}
-                </Text>
-                <Text style={styles.lineSub} numberOfLines={1}>
-                  {item.dish.translated_name}
-                  {item.dish.price ? `  ·  ${item.dish.price}` : ""}
+                <Text style={styles.lineName}>{item.dish.translated_name || item.dish.original_name}</Text>
+                {!!item.dish.translated_name && item.dish.translated_name !== item.dish.original_name &&
+                  <Text style={styles.lineSub}>{item.dish.original_name}</Text>}
+                <Text style={styles.linePrice}>
+                  {item.dish.price || ""}
                   {showConverted && convertedPriceForDish(item.dish)
                     ? `  ·  ${convertedPriceForDish(item.dish)}`
                     : ""}
@@ -491,12 +499,13 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: space(3),
-    paddingVertical: space(2.5),
-    borderBottomWidth: 1,
+    paddingVertical: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.line,
   },
   lineCopy: { flex: 1, minWidth: 0 },
-  lineName: { fontFamily: fonts.bodySemibold, fontSize: 15, color: colors.text },
+  linePrice: { color: colors.accentStrong, fontFamily: fonts.bodyMedium, fontSize: 15, marginTop: 5 },
+  lineName: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.text },
   lineSub: {
     fontFamily: fonts.body,
     fontSize: 12,
@@ -507,13 +516,13 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     flexShrink: 0,
-    gap: space(2.5),
+    gap: 5,
   },
   stepBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    borderWidth: 1.5,
+    width: 38,
+    height: 44,
+    borderRadius: 12,
+    backgroundColor: colors.menuLocaleFill,
     borderColor: colors.accent,
     alignItems: "center",
     justifyContent: "center",
@@ -598,16 +607,14 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     backgroundColor: "#FFF0D6", borderColor: "#DFC6A8", borderWidth: 1,
     borderRadius: radius.card, padding: space(4), paddingBottom: space(3),
   },
-  tableTicket: { backgroundColor: "#FCF6EA", borderColor: "#DCCDB9", padding: 17, paddingBottom: 17 },
-  tableTicketNight: { backgroundColor: "#302725", borderColor: "#59483D" },
-  ticketRule: { height: 5, marginBottom: 16, borderTopWidth: 1, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: "#B28C70" },
-  ticketRuleNight: { borderColor: "#89725F" },
-  tableTicketRow: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#D3BB9D", paddingVertical: 12 },
+  tableTicket: { backgroundColor: "#FCF9F2", borderWidth: 0, borderRadius: 0, paddingHorizontal: 4, paddingVertical: 25 },
+  tableTicketNight: { backgroundColor: colors.background },
+  tableTicketRow: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: "#D3BB9D", paddingVertical: 21 },
   ticketRowNight: { borderTopColor: "#70574E" },
   tableCategory: { color: "#695248", fontFamily: fonts.mono, fontSize: 11, letterSpacing: 1.2, textTransform: "uppercase", marginBottom: 4 },
   tableLine: { flexDirection: "row", alignItems: "baseline", gap: 10 },
-  tableOriginal: { flex: 1, color: "#241D1B", fontFamily: fonts.native, fontWeight: "700", fontSize: 22, paddingVertical: 2 },
-  tableQty: { color: "#241D1B", fontFamily: fonts.bodyBold, fontSize: 22 },
+  tableOriginal: { flex: 1, color: "#241D1B", fontFamily: fonts.native, fontWeight: "700", fontSize: 26, lineHeight: 33, paddingVertical: 2 },
+  tableQty: { color: "#AE4028", fontFamily: fonts.bodyBold, fontSize: 25, minWidth: 44 },
   ticketInkNight: { color: "#FAEEE2" },
   ticketSubNight: { color: "#D1BCAF" },
   ticketKickerNight: { color: "#F0A088" },

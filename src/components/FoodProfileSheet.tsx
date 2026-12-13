@@ -90,7 +90,7 @@ export default function FoodProfileSheet({
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} disabled={saving} accessible={false} />
         <DraggableSheet style={styles.sheet} handleStyle={styles.handle} onClose={onClose}
           active={visible} disabled={saving} handleTestID="tavue.dietary.grab">
-          <Text style={styles.eyebrow}>TAVUE</Text>
+
           <Text style={styles.title} accessibilityRole="header">{label("title")}</Text>
           <Text style={styles.subtitle}>{label("intro")}</Text>
           <ScrollView showsVerticalScrollIndicator={false}>
@@ -120,23 +120,22 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.overlay },
   sheet: { maxHeight: "88%", backgroundColor: colors.background, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingHorizontal: space(5), paddingBottom: space(7) },
   handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.lineStrong },
-  eyebrow: { fontFamily: fonts.mono, fontSize: 9, letterSpacing: 1.8, color: colors.accent },
-  title: { fontFamily: fonts.display, fontSize: 34, lineHeight: 38, color: colors.text, marginTop: space(1) },
-  subtitle: { fontFamily: fonts.body, fontSize: 11, lineHeight: 17, color: colors.muted, marginTop: space(1), marginBottom: space(4) },
-  section: { fontFamily: fonts.mono, fontSize: 9, letterSpacing: 1.4, color: colors.muted, marginTop: space(3), marginBottom: space(2) },
-  preferenceGroup: { borderRadius: radius.image, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line, overflow: "hidden" },
-  preferenceRow: { minHeight: 44, justifyContent: "space-between", borderWidth: 0, borderBottomWidth: StyleSheet.hairlineWidth, borderRadius: 0, borderBottomColor: colors.line, paddingHorizontal: 12 },
-  preferenceRowActive: { backgroundColor: colors.activeGlass, borderColor: colors.line },
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: space(2) },
-  choice: { flexDirection: "row", alignItems: "center", gap: space(2), borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, borderRadius: radius.pill, paddingLeft: space(3), paddingRight: space(2), paddingVertical: space(2) },
-  choiceActive: { borderColor: colors.accent, backgroundColor: colors.activeGlass },
+  title: { fontFamily: fonts.bodyBold, fontSize: 26, lineHeight: 34, color: colors.text, marginTop: 8 },
+  subtitle: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.muted, marginVertical: 10 },
+  section: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.text, marginTop: 20, marginBottom: 8 },
+  preferenceGroup: {},
+  preferenceRow: { minHeight: 50 },
+  preferenceRowActive: { backgroundColor: colors.menuLocaleFill },
+  grid: { alignItems: "stretch" },
+  choice: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", minHeight: 50, gap: 12, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingHorizontal: 6 },
+  choiceActive: { backgroundColor: colors.menuLocaleFill },
   more: { alignSelf: "flex-start", minHeight: 40, justifyContent: "center", paddingRight: space(3) },
   moreText: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.accentStrong },
-  spicy: { flexDirection: "row", marginTop: space(4), marginBottom: space(2) },
+  spicy: { marginTop: space(4), marginBottom: space(2) },
   dim: { opacity: 0.55 },
-  choiceText: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.text },
+  choiceText: { flexShrink: 1, fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.text },
   choiceTextActive: { color: colors.accentStrong },
-  check: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.mutedSoft },
+  check: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.mutedSoft },
   checkActive: { color: colors.accent },
   done: { minHeight: 52, alignItems: "center", justifyContent: "center", backgroundColor: colors.primaryAction, borderRadius: radius.button, marginTop: space(5) },
   doneText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.onAccent },

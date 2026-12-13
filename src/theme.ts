@@ -113,8 +113,8 @@ export const rootTabTitle = {
 export const space = (n: number) => n * 4;
 
 // Shared by the in-page and sidebar settings, rather than inherited from either parent.
-export const settingsRhythm = { rowMinHeight: 49, rowGap: space(4), sectionGap: space(4) } as const;
-export const settingsTitleStyle = { fontFamily: fonts.display, fontSize: 35, lineHeight: 40 } as const;
+export const settingsRhythm = { rowMinHeight: 58, rowGap: 0, sectionGap: space(4) } as const;
+export const settingsTitleStyle = { fontFamily: fonts.bodyBold, fontSize: 28, lineHeight: 40 } as const;
 
 export const radius = {
   card: 18,

@@ -2,7 +2,7 @@ import React, { useCallback, useContext, useEffect, useLayoutEffect, useState } 
 import { ActivityIndicator, Alert, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as ImagePicker from "expo-image-picker";
-import { LinearGradient } from "expo-linear-gradient";
+
 import { manipulateAsync, SaveFormat } from "expo-image-manipulator";
 import type { Session } from "@supabase/supabase-js";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -246,6 +246,8 @@ export default function ProfileScreen({ onTabBarCompactChange }: { onTabBarCompa
         onCurrency={value => setProfileCurrency(setCurrency(value))} onFood={() => setShowDietary(true)}
         onFeedback={() => setShowFeedback(true)} /> : !user ? <>
         <View style={styles.card}>
+          <Image source={require("../../assets/brand/muffin.png")} accessible={false}
+            resizeMode="contain" style={{ width: "100%", height: 124, marginBottom: 10 }} />
           <Text style={styles.name}>{t("authGuest")}</Text>
           <Text style={styles.sub}>{t("authGuestBody")}</Text>
           <Pressable accessibilityRole="button" testID="tavue.profile.sign-in" style={styles.primary} onPress={() => setShowSignIn(true)}>
@@ -256,21 +258,19 @@ export default function ProfileScreen({ onTabBarCompactChange }: { onTabBarCompa
           <Text style={styles.linkText}>{t("privacyViewPolicy")}</Text>
         </Pressable>
       </> : pane === "profile" ? <>
-        <LinearGradient colors={[colors.surfaceRaised, colors.surface, colors.accentWash]} locations={[0, 0.72, 1]}
-          start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.pass}>
-          <Text style={styles.passBrand} accessible={false}>TAVUE</Text>
+        <View style={styles.pass}>
           <View style={styles.identity}>
             {avatarView(liveAvatar)}
             <View style={styles.identityText}><Text numberOfLines={1} style={styles.name}>{display}</Text>
               {!!user.email && <Text numberOfLines={1} style={styles.sub}>{user.email}</Text>}
             </View>
-            <View style={styles.passPerforation} accessible={false} />
+
             <Pressable accessibilityRole="button" accessibilityLabel={t("profileEdit")} testID="tavue.profile.edit"
               style={({ pressed }) => [styles.edit, pressed && styles.pressed]} onPress={edit}>
               <Text style={styles.linkText}>{t("profileEditShort")}</Text>
             </Pressable>
           </View>
-        </LinearGradient>
+        </View>
         <Pressable accessibilityRole="button" accessibilityLabel={dietaryTitle}
           accessibilityHint={preferenceLabels.join(", ") || undefined} testID="tavue.profile.dietary"
           style={({ pressed }) => [styles.dietarySummary, pressed && styles.pressed]} onPress={() => setShowDietary(true)}>
@@ -387,23 +387,21 @@ export default function ProfileScreen({ onTabBarCompactChange }: { onTabBarCompa
 
 const createStyles = (c: ThemeColors) => StyleSheet.create({
   page: { flex: 1 },
-  content: { width: "100%", alignSelf: "center", paddingHorizontal: space(5), rowGap: settingsRhythm.sectionGap },
-  rootTitle: { ...rootTabTitle, color: c.text },
+  content: { width: "100%", alignSelf: "center", paddingHorizontal: space(5), rowGap: 6 },
+  rootTitle: { ...rootTabTitle, fontFamily: fonts.bodyBold, color: c.text },
   title: { color: c.text, ...settingsTitleStyle },
-  card: { borderWidth: 1, borderColor: c.line, backgroundColor: c.surface, borderRadius: radius.card, padding: space(4), gap: space(2) },
-  pass: { borderRadius: radius.card, paddingHorizontal: space(4), paddingTop: space(3), paddingBottom: space(4), gap: space(2) },
-  passBrand: { color: c.accentStrong, fontFamily: fonts.mono, letterSpacing: 2.8, fontSize: 10 },
-  passPerforation: { height: 38, borderLeftWidth: 1, borderStyle: "dashed", borderColor: c.lineStrong },
-  dietarySummary: { backgroundColor: c.surface, borderRadius: radius.card, paddingHorizontal: space(4), paddingVertical: space(1) },
+  card: { paddingVertical: 16, gap: 10 },
+  pass: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: c.line, paddingVertical: 20 },
+  dietarySummary: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: c.line, paddingBottom: 7 },
   dietaryEmpty: { paddingBottom: space(3) },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space(1), paddingBottom: space(3) },
   chip: { maxWidth: "100%", paddingHorizontal: space(2), paddingVertical: space(1), borderRadius: radius.pill,
     backgroundColor: c.accentWash, color: c.text, fontFamily: fonts.bodySemibold, fontSize: 11 },
   identity: { flexDirection: "row", alignItems: "center", gap: space(3) },
   identityText: { flex: 1, minWidth: 0, gap: 3 },
-  name: { color: c.text, fontFamily: fonts.bodyBold, fontSize: 17, lineHeight: 23 },
+  name: { color: c.text, fontFamily: fonts.bodyBold, fontSize: 22, lineHeight: 29 },
   sub: { color: c.muted, fontFamily: fonts.body, fontSize: 12, lineHeight: 17 },
-  avatar: { width: 47, height: 47, borderRadius: 24, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.accentWash },
+  avatar: { width: 68, height: 68, borderRadius: 34, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.accentWash },
   avatarImage: { width: "100%", height: "100%" },
   avatarLetter: { color: c.accentStrong, fontFamily: fonts.bodyBold, fontSize: 19 },
   edit: { minHeight: 44, paddingHorizontal: 5, justifyContent: "center" },
@@ -420,9 +418,9 @@ const createStyles = (c: ThemeColors) => StyleSheet.create({
   readOnlyField: { minHeight: 25, color: c.muted, fontFamily: fonts.body, fontSize: 15 },
   editSave: { minHeight: 44, marginTop: 0 },
   editSaveDisabled: { opacity: 0.5 },
-  list: { backgroundColor: c.surface, borderColor: c.line, borderWidth: 1, borderRadius: radius.card, paddingHorizontal: space(4), overflow: "hidden" },
+  list: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: c.line },
   row: { minHeight: settingsRhythm.rowMinHeight, paddingVertical: space(2), flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: space(3) },
-  rowText: { flexShrink: 1, color: c.text, fontFamily: fonts.bodySemibold, fontSize: 14 },
+  rowText: { flexShrink: 1, color: c.text, fontFamily: fonts.bodyMedium, fontSize: 16 },
   arrow: { color: c.muted, fontSize: 21 },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: c.line },
   caption: { color: c.muted, fontFamily: fonts.body, fontSize: 12, lineHeight: 18, paddingVertical: space(3) },

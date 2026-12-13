@@ -110,11 +110,10 @@ export default function DishDetailSheet({
           <Text style={styles.price}>{dish.price}{convertedPrice ? ` · ${convertedPrice}` : ""}</Text>
         ) : null}
       </View>
-      <Text style={styles.original}>{dish.original_name}</Text>
+      <Text style={styles.original}>{dish.translated_name || dish.original_name}</Text>
+      {!!dish.translated_name && dish.translated_name !== dish.original_name &&
+        <Text style={styles.translated}>{dish.original_name}</Text>}
       {dish.romanized ? <Text style={styles.romanized}>{dish.romanized}</Text> : null}
-      {(!compactPreview || dish.translated_name !== dish.original_name) && (
-        <Text style={styles.translated}>{dish.translated_name}</Text>
-      )}
       {dish.description ? <Text style={styles.description}>{dish.description}</Text> : null}
       {!dish.description && dish.printed_note ? (
         <View style={styles.printedSection}>
@@ -237,9 +236,9 @@ export default function DishDetailSheet({
                       photo={photo}
                       label={photoLabel}
                       onPress={openPhoto}
-                      maxWidth={sideBySide ? 230 : Math.max(96, Math.min(640, width) - space(10))}
-                      maxHeight={Math.max(128, Math.min(sideBySide ? 212 : 320, height * (sideBySide ? 0.32 : 0.50)))}
-                      fillColumn={!sideBySide}
+                      maxWidth={sideBySide ? Math.min(285, width * 0.42) : Math.max(96, Math.min(640, width) - space(10))}
+                      maxHeight={Math.max(128, Math.min(sideBySide ? 285 : 360, height * (sideBySide ? 0.32 : 0.50)))}
+                      fillColumn={true}
                     />
                     {photo.attribution && <DishPhotoCredit photo={photo.attribution} />}
                   </View>
@@ -363,11 +362,7 @@ function DishPreview({ photo, label, onPress, maxWidth, maxHeight, fillColumn }:
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label}
       style={[styles.previewButton, fillColumn && styles.fullWidthPreview]}>
       <View style={[styles.previewFrame, { width: fillColumn ? "100%" : width, height: width / ratio }]}>
-        {fillColumn && width < maxWidth - 4 && (
-          <Image source={photo.source} resizeMode="cover" blurRadius={20} accessible={false}
-            style={styles.previewBackdrop} />
-        )}
-        <DishPhoto {...photo} resizeMode="contain" style={[styles.previewImage, { width, height: width / ratio }]}
+        <DishPhoto {...photo} resizeMode="cover" style={[styles.previewImage, { width: "100%", height: width / ratio }]}
           onLoad={({ nativeEvent: { source } }) => {
             if (source?.width > 0 && source?.height > 0) setLoadedRatio(source.width / source.height);
           }} />
@@ -419,7 +414,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   compactHero: { gap: space(3) },
   wideHero: { flexDirection: "row", alignItems: "center", gap: space(6) },
   compactPhotoColumn: { alignSelf: "stretch", minWidth: 0 },
-  widePhotoColumn: { width: 230 },
+  widePhotoColumn: { width: "45%" },
   summaryColumn: { flex: 1, minWidth: 0 },
   previewButton: { alignItems: "center", maxWidth: "100%" },
   fullWidthPreview: { alignSelf: "stretch" },
@@ -446,8 +441,8 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   original: {
     fontFamily: fonts.native,
-    fontSize: 29,
-    lineHeight: 35,
+    fontSize: 25,
+    lineHeight: 32,
     fontWeight: "600",
     color: colors.text,
     marginTop: space(2),
@@ -459,13 +454,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.muted,
     marginTop: 2,
   },
-  translated: {
-    fontFamily: fonts.bodySemibold,
-    fontSize: 15,
-    lineHeight: 20,
-    color: colors.accentStrong,
-    marginTop: space(1),
-  },
+  translated: { fontFamily: fonts.body, fontSize: 17, lineHeight: 23, color: colors.muted, marginTop: 5 },
   description: {
     fontFamily: fonts.body,
     fontSize: 15,

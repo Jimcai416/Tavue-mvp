@@ -112,38 +112,24 @@ export default function DishCard({
             </Text>
           </View>
         )}
+      </View>
+
+      <View style={styles.body}>
+        <Text style={styles.originalName} numberOfLines={2}>
+          {originalOnly ? dish.original_name : dish.translated_name || dish.original_name}
+        </Text>
+        {!originalOnly && !!dish.translated_name && dish.translated_name !== dish.original_name &&
+          <Text style={styles.translatedName} numberOfLines={2}>{dish.original_name}</Text>}
+        {!!(dish.price || convertedPrice) && <View style={styles.priceGroup}>
+          {!!dish.price && <Text style={styles.priceText}>{dish.price}</Text>}
+          {!!convertedPrice && <Text style={styles.convertedPrice}>{convertedPrice}</Text>}
+        </View>}
+
         {personalRisk && (
           <View style={styles.riskBadge}>
             <Text style={styles.riskText}>{dietaryLabel(getUiLanguage(), "allergenWarning")}</Text>
           </View>
         )}
-      </View>
-
-      <View style={styles.body}>
-        <View style={styles.topLine}>
-          <Text style={originalOnly ? styles.translatedName : styles.originalName} numberOfLines={1}>
-            {dish.original_name}
-          </Text>
-          {dish.price || convertedPrice ? (
-            <View style={styles.priceGroup}>
-              {dish.price ? (
-                <Text style={styles.priceText} numberOfLines={1}>
-                  {dish.price}
-                </Text>
-              ) : null}
-              {convertedPrice ? (
-                <Text style={styles.convertedPrice} numberOfLines={1}>
-                  {convertedPrice}
-                </Text>
-              ) : null}
-            </View>
-          ) : null}
-        </View>
-
-        {!originalOnly && dish.translated_name !== dish.original_name && <Text style={styles.translatedName} numberOfLines={1}>
-          {dish.translated_name}
-        </Text>}
-
         {summary ? (
           <Text style={styles.description} numberOfLines={2}>
             {summary}
@@ -237,21 +223,8 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
   },
-  riskBadge: { maxWidth: "90%",
-    position: "absolute",
-    right: space(2),
-    top: space(2),
-    borderRadius: radius.pill,
-    backgroundColor: colors.danger,
-    paddingHorizontal: space(2),
-    paddingVertical: 3,
-  },
-  riskText: {
-    color: "#FFF",
-    fontFamily: fonts.bodyBold,
-    fontSize: 8,
-    letterSpacing: 0.8,
-  },
+  riskBadge: { marginTop: 7, borderLeftWidth: 3, borderColor: colors.danger, paddingLeft: 8 },
+  riskText: { color: colors.danger, fontFamily: fonts.bodyBold, fontSize: 14, lineHeight: 20 },
   body: {
     flex: 1,
     minHeight: 96,
@@ -259,39 +232,11 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     paddingRight: space(1),
     paddingVertical: space(1),
   },
-  topLine: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    gap: space(2),
-  },
-  originalName: {
-    flex: 1,
-    fontFamily: fonts.bodySemibold,
-    fontSize: 15,
-    lineHeight: 19,
-    color: colors.text,
-  },
-  priceText: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 12,
-    color: colors.accentStrong,
-  },
-  priceGroup: { alignItems: "flex-end", flexShrink: 0 },
-  convertedPrice: {
-    fontFamily: fonts.bodyMedium,
-    fontSize: 8,
-    lineHeight: 11,
-    color: colors.muted,
-    marginTop: 1,
-  },
-  translatedName: {
-    fontFamily: fonts.body,
-    fontSize: 11,
-    lineHeight: 15,
-    color: colors.muted,
-    marginTop: 1,
-  },
+  originalName: { fontFamily: fonts.bodyBold, fontSize: 17, lineHeight: 23, color: colors.text },
+  translatedName: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.muted, marginTop: 3 },
+  priceGroup: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: 7, marginTop: 6 },
+  priceText: { fontFamily: fonts.bodySemibold, fontSize: 15, color: colors.text },
+  convertedPrice: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
   description: {
     fontFamily: fonts.body,
     fontSize: 11,

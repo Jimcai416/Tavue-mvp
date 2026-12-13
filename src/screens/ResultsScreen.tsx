@@ -523,7 +523,7 @@ export default function ResultsScreen({
               style={styles.inlineLanguage}>
               <Text style={styles.compactFilterLabel}>{t("fastScanSignInNext")} ›</Text>
             </Pressable>}
-            {!compact && savedId && <Pressable accessibilityRole="button" onPress={() => openFilters(true)} style={styles.inlineLanguage}>
+            {savedId && <Pressable accessibilityRole="button" onPress={() => openFilters(true)} style={styles.inlineLanguage}>
               <Text style={styles.compactFilterLabel}>{languageLabels.title} · {languageLabel(choice)}</Text>
             </Pressable>}
             {!filterOpen && (languagePending || languageError || languageTiming) && <View style={styles.inlineLanguageStatus}>{renderLanguageStatus()}</View>}
@@ -681,7 +681,7 @@ export default function ResultsScreen({
           </GlassSurface>
         )}
         <View style={styles.headerCopy}>
-          <Text style={styles.headerEyebrow} numberOfLines={1}>{pendingTitle || ("TAVUE · " + t("menuGuide").toUpperCase())}</Text>
+          {pendingTitle ? <Text style={styles.headerEyebrow} numberOfLines={1}>{pendingTitle}</Text> : null}
           <Text style={[styles.headerTitle, compact && styles.safeHeaderTitle]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
             {result.cuisine || t("menuFallback")}
           </Text>
@@ -716,7 +716,7 @@ export default function ResultsScreen({
             </View>
             <View style={styles.cartCopy}>
               <Text style={styles.cartLabel}>{t("viewOrder")}</Text>
-              <Text style={styles.cartSub}>{t("orderReady")}</Text>
+
             </View>
             <Text style={styles.cartTotal}>{dockTotal}</Text>
             <Text style={styles.cartArrow}>›</Text>
@@ -1030,7 +1030,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     paddingTop: space(2),
     paddingBottom: space(2),
   },
-  categoryChip: { paddingVertical: space(1), borderBottomWidth: 1, borderBottomColor: "transparent" },
+  categoryChip: { minHeight: 44, justifyContent: "center", paddingVertical: space(1), borderBottomWidth: 2, borderBottomColor: "transparent" },
   categoryChipActive: { borderBottomColor: colors.accent },
   categoryText: {
     fontFamily: fonts.bodyMedium,
@@ -1058,58 +1058,15 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     fontSize: 9,
     color: colors.muted,
   },
-  cartDock: {
-    position: "absolute",
-    left: space(4),
-    right: space(4),
-    zIndex: 30,
-    borderRadius: radius.pill,
-    shadowColor: "#50352F",
-    shadowOpacity: 0.14,
-    shadowRadius: 22,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 7,
-  },
-  cartDockContent: { borderRadius: radius.pill },
-  cartBar: {
-    minHeight: 62,
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: radius.pill,
-    backgroundColor: "transparent",
-    paddingHorizontal: space(3.5),
-  },
-  cartCount: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: colors.accent,
-  },
-  cartCountText: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 13,
-    color: colors.onAccent,
-  },
-  cartCopy: { flex: 1, paddingHorizontal: space(3) },
-  cartLabel: {
-    fontFamily: fonts.bodySemibold,
-    fontSize: 13,
-    color: colors.text,
-  },
-  cartSub: {
-    fontFamily: fonts.body,
-    fontSize: 9,
-    color: colors.muted,
-    marginTop: 1,
-  },
-  cartTotal: {
-    fontFamily: fonts.bodyBold,
-    fontSize: 13,
-    color: colors.text,
-  },
-  cartArrow: { color: colors.accent, fontSize: 24, marginLeft: space(2) },
+  cartDock: { position: "absolute", left: 20, right: 20, zIndex: 30, borderRadius: 17 },
+  cartDockContent: { borderRadius: 17 },
+  cartBar: { minHeight: 58, flexDirection: "row", alignItems: "center", borderRadius: 17, backgroundColor: colors.primaryAction, paddingHorizontal: 17 },
+  cartCount: { minWidth: 29, padding: 5, borderRadius: 9, alignItems: "center", backgroundColor: colors.background },
+  cartCountText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
+  cartCopy: { flex: 1, paddingHorizontal: 10 },
+  cartLabel: { fontFamily: fonts.bodySemibold, fontSize: 16, color: colors.onAccent },
+  cartTotal: { fontFamily: fonts.bodyBold, fontSize: 16, maxWidth: "40%", color: colors.onAccent },
+  cartArrow: { color: colors.onAccent, fontSize: 24, marginLeft: 8 },
   empty: {
     alignItems: "center",
     paddingHorizontal: space(8),

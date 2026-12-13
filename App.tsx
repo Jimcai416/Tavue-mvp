@@ -234,7 +234,7 @@ function App() {
             homeDrawerOpen={homeMenuOpen}
             homeDrawerCanGoBack={homeDrawerCanGoBack}
             onHomeDrawerBack={() => setHomeDrawerAction({ kind: "back" })}
-            onOpenHomeMenu={() => changeHomeDrawer(true)}
+            onOpenHomeMenu={scanBusy ? undefined : () => changeHomeDrawer(true)}
             onCloseHomeMenu={() => setHomeDrawerAction({ kind: "close" })}
             onHomeMenuSettings={() => setHomeDrawerAction({ kind: "settings" })}
             detail={screen.name === "results" ? (

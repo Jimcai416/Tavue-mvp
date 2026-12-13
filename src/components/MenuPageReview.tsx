@@ -4,7 +4,7 @@ import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "rea
 import type { ImagePickerAsset } from "expo-image-picker";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useThemeStyles } from "../appearance";
-import { useT } from "../lib/i18n";
+import { getLanguageLabel, useT } from "../lib/i18n";
 import { fonts, radius, space, ThemeColors } from "../theme";
 
 export type ReviewAction = "add" | "scan" | "cancel";
@@ -28,14 +28,15 @@ export default function MenuPageReview({
           <Pressable style={s.close} accessibilityRole="button" accessibilityLabel={t("closeLabel")}
             onPress={() => onAction("cancel")}><Text style={s.closeText}>×</Text></Pressable>
         </View>
+        <Text style={s.destination}>{t("langTitle")} · {getLanguageLabel()}</Text>
         <ScrollView style={s.body} contentContainerStyle={s.bodyContent}>
           {pages?.map((page, index) => (
             <View style={s.page} key={page.uri + ":" + index}>
               <Image source={{uri: page.uri}} style={s.thumb} resizeMode="contain" />
-              <Text style={s.label}>{index + 1} / {pages.length}</Text>
+              <View style={s.caption}><Text style={s.label}>{index + 1} / {pages.length}</Text>
               <Pressable style={s.close} accessibilityRole="button"
                 accessibilityLabel={t("removePage") + " " + (index + 1)}
-                onPress={() => onRemove(index)}><Text style={s.closeText}>−</Text></Pressable>
+                onPress={() => onRemove(index)}><Text style={s.closeText}>−</Text></Pressable></View>
             </View>
           ))}
         </ScrollView>
@@ -57,13 +58,14 @@ const createStyles = (c: ThemeColors) => StyleSheet.create({
   title: { flexShrink: 1, fontFamily: fonts.display, fontSize: 30, color: c.text, paddingVertical: 3 },
   close: { width: 44, height: 44, borderRadius: 22, backgroundColor: c.glassStrong, alignItems: "center", justifyContent: "center" },
   closeText: { color: c.text, fontSize: 25 }, body: { flex: 1 }, bodyContent: { gap: 10, paddingBottom: 16 },
-  page: { borderRadius: radius.image, backgroundColor: c.surface, borderWidth: 1, borderColor: c.line,
-    padding: 8, gap: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  thumb: { width: "58%", height: 110, borderRadius: 10, backgroundColor: c.activeGlass },
+  destination: { fontFamily: fonts.bodyMedium, color: c.accentStrong, fontSize: 16, marginBottom: 16 },
+  page: { alignSelf: "center", width: "100%", maxWidth: 490, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: c.line },
+  caption: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 6 },
+  thumb: { width: "100%", height: 334, borderRadius: 14, backgroundColor: c.activeGlass },
   label: { color: c.text, fontFamily: fonts.bodySemibold, fontSize: 14 },
   footer: { gap: 9, paddingTop: 10 },
   add: { alignItems: "center", justifyContent: "center", minHeight: 46, backgroundColor: c.glassStrong, borderRadius: radius.pill },
-  primary: { alignItems: "center", justifyContent: "center", minHeight: 50, backgroundColor: c.primaryAction, borderRadius: radius.pill },
+  primary: { alignItems: "center", justifyContent: "center", minHeight: 56, backgroundColor: c.primaryAction, borderRadius: 17 },
   primaryLabel: { color: c.onAccent, fontFamily: fonts.bodyBold, fontSize: 15 },
   disabled: { opacity: 0.45 },
 });

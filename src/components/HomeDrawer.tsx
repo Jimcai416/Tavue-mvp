@@ -108,6 +108,8 @@ export default function HomeDrawer({
             onMomentumScrollBegin={() => onScrollActivity?.(true)}
             onMomentumScrollEnd={() => onScrollActivity?.(false)}>
             {pane === "root" && <>
+              {row(t("langTitle"), () => setPane("translation"))}
+              {row(t("foodProfileTitle"), () => dismiss(onFood))}
               {row(t("tabHistory"), () => dismiss(onHistory), undefined, undefined, undefined, "history")}
               {scans.length > 0 && <Text accessibilityRole="header" style={styles.eyebrow}>{t("recent")}</Text>}
               {scans.map(scan => (
@@ -140,8 +142,8 @@ const createStyles = (c: ThemeColors) => StyleSheet.create({
   settingsTitle: { ...settingsTitleStyle, paddingVertical: 0 },
   body: { flex: 1 },
   scrollContent: { paddingBottom: settingsRhythm.sectionGap },
-  eyebrow: { color: c.muted, fontFamily: fonts.mono, letterSpacing: 1.4, fontSize: 10, marginTop: 24, marginBottom: 7 },
-  row: { flexDirection: "row", alignItems: "center", minHeight: 49, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: c.line, gap: 8 },
+  eyebrow: { color: c.text, fontFamily: fonts.bodyBold, fontSize: 17, marginTop: 24, marginBottom: 7 },
+  row: { flexDirection: "row", alignItems: "center", minHeight: 58, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: c.line, gap: 8 },
   rowPressed: { backgroundColor: c.activeGlass },
   copy: { flex: 1, minWidth: 0 },
   label: { color: c.text, fontFamily: fonts.bodySemibold, fontSize: 15 },
