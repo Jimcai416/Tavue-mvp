@@ -118,7 +118,7 @@ export default function FoodProfileSheet({
 
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.overlay },
-  sheet: { maxHeight: "88%", backgroundColor: colors.background, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingHorizontal: space(5), paddingBottom: space(7) },
+  sheet: { width: "100%", maxWidth: 540, alignSelf: "center", maxHeight: "88%", backgroundColor: colors.background, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, paddingHorizontal: space(5), paddingBottom: space(7) },
   handle: { width: 36, height: 4, borderRadius: 2, backgroundColor: colors.lineStrong },
   title: { fontFamily: fonts.bodyBold, fontSize: 26, lineHeight: 34, color: colors.text, marginTop: 8 },
   subtitle: { fontFamily: fonts.body, fontSize: 14, lineHeight: 21, color: colors.muted, marginVertical: 10 },

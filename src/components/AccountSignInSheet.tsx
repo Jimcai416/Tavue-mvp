@@ -6,7 +6,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useThemeStyles } from "../appearance";
 import { useT } from "../lib/i18n";
-import { fonts, radius, shadow, space, type ThemeColors } from "../theme";
+import { fonts, radius, space, type ThemeColors } from "../theme";
 import DraggableSheet from "./DraggableSheet";
 import { useAdaptiveLayout } from "./AdaptiveLayout";
 import { accountConfigured, signInWithAccountProvider, sendAccountCode, verifyAccountCode, verifyAccountPasswordCode, signInWithAccountPassword } from "../lib/accountAuth";
@@ -159,10 +159,11 @@ export default function AccountSignInSheet({ visible, onClose }: { visible: bool
           <ScrollView bounces={false} keyboardShouldPersistTaps="handled"
             contentContainerStyle={[styles.content, { paddingBottom: expanded ? space(6) : Math.max(space(6), insets.bottom) }]}>
             {stage === "providers" && height > 720 && <Image accessible={false} resizeMode="contain"
-              source={require("../../assets/brand/muffin.png")} style={{ width: 132, height: 88, alignSelf: "center" }} />}
-            <Text style={styles.heading} accessibilityRole="header">{t("profileSignIn")}</Text>
-            <Text style={styles.body}>{t("authBody")}</Text>
-            <View style={styles.perforation} />
+              source={require("../../assets/brand/muffin.png")} style={{ width: 180, height: 120, alignSelf: "center" }} />}
+            <Text style={styles.heading} accessibilityRole="header">{t(stage === "code" ? "authCodePlaceholder" : stage === "newPassword" ? "authNewPassword"
+              : stage === "email" && mode === "create" ? "authCreateAccount" : stage === "email" && mode === "recover" ? "authForgotPassword" : "profileSignIn")}</Text>
+            {stage === "providers" && <Text style={styles.body}>{t("authBody")}</Text>}
+            <View style={styles.spacing} />
             {stage === "providers" ? <View style={styles.providers}>
               {visibleProviders.map(({ id, icon, label }) => (
                 <Pressable key={id} testID={"tavue.account." + id} accessibilityRole="button"
@@ -185,7 +186,7 @@ export default function AccountSignInSheet({ visible, onClose }: { visible: bool
               />}
               {stage === "code" && <TextInput accessibilityLabel={t("authCodePlaceholder")} autoComplete="one-time-code"
                 keyboardType="number-pad" value={code} onChangeText={value => setCode(value.replace(/\D/g, "").slice(0, 6))}
-                editable={!busy} style={styles.input} placeholder={t("authCodePlaceholder")}
+                editable={!busy} textContentType="oneTimeCode" style={[styles.input, styles.code]} placeholder="······"
                 placeholderTextColor={styles.body.color} onSubmitEditing={() => void submitEmail()}
               />}
               {(stage === "newPassword" || (stage === "email" && mode === "password")) && <TextInput
@@ -246,7 +247,7 @@ export default function AccountSignInSheet({ visible, onClose }: { visible: bool
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
   backdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.overlay },
   expandedBackdrop: { justifyContent: "center", alignItems: "center" },
-  sheet: { ...shadow.card, width: "100%", backgroundColor: colors.surface,
+  sheet: { width: "100%", backgroundColor: colors.background,
     borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet, borderWidth: 1, borderColor: colors.line },
   wideSheet: { width: "100%", maxWidth: 420, borderRadius: radius.sheet },
   handle: { width: 38, height: 4, borderRadius: 2, backgroundColor: colors.lineStrong },
@@ -260,10 +261,10 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   ticketMark: { color: colors.accentStrong, fontSize: 20, fontWeight: "600" },
   eyebrow: { fontFamily: fonts.mono, color: colors.accentStrong, fontSize: 9,
     letterSpacing: 1.6, marginBottom: space(1.5) },
-  heading: { color: colors.text, fontFamily: fonts.display, fontSize: 29, lineHeight: 32, maxWidth: 350 },
-  body: { color: colors.muted, fontFamily: fonts.body, fontSize: 13, lineHeight: 19, marginTop: space(2) },
-  perforation: { borderTopWidth: 1, borderStyle: "dashed", borderColor: colors.lineStrong,
-    marginTop: space(4), marginBottom: space(4) },
+  heading: { color: colors.text, fontFamily: fonts.display, fontSize: 32, lineHeight: 39, textAlign: "center", marginTop: 12 },
+  body: { textAlign: "center", color: colors.muted, fontFamily: fonts.body, fontSize: 15, lineHeight: 22, marginTop: space(2) },
+  spacing: {
+    marginTop: space(2), marginBottom: space(3) },
   providers: { gap: space(2.25) },
   provider: { minHeight: 49, flexDirection: "row", justifyContent: "center", alignItems: "center",
     borderWidth: 1, borderColor: "#dadce0", backgroundColor: "#ffffff", borderRadius: 14, gap: 10,
@@ -279,6 +280,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   note: { color: colors.muted, fontFamily: fonts.body, textAlign: "center", fontSize: 11, lineHeight: 16 },
   local: { borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line, marginTop: space(4), paddingTop: space(3) },
   notice: { color: colors.accentStrong, fontFamily: fonts.body, fontSize: 12, marginTop: space(3), lineHeight: 17 },
-  input: { minHeight: 52, borderColor: colors.lineStrong, borderWidth: 1, borderRadius: radius.card, paddingHorizontal: 15, fontFamily: fonts.body, color: colors.text, fontSize: 15 },
+  code: { fontSize: 25, letterSpacing: 8, textAlign: "center", fontFamily: fonts.bodyBold },
+  input: { backgroundColor: colors.surface, minHeight: 52, borderColor: colors.lineStrong, borderWidth: 1, borderRadius: radius.card, paddingHorizontal: 15, fontFamily: fonts.body, color: colors.text, fontSize: 15 },
   pressed: { opacity: 0.75 },
 });

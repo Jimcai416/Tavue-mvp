@@ -14,8 +14,8 @@ import SettingsPane, { type SettingsPaneKey, useSettingsPaneTitle } from "./Sett
 import { fonts, settingsRhythm, settingsTitleStyle, space, ThemeColors } from "../theme";
 import type { HomeDrawerAction } from "./homeDrawerAction";
 
-type Pane = "root" | SettingsPaneKey;
-const goBack = (pane: Pane): Pane => pane === "offline" ? "translation" : pane === "settings" || pane === "root" ? "root" : "settings";
+type Pane = "root" | "recent" | SettingsPaneKey;
+const goBack = (pane: Pane): Pane => pane === "offline" ? "translation" : pane === "recent" || pane === "settings" || pane === "root" ? "root" : "settings";
 
 export default function HomeDrawer({
   visible, interactive, progress, width, reducedMotion, action, onClose, scans, currency, onCurrency, onScan, onHistory, onFood, onFeedback, topInset, onCanGoBackChange, onScrollActivity,
@@ -56,9 +56,9 @@ export default function HomeDrawer({
     onCanGoBackChange?.(visible && pane !== "root");
   }, [onCanGoBackChange, pane, visible]);
 
-  const settingsTitle = useSettingsPaneTitle(pane === "root" ? null : pane);
+  const settingsTitle = useSettingsPaneTitle(pane === "root" || pane === "recent" ? null : pane);
   if (!visible) return null;
-  const title = pane === "root" ? "Tavue" : settingsTitle;
+  const title = pane === "root" ? "Tavue" : pane === "recent" ? t("recent") : settingsTitle;
   const row = (label: string, action: () => void, value?: string, selected?: boolean,
     detail?: string, kind?: "history" | "recent") => (
     <Pressable
@@ -101,7 +101,7 @@ export default function HomeDrawer({
               style={styles.headerButton} onPress={() => setPane(goBack)}><Text style={styles.headerGlyph}>‹</Text></Pressable>}
             <Text style={[styles.title, pane !== "root" && styles.settingsTitle]} accessibilityRole="header">{title}</Text>
           </View>
-          <ScrollView showsVerticalScrollIndicator={false} style={styles.body}
+          <ScrollView key={pane} showsVerticalScrollIndicator={false} style={styles.body}
             contentContainerStyle={styles.scrollContent}
             onScrollBeginDrag={() => onScrollActivity?.(true)}
             onScrollEndDrag={() => onScrollActivity?.(false)}
@@ -112,14 +112,17 @@ export default function HomeDrawer({
               {row(t("foodProfileTitle"), () => dismiss(onFood))}
               {row(t("tabHistory"), () => dismiss(onHistory), undefined, undefined, undefined, "history")}
               {scans.length > 0 && <Text accessibilityRole="header" style={styles.eyebrow}>{t("recent")}</Text>}
-              {scans.map(scan => (
+            </>}
+            {(pane === "root" || pane === "recent") && <>
+              {(pane === "root" ? scans.slice(0, 3) : scans).map(scan => (
                 <React.Fragment key={scan.id}>
                   {row(scan.result.cuisine || t("menuFallback"), () => dismiss(() => onScan(scan)), undefined, undefined,
-                    String(scan.result.dishes.length) + " " + t("dishesWord") + " · " + describeWhen(scan.date, getUiLanguage()), "recent")}
+                    (scan.result.menu_language ? scan.result.menu_language + " · " : "") + String(scan.result.dishes.length) + " " + t("dishesWord") + " · " + describeWhen(scan.date, getUiLanguage()), "recent")}
                 </React.Fragment>
               ))}
+              {pane === "root" && scans.length > 3 && row(t("showAllMenus"), () => setPane("recent"), String(scans.length))}
             </>}
-            {pane !== "root" && <SettingsPane key={visible ? "open" : "closed"}
+            {pane !== "root" && pane !== "recent" && <SettingsPane key={visible ? "open" : "closed"}
               pane={pane} setPane={setPane} currency={currency} onCurrency={onCurrency} offlineShortcut={false}
               onFood={() => dismiss(onFood)} onFeedback={() => dismiss(onFeedback)} />}
 

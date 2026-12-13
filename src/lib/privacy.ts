@@ -17,7 +17,8 @@ type ConsentCopy = {
 };
 
 export async function ensureAiProcessingConsent(
-  copy: ConsentCopy
+  copy: ConsentCopy,
+  present?: () => Promise<boolean>,
 ): Promise<boolean> {
   if (
     (await readMigratedValue(AI_CONSENT_KEY, LEGACY_AI_CONSENT_KEYS)) ===
@@ -26,6 +27,15 @@ export async function ensureAiProcessingConsent(
     return true;
   }
 
+  if (present && Platform.OS !== "web") {
+    if (!(await present())) return false;
+    try {
+      await AsyncStorage.setItem(AI_CONSENT_KEY, "accepted");
+      return true;
+    } catch {
+      return false;
+    }
+  }
   if (Platform.OS === "web") {
     const accepted = window.confirm(`${copy.title}\n\n${copy.body}`);
     if (accepted) {

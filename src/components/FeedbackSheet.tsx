@@ -1,3 +1,4 @@
+import MuffinPage from "../components/MuffinPage";
 import { useReducedMotion } from "../lib/useReducedMotion";
 import React, { useState } from "react";
 import {
@@ -9,7 +10,7 @@ import {
   Pressable,
   Alert,
   Platform,
-  KeyboardAvoidingView,
+  ScrollView, KeyboardAvoidingView,
 } from "react-native";
 import { API_URL } from "../lib/api";
 import { track } from "../lib/analytics";
@@ -32,6 +33,7 @@ export default function FeedbackSheet({
   const t = useT();
   const reduceMotion = useReducedMotion();
   const [text, setText] = useState("");
+  const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
 
   async function send() {
@@ -54,8 +56,7 @@ export default function FeedbackSheet({
       if (!res.ok) throw new Error(String(res.status));
       void track("feedback_submitted");
       setText("");
-      onClose();
-      Alert.alert(t("fbThanksTitle"), t("fbThanksBody"));
+      setSent(true);
     } catch (error) {
       captureOperationalError({
         operation: "feedback",
@@ -67,13 +68,15 @@ export default function FeedbackSheet({
     }
   }
 
+  const close = () => { if (!sending) { setSent(false); onClose(); } };
   return (
-    <Modal visible={visible} transparent animationType={reduceMotion ? "none" : "fade"} onRequestClose={onClose}>
+    <Modal visible={visible} animationType={reduceMotion ? "none" : "slide"} onRequestClose={close}>
+      {sent ? <MuffinPage art="menu" title={t("fbThanksTitle")} body={t("fbThanksBody")} primary={[t("done"),close]} /> :
       <KeyboardAvoidingView
         style={styles.backdrop}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
-        <View style={styles.sheet}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sheet}>
           <Text style={styles.title}>{t("fbTitle")}</Text>
           <Text style={styles.sub}>{t("fbSub")}</Text>
           <TextInput
@@ -86,6 +89,7 @@ export default function FeedbackSheet({
             maxLength={2000}
             editable={!sending}
           />
+          <Text style={styles.count}>{text.length} / 2000</Text>
           <View style={styles.row}>
             <Pressable style={styles.cancel} onPress={onClose} disabled={sending}>
               <Text style={styles.cancelText}>{t("fbCancel")}</Text>
@@ -98,34 +102,24 @@ export default function FeedbackSheet({
               <Text style={styles.sendText}>{sending ? t("fbSending") : t("fbSend")}</Text>
             </Pressable>
           </View>
-        </View>
-      </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>}
     </Modal>
   );
 }
 
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.6)",
-    justifyContent: "center",
-    padding: space(6),
-  },
-  sheet: {
+  backdrop: { flex: 1, backgroundColor: colors.background },
+  sheet: { width: "100%", maxWidth: 540, alignSelf: "center", padding: 24, paddingTop: 76, paddingBottom: 52 },
+  count: { color: colors.muted, fontSize: 13, textAlign: "right", marginTop: 8 },
+  title: { fontFamily: fonts.display, fontSize: 34, color: colors.text },
+  sub: { fontFamily: fonts.body, fontSize: 16, lineHeight: 23, color: colors.muted, marginTop: space(1) },
+  input: {
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.line,
-    borderRadius: radius.card,
-    padding: space(5),
-  },
-  title: { fontFamily: fonts.display, fontSize: 26, color: colors.text },
-  sub: { fontFamily: fonts.body, fontSize: 13, color: colors.muted, marginTop: space(1) },
-  input: {
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.line,
     borderRadius: radius.image,
-    minHeight: 120,
+    height: 196,
     padding: space(3),
     marginTop: space(4),
     fontFamily: fonts.body,
@@ -133,12 +127,12 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.text,
     textAlignVertical: "top",
   },
-  row: { flexDirection: "row", justifyContent: "flex-end", gap: space(3), marginTop: space(4) },
+  row: { flexDirection: "column-reverse", alignItems: "stretch", gap: space(3), marginTop: space(4) },
   cancel: { paddingVertical: space(3), paddingHorizontal: space(4) },
-  cancelText: { fontFamily: fonts.body, fontSize: 15, color: colors.muted },
+  cancelText: { textAlign: "center", fontFamily: fonts.body, fontSize: 15, color: colors.muted },
   send: {
-    backgroundColor: colors.accent,
-    borderRadius: radius.pill,
+    backgroundColor: colors.primaryAction, alignItems: "center", minHeight: 52, justifyContent: "center",
+    borderRadius: 16,
     paddingVertical: space(3),
     paddingHorizontal: space(6),
   },

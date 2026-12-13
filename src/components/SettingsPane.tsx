@@ -1,13 +1,16 @@
+import Constants from "expo-constants";
+import { APP_VERSION } from "../config";
+import { privacyPolicyUrl } from "../lib/privacy";
 import React, { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, AppState, Pressable, StyleSheet, Switch, Text, View } from "react-native";
-import { useAppearance, useThemeStyles, appearanceModes } from "../appearance";
+import { ActivityIndicator, AppState, Image, Linking, Pressable, StyleSheet, Switch, Text, View } from "react-native";
+import { useColors, useAppearance, useThemeStyles, appearanceModes } from "../appearance";
 import { CURRENCIES, CurrencyCode, getOriginalPricesOnly, setOriginalPricesOnly } from "../lib/currency";
 import { getInstalledMenuTranslationStatus, hasInstalledMenuTranslation, prepareInstalledMenuTranslation, type InstalledMenuTranslationStatus } from "../lib/installedMenuTranslation";
 import { offlineMenuLanguageCopy } from "../lib/offlineMenuLanguageCopy";
 import { followsSystemLanguage, getUiLanguage, getUiLanguageLabel, getLanguage, getLanguageLabel, LANGUAGES, setLanguage, setUiLanguage, useT } from "../lib/i18n";
 import { fonts, settingsRhythm, space, ThemeColors } from "../theme";
 
-export type SettingsPaneKey = "settings" | "appearance" | "ui" | "translation" | "currency" | "offline";
+export type SettingsPaneKey = "settings" | "appearance" | "ui" | "translation" | "currency" | "offline" | "about";
 const localeLabel = (code: string) => LANGUAGES.find(lang => lang.code === code)?.label ?? code;
 const pairKey = (from: string, to: string) => JSON.stringify([from, to]);
 const modeLabels = { system: "appearanceSystem", light: "appearanceLight", dark: "appearanceDark" } as const;
@@ -15,6 +18,7 @@ const modeLabels = { system: "appearanceSystem", light: "appearanceLight", dark:
 export function useSettingsPaneTitle(pane: SettingsPaneKey | null) {
   const t = useT();
   if (!pane) return "";
+  if (pane === "about") return t("aboutTavue");
   if (pane === "offline") return offlineMenuLanguageCopy(getUiLanguage()).title;
   return t(pane === "settings" ? "settingsTitle" : pane === "appearance" ? "appearanceTitle" :
     pane === "ui" ? "appLanguageTitle" : pane === "translation" ? "langTitle" : "currencyTitle");
@@ -25,8 +29,9 @@ export default function SettingsPane({ pane, setPane, currency, onCurrency, onFo
   onCurrency: (currency: CurrencyCode) => void; onFood: () => void; onFeedback: () => void; offlineShortcut?: boolean;
 }) {
   const styles = useThemeStyles(createStyles);
+  const c = useColors();
   const t = useT();
-  const { mode, setMode } = useAppearance();
+  const { mode, setMode, scheme } = useAppearance();
   const copy = offlineMenuLanguageCopy(getUiLanguage());
   const [offlineFrom, setOfflineFrom] = useState(getLanguage);
   const [offlineTo, setOfflineTo] = useState(() => getLanguage() === "English" ? "Chinese (Simplified)" : "English");
@@ -167,7 +172,32 @@ export default function SettingsPane({ pane, setPane, currency, onCurrency, onFo
               {row(t("currencyTitle"), () => setPane("currency"), onlyOriginal ? undefined : currency)}
               {row(t("foodProfileTitle"), onFood)}
               {row(t("fbTitle"), onFeedback)}
+              {row(t("aboutTavue"), () => setPane("about"), APP_VERSION)}
             </>}
+            {pane === "about" && <>
+              <View style={styles.about}>
+                <Image source={require("../../assets/brand/muffin-icon.png")} accessible={false}
+                  style={{width: 96, height: 96, borderRadius: 22}} />
+                <Text style={styles.wordmark}>Tavue</Text>
+                <Text style={styles.detail}>{APP_VERSION}{Constants.expoConfig?.ios?.buildNumber ? " (" + Constants.expoConfig.ios.buildNumber + ")" : ""}</Text>
+                <Text style={styles.summary}>{t("aboutSummary")}</Text>
+              </View>
+              {row(t("privacyViewPolicy"), () => void Linking.openURL(privacyPolicyUrl).catch(() => {}))}
+              {row(t("fbTitle"), onFeedback)}
+              <Text style={[styles.detail, {textAlign: "center", marginVertical: 24}]}>Tavue Labs</Text>
+            </>}
+            {pane === "appearance" && <View style={{flexDirection: "row", gap: 12, paddingVertical: 24}}>
+              {appearanceModes.map(option => {
+                const dark = option === "dark" || (option === "system" && scheme === "dark");
+                return <Pressable key={option} accessibilityRole="button" accessibilityLabel={t(modeLabels[option])}
+                  accessibilityState={{selected: option === mode}} onPress={() => setMode(option)}
+                  style={{flex: 1, alignItems: "center", paddingVertical: 18, backgroundColor: dark ? "#211B18" : "#FCF9F2",
+                    borderRadius: 15, borderWidth: 1.5, borderColor: option === mode ? c.accentStrong : c.line}}>
+                  <Image accessible={false} resizeMode="contain" source={require("../../assets/brand/muffin.png")} style={{width: "90%",height: 60}}/>
+                  <View style={{height: 8, width: "72%", marginTop: 10, backgroundColor: dark ? "#FF927B" : "#B34229", borderRadius: 4}}/>
+                </Pressable>;
+              })}
+            </View>}
             {pane === "appearance" && appearanceModes.map(option => row(t(modeLabels[option]), () => setMode(option), undefined, option === mode))}
             {pane === "translation" && hasInstalledMenuTranslation && row(copy.title, openOffline)}
             {pane === "ui" && row(t("appearanceSystem"), () => setUiLanguage("system"),
@@ -211,6 +241,9 @@ export default function SettingsPane({ pane, setPane, currency, onCurrency, onFo
 }
 
 const createStyles = (c: ThemeColors) => StyleSheet.create({
+  about: { alignItems: "center", paddingVertical: 28, paddingHorizontal: 8 },
+  wordmark: { fontFamily: fonts.display, fontSize: 40, color: c.text, marginTop: 10 },
+  summary: { fontFamily: fonts.body, fontSize: 16, color: c.muted, lineHeight: 24, textAlign: "center", maxWidth: 360, marginTop: 16 },
   group: { fontFamily: fonts.bodyBold, fontSize: 19, color: c.text, marginTop: 22, marginBottom: 6 },
   flow: { rowGap: settingsRhythm.rowGap },
   languagePair: { rowGap: settingsRhythm.rowGap },

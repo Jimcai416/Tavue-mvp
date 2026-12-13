@@ -1,3 +1,4 @@
+import { useReducedMotion } from "../lib/useReducedMotion";
 import DraggableSheet, { type DraggableSheetHandle } from "./DraggableSheet";
 import { sheetOverscrollOffset, shouldCaptureSheetDrag, shouldDismissSheetDrag, shouldDismissSheetOverscroll } from "./sheetDrag";
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -59,6 +60,7 @@ export default function DishDetailSheet({
 }) {
   const styles = useThemeStyles(createStyles);
   const t = useT();
+  const reducedMotion = useReducedMotion();
   const { height, width } = useWindowDimensions();
   const compactPreview = Platform.OS === "ios";
   const sideBySide = compactPreview && width >= 620;
@@ -159,13 +161,17 @@ export default function DishDetailSheet({
   const photoKey = photo && (typeof photo.source === "number" ? photo.source : "uri" in photo.source ? photo.source.uri : undefined);
 
   return (
-    <Modal visible transparent animationType="slide" onRequestClose={photoOpen ? closePhoto : onClose}>
+    <Modal visible transparent animationType={reducedMotion ? "none" : "slide"} onRequestClose={photoOpen ? closePhoto : onClose}>
       {photoOpen ? (
         <SafeAreaProvider style={styles.photoViewer}>
           <StatusBar barStyle="light-content" />
           <SafeAreaView style={styles.photoViewer} edges={Platform.OS === "web" ? [] : undefined}>
             <View style={styles.photoViewerHeader}>
-              <Text style={styles.photoViewerTitle} numberOfLines={2}>{dish.original_name}</Text>
+              <View style={{flex: 1, paddingVertical: 12}}>
+                <Text style={styles.photoViewerTitle} numberOfLines={2}>{dish.translated_name || dish.original_name}</Text>
+                {!!dish.translated_name && dish.translated_name !== dish.original_name &&
+                  <Text style={styles.viewerOriginal} numberOfLines={2}>{dish.original_name}</Text>}
+              </View>
               <Pressable accessibilityRole="button" onPress={closePhoto} style={styles.photoViewerClose}>
                 <Text style={styles.photoViewerCloseText}>{t("done")}</Text>
               </Pressable>
@@ -404,7 +410,8 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   photoExpandLabel: { alignSelf: "center", padding: space(2), color: colors.accentStrong, fontFamily: fonts.bodySemibold, fontSize: 12 },
   photoViewer: { flex: 1, backgroundColor: "#171411" },
   photoViewerHeader: { flexDirection: "row", alignItems: "center", paddingHorizontal: space(4), gap: space(2) },
-  photoViewerTitle: { flex: 1, color: "#fff", fontFamily: fonts.bodySemibold },
+  photoViewerTitle: { fontSize: 20, color: "#fff", fontFamily: fonts.bodySemibold },
+  viewerOriginal: { fontSize: 15, color: "#E7DED7", fontFamily: fonts.body, marginTop: 4 },
   photoViewerClose: { minHeight: 44, justifyContent: "center", paddingHorizontal: space(2) },
   photoViewerCloseText: { color: "#fff", fontFamily: fonts.bodySemibold },
   fullPhoto: { flex: 1, minHeight: 0, margin: space(2) },

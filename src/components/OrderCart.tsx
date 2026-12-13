@@ -1,3 +1,4 @@
+import MuffinPage from "../components/MuffinPage";
 import { useReducedMotion } from "../lib/useReducedMotion";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -123,10 +124,10 @@ function serverHeadingFor(menuLanguage: string): string {
   return headings.find(([pattern]) => pattern.test(language))?.[1] ?? "Our order";
 }
 
-export type ServerOrder = { lines: OrderLine[]; menuLanguage: string; total: string | null };
+export type ServerOrder = { lines: OrderLine[]; menuLanguage: string; total: string | null; saving?: Promise<boolean>; finishCart?: () => void };
 
 export function ServerOrderView({
-  lines, menuLanguage, total, onBack, onClose, nativeBack = false,
+  lines, menuLanguage, total, saving, finishCart, onBack, onClose, nativeBack = false,
 }: ServerOrder & {
   onBack: () => void;
   nativeBack?: boolean;
@@ -138,6 +139,14 @@ export function ServerOrderView({
   const originalBrightness = useRef<number | null>(null);
   const brightnessBusy = useRef(false);
   const mounted = useRef(true);
+  const [finished, setFinished] = useState(false);
+  const [saved, setSaved] = useState<boolean | null>(null);
+  useEffect(() => {
+    let active = true;
+    setSaved(null);
+    saving?.then(value => { if (active) setSaved(value); }, () => { if (active) setSaved(false); });
+    return () => { active = false; };
+  }, [saving]);
   const [bright, setBright] = useState(false);
   const [shareStatus, setShareStatus] = useState<"copied" | "failed" | null>(null);
   const { scheme } = useAppearance();
@@ -215,6 +224,11 @@ export function ServerOrderView({
     }
   }
 
+  const saveHint = saved === null ? "" : t(saved ? "orderSavedHint" : "orderNotSaved");
+  if (finished) return <MuffinPage art="dinner" title={t("enjoyMeal")} body={saveHint}
+    primary={[t("done"), () => { finishCart?.(); onClose(); }]}
+    secondary={[t("backToOrder"), onBack]} />;
+
   return (
     <View style={[styles.serverScreen, { paddingTop: insets.top, paddingBottom: Math.max(insets.bottom, space(3)) }]}>
       <View style={styles.serverHeader}>
@@ -222,7 +236,7 @@ export function ServerOrderView({
           <Text style={styles.serverBack}>‹</Text>
         </Pressable>}
         <View style={styles.serverHeaderCopy}>
-          <Text style={styles.serverEyebrow}>TAVUE · ORDER</Text>
+
           <Text style={styles.serverTitle} accessibilityRole="header">{t("showServer")}</Text>
         </View>
         <Pressable
@@ -278,11 +292,11 @@ export function ServerOrderView({
         <Pressable testID="tavue.server.share" style={[styles.serverShare, tableTicket && styles.serverShareQuiet]} onPress={shareOrder} accessibilityRole="button">
           <Text style={[styles.serverShareText, tableTicket && styles.serverShareTextQuiet]}>{t(shareAvailable ? "shareOrder" : "copyOrder")}</Text>
         </Pressable>
-        <Pressable testID="tavue.server.footer-back" style={styles.serverDone} onPress={tableTicket ? onBack : onClose} accessibilityRole="button">
-          <Text style={styles.serverDoneText}>{t(tableTicket ? "backToOrder" : "done")}</Text>
+        <Pressable testID="tavue.server.finish" style={styles.serverDone} onPress={() => { if (bright) void toggleBrightness(); setFinished(true); }} accessibilityRole="button">
+          <Text style={styles.serverDoneText}>{t("done")}</Text>
         </Pressable>
         <Text accessibilityLiveRegion="polite" style={styles.foodMemoryNoteText}>
-          {shareStatus ? t(shareStatus === "copied" ? "orderCopied" : "orderShareFailed") : t("orderSavedHint")}
+          {shareStatus ? t(shareStatus === "copied" ? "orderCopied" : "orderShareFailed") : saveHint}
         </Text>
       </View>
     </View>
@@ -313,7 +327,7 @@ export default function OrderCart({
   onRemove: (dish: Dish) => void;
   onClear: () => void;
   onClose: () => void;
-  onShowServer?: () => void;
+  onShowServer?: () => Promise<boolean>;
   onPresentServer?: (order: ServerOrder) => void;
 }) {
   const styles = useThemeStyles(createStyles);
@@ -330,10 +344,11 @@ export default function OrderCart({
     if (!visible || lines.length === 0) setServerMode(false);
   }, [lines.length, visible]);
 
+  const saveTask = useRef<Promise<boolean> | undefined>(undefined);
   function openServerMode() {
-    onShowServer?.();
-    if (onPresentServer) onPresentServer({ lines, menuLanguage, total: serverTotal });
-    else setServerMode(true);
+    const saving = onShowServer?.();
+    if (onPresentServer) onPresentServer({ lines, menuLanguage, total: serverTotal, saving, finishCart: onClose });
+    else { saveTask.current = saving; setServerMode(true); }
   }
 
   const content = serverMode ? (
@@ -341,6 +356,7 @@ export default function OrderCart({
       lines={lines}
       menuLanguage={menuLanguage}
       total={serverTotal}
+      saving={saveTask.current}
       onBack={() => setServerMode(false)}
       onClose={onClose}
     />
@@ -645,8 +661,8 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   serverShareText: { color: colors.onAccent, fontFamily: fonts.bodyBold, fontSize: 15 },
   serverDone: {
     minHeight: 44, justifyContent: "center", alignItems: "center", borderRadius: radius.button,
-    borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface, paddingHorizontal: space(3),
+    backgroundColor: colors.primaryAction, paddingHorizontal: space(3),
   },
-  serverDoneText: { color: colors.text, fontFamily: fonts.bodySemibold, fontSize: 14 },
+  serverDoneText: { color: colors.onAccent, fontFamily: fonts.bodySemibold, fontSize: 14 },
   foodMemoryNoteText: { color: colors.muted, fontFamily: fonts.body, fontSize: 11, textAlign: "center" },
 });

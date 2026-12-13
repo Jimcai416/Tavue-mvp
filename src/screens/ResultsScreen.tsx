@@ -452,8 +452,9 @@ export default function ResultsScreen({
       });
       savedOrderId.current = saved.id;
       void track("order_saved", { source: "detail", dishCount: saved.lines.length });
+      return true;
     } catch {
-      // Saving Food Memory must never block the server handoff.
+      return false;
     }
   }
 
@@ -822,7 +823,7 @@ export default function ResultsScreen({
           setShowCart(false);
         }}
         onClose={() => setShowCart(false)}
-        onShowServer={() => void saveShownOrder()}
+        onShowServer={saveShownOrder}
         onPresentServer={onPresentServer}
       />
 
@@ -917,19 +918,19 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   languageStatusCopy: { flex: 1, minWidth: 0, paddingVertical: space(2), gap: 2 },
   languageStatusHint: { color: colors.muted, fontFamily: fonts.body, fontSize: 11 },
   languageStatusAction: { justifyContent: "center", minHeight: 44, paddingHorizontal: space(2) },
-  languageChoice: { minHeight: 44, flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: space(3) },
+  languageChoice: { minHeight: 52, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: space(3) },
   filterDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: colors.accentStrong },
   compactSafety: { marginTop: 0, paddingVertical: 5, borderTopWidth: 0, borderBottomWidth: 0 },
   compactSection: { paddingTop: 8 },
   filterBackdrop: { flex: 1, justifyContent: "flex-end", backgroundColor: colors.overlay },
   filterGrabber: { width: 32, height: 4, borderRadius: 2, backgroundColor: colors.lineStrong },
   filterSheet: {
-    backgroundColor: colors.surface, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet,
+    width: "100%", maxWidth: 540, alignSelf: "center", backgroundColor: colors.background, borderTopLeftRadius: radius.sheet, borderTopRightRadius: radius.sheet,
     paddingHorizontal: space(5), paddingTop: 12, maxHeight: "84%",
   },
   filterHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   filterHeading: { color: colors.text, fontFamily: fonts.display, fontSize: 30, paddingVertical: 5 },
-  filterNote: { fontFamily: fonts.body, fontSize: 12, color: colors.muted, paddingBottom: 7 },
+  filterNote: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, paddingBottom: 7 },
   filterSheetRow: { minHeight: 48, flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   filterCheck: { color: colors.accentStrong, fontFamily: fonts.bodyBold },
   menuMeta: {

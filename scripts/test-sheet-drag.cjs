@@ -148,6 +148,7 @@ const previewImports = {
     ScrollView: "ScrollView", Modal: "Modal", Text: "Text", Pressable: "Pressable",
   },
   "react-native-safe-area-context": {},
+  "../lib/useReducedMotion": { useReducedMotion: () => true },
   "../lib/i18n": { getUiLanguage: ()=>"English", useT: ()=>key=>key },
   "../lib/dietaryLabels": { dietaryLabel: () => "dietaryLabel" },
   "../lib/currency": { convertedPriceForDish: ()=>null },
@@ -177,6 +178,7 @@ const dishTree = dishModule.exports.default({
   onAdd:()=>actualEvents.push(["add"]),
   onClose:()=>actualEvents.push(["close"]),
 });
+assert.equal(dishTree.props.animationType, "none", "reduced motion skips the detail modal slide");
 const actualSheet = find(dishTree,n=>n.type==="DraggableSheet");
 actualSheet.props.dismissRef.current = {
   previewDrag:dy=>actualEvents.push(["move",dy]),

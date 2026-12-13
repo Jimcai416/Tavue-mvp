@@ -1,3 +1,4 @@
+import MuffinPage from "../components/MuffinPage";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Alert,
@@ -5,7 +6,7 @@ import {
   Easing,
   FlatList,
   Image,
-  Modal,
+  Linking, Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -22,7 +23,7 @@ import { useFastScanAllowance } from "../lib/fastScanAllowance";
 import { useReducedMotion } from "../lib/useReducedMotion";
 import { track } from "../lib/analytics";
 import { captureOperationalError } from "../lib/monitoring";
-import { ensureAiProcessingConsent } from "../lib/privacy";
+import { ensureAiProcessingConsent, privacyPolicyUrl } from "../lib/privacy";
 import { photoPreviewOrigin } from "../lib/photoPreview";
 import { createSavedScan, describeWhen, getHistory, persistSavedScan, type SavedScan } from "../lib/history";
 import {
@@ -190,6 +191,8 @@ export default function ScanScreen({
   const [tipAcknowledged, setTipAcknowledged] = useState(false);
   const allowanceLabel = allowance?.unlimited ? t("fastScanUnlimited") : allowance?.remaining === 0
     ? (allowance.bonusRemaining ? t("fastScanBonusRemaining").replace("{count}", String(allowance.bonusRemaining)) : t("fastScanDepleted")) : allowance ? t("fastScanRemaining").replace("{count}", String(allowance.remaining)) : null;
+  const [privacy, setPrivacy] = useState<{body: string; resolve: (allow: boolean) => void} | null>(null);
+  const [failedScan, setFailedScan] = useState<{message: string; camera: boolean} | null>(null);
   const [busy, setBusy] = useState(false);
   const [scanPhase, setScanPhase] = useState<ScanProgressPhase>("prepare");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -238,7 +241,7 @@ export default function ScanScreen({
     open: drawerOpen,
     width: drawerWidth,
     onOpenChange: onDrawerChange,
-    blocked: () => busy || !!pageReview || pickInProgress.current || showAppearance || showLangPicker ||
+    blocked: () => !!privacy || !!failedScan || busy || !!pageReview || pickInProgress.current || showAppearance || showLangPicker ||
       showCurrencyPicker || showFeedback || showFoodProfile ||
       (drawerOpen ? drawerScrollActivity.current : homeScrollActivity.current),
   });
@@ -290,8 +293,8 @@ export default function ScanScreen({
   }, [reduceMotion, ticketAnim]);
 
   useEffect(() => {
-    onBusyChange?.(busy);
-  }, [busy, onBusyChange]);
+    onBusyChange?.(busy || !!privacy || !!failedScan);
+  }, [busy, privacy, failedScan, onBusyChange]);
 
   useEffect(() => () => onBusyChange?.(false), [onBusyChange]);
 
@@ -325,13 +328,15 @@ export default function ScanScreen({
   }
 
   async function captureAndScan(fromCamera: boolean) {
-    const consented = await ensureAiProcessingConsent({
+    const copy = {
       title: t("privacyTitle"),
       body: photoPreviewOrigin ? `${t("privacyBody")}\n\n${t("privacyGemini")}` : t("privacyBody"),
       cancel: t("privacyCancel"),
       viewPolicy: t("privacyViewPolicy"),
       continue: t("privacyContinue"),
-    });
+    };
+    const consented = await ensureAiProcessingConsent(copy, () =>
+      new Promise(resolve => setPrivacy({body: copy.body, resolve})));
     if (!consented) return;
 
     const permission =
@@ -447,7 +452,7 @@ export default function ScanScreen({
           durationMs,
           errorCode,
         });
-        Alert.alert(t("scanErrTitle"), error?.message ?? t("scanErrBody"));
+        setFailedScan({message: error?.message || t("scanErrBody"), camera: fromCamera});
       }
     } finally {
       clearInterval(ticker);
@@ -473,6 +478,16 @@ export default function ScanScreen({
     requestRef.current?.abort();
   }
 
+  if (privacy) {
+    const finish = (allow: boolean) => { setPrivacy(null); privacy.resolve(allow); };
+    return <MuffinPage art="read" title={t("privacyTitle")} body={privacy.body}
+      primary={[t("privacyContinue"), () => finish(true)]}
+      extra={[t("privacyViewPolicy"), () => void Linking.openURL(privacyPolicyUrl).catch(() => {})]}
+      secondary={[t("privacyCancel"), () => finish(false)]} />;
+  }
+  if (failedScan) return <MuffinPage art="camera" title={t("scanErrTitle")} body={failedScan.message}
+    primary={[t(failedScan.camera ? "scanMenu" : "choosePhotos"), () => { setFailedScan(null); void pick(failedScan.camera); }]}
+    secondary={[t("backWord"), () => setFailedScan(null)]} />;
   if (busy) {
     const steps = [t("loading1"), t("loading2"), t("loading3")];
     const loadingLine = scanPhase === "finish" ? 2 : scanPhase === "request" ? 1 : 0;
@@ -944,6 +959,7 @@ export default function ScanScreen({
                 const active = item.code === getLanguage();
                 return (
                   <Pressable
+                    accessibilityRole="radio" accessibilityState={{checked: active}}
                     style={styles.langRow}
                     onPress={() => {
                       setLanguage(item.code);
@@ -1564,19 +1580,8 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     color: colors.text,
   },
   langRowActive: { fontFamily: fonts.bodySemibold, color: colors.accentStrong },
-  langCheck: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: colors.accent,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  langCheckText: {
-    color: colors.onAccent,
-    fontFamily: fonts.bodyBold,
-    fontSize: 11,
-  },
+  langCheck: { width: 26, alignItems: "center" },
+  langCheckText: { color: colors.accentStrong, fontFamily: fonts.bodyBold, fontSize: 18 },
   currencyRow: {
     flexDirection: "row",
     justifyContent: "space-between",

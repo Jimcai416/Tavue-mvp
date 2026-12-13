@@ -1,7 +1,7 @@
 import { useReducedMotion } from "../lib/useReducedMotion";
 import React, { useRef } from "react";
 import {
-  Modal,
+  Modal, ScrollView,
   View,
   Text,
   StyleSheet,
@@ -56,7 +56,7 @@ export default function OrderSheet({
 
   return (
     <Modal visible transparent={false} animationType={reduceMotion ? "none" : "slide"} onRequestClose={onClose}>
-      <View style={styles.container}>
+      <ScrollView style={{backgroundColor: styles.container.backgroundColor}} contentContainerStyle={styles.container}>
         <Pressable onPress={onClose} hitSlop={12} style={styles.closeWrap}>
           <Text style={styles.close}>✕</Text>
         </Pressable>
@@ -100,14 +100,14 @@ export default function OrderSheet({
             <Text style={styles.doneBtnText}>{t("done")}</Text>
           </Pressable>
         </View>
-      </View>
+      </ScrollView>
     </Modal>
   );
 }
 
 const createStyles = (colors: ThemeColors) => StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1, width: "100%", maxWidth: 560, alignSelf: "center", paddingBottom: 44,
     backgroundColor: colors.background,
     padding: space(5),
     paddingTop: space(14),
@@ -115,8 +115,8 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   closeWrap: { position: "absolute", top: space(14), right: space(5), zIndex: 2 },
   close: { fontSize: 24, color: colors.muted },
   card: {
-    backgroundColor: "#FFF0D6",
-    borderWidth: 1,
+    backgroundColor: "#FCF9F2",
+    borderWidth: 0,
     borderColor: colors.paperLine,
     borderRadius: radius.card,
     padding: space(6),
@@ -154,13 +154,13 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     textAlign: "center",
   },
   pricePill: {
-    backgroundColor: colors.accent,
-    borderRadius: radius.pill,
+    backgroundColor: "transparent",
+    borderRadius: 0,
     paddingHorizontal: space(4),
     paddingVertical: space(1.5),
     marginTop: space(4),
   },
-  priceText: { color: colors.onAccent, fontFamily: fonts.bodyBold, fontSize: 15 },
+  priceText: { color: colors.paperAccent, fontFamily: fonts.bodyBold, fontSize: 15 },
   wordmark: {
     fontFamily: fonts.display,
     fontSize: 13,
@@ -175,9 +175,9 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     textAlign: "center",
     marginTop: space(4),
   },
-  buttons: { marginTop: "auto", gap: space(3) },
+  buttons: { paddingTop: 16, marginTop: "auto", gap: space(3) },
   shareBtn: {
-    backgroundColor: colors.accent,
+    backgroundColor: colors.primaryAction,
     borderRadius: radius.pill,
     paddingVertical: space(4),
     alignItems: "center",

@@ -100,6 +100,10 @@ function withClipConfiguration(config) {
 module.exports = {
   expo: {
     ...appJson.expo,
+    ...(betaVersion === "2.0.0" && process.env.TAVUE_MUFFIN_BETA === "1" ? {
+      icon: "./assets/brand/muffin-icon.png",
+      splash: { ...appJson.expo.splash, image: "./assets/brand/muffin-icon.png", backgroundColor: "#FFF8E9" },
+    } : {}),
     ...(betaVersion ? { version: betaVersion } : {}),
     plugins: [...appJson.expo.plugins,
       ["expo-localization", { supportedLocales: { ios: ["en", "zh-Hans", "zh-Hant", "fr", "it", "es", "ja", "ko", "th"] } }], withClipConfiguration, ...(nativeGoogleEnabled ? [withNativeGoogle] : [])],

@@ -1,3 +1,4 @@
+import MuffinPage from "../components/MuffinPage";
 import type { Session } from "@supabase/supabase-js";
 import { currentAccountSession, watchAccountSession } from "../lib/accountAuth";
 import { listSubmittedPhotos, photoRewardsEnabled, submitDishPhoto, withdrawDishPhoto, type SubmittedPhoto } from "../lib/photoRewards";
@@ -10,7 +11,7 @@ import {
   Animated,
   BackHandler,
   Image,
-  PanResponder,
+  Modal, PanResponder,
   Platform,
   Pressable,
   ScrollView,
@@ -316,6 +317,8 @@ export default function OrderHistoryScreen({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [showSignIn, setShowSignIn] = useState(false);
+  const [receipt, setReceipt] = useState<{order: string; uri: string; dish: string} | null>(null);
+  useEffect(() => { setReceipt(null); }, [selectedId, session?.user.id]);
   const [photoRevision, setPhotoRevision] = useState(0);
   const [remote, setRemote] = useState<{ order: string; user: string; photos: SubmittedPhoto[] }>();
   const [loading, setLoading] = useState(true);
@@ -563,6 +566,7 @@ export default function OrderHistoryScreen({
           if (response.withdrawn) throw Error("photo_already_submitted_or_limit");
           setRemote(prev => ({ order: selected.id, user: verified.user.id, photos: [response,
             ...(prev?.order === selected.id && prev.user === verified.user.id ? prev.photos.filter(p => p.lineRef !== line.id) : [])] }));
+          if (response.status === "pending") setReceipt({order: selected.id, uri: photo.localUri, dish: line.dish.original_name});
           setPhotoRevision(n => n + 1);
         } catch (e) {
           Alert.alert(t("photoSendFailed"), t(e instanceof Error && e.message === "photo_already_submitted_or_limit" ? "photoDuplicateOrLimit" : "photoTryAgain"));
@@ -616,6 +620,10 @@ export default function OrderHistoryScreen({
 
   const renderOrderDetail = (order: SavedOrder, insets: EdgeInsets, nativeBack = false) => (
     <>
+    {receipt?.order === order.id && <Modal visible onRequestClose={() => setReceipt(null)}>
+      <MuffinPage art="camera" photo={receipt.uri} title={t("photoInReview")} body={receipt.dish}
+        primary={[t("done"), () => setReceipt(null)]} />
+    </Modal>}
     <AccountSignInSheet visible={showSignIn} onClose={() => setShowSignIn(false)} />
     <OrderDetail
       order={order}
@@ -938,11 +946,10 @@ function OrderDetail({
               </View>
               <View style={styles.dishCopy}>
                 <Text style={styles.dishOriginal} numberOfLines={2}>
-                  {line.dish.original_name}
+                  {line.dish.translated_name || line.dish.original_name}
                 </Text>
-                <Text style={styles.dishTranslated} numberOfLines={2}>
-                  {line.dish.translated_name}
-                </Text>
+                {!!line.dish.translated_name && line.dish.original_name !== line.dish.translated_name &&
+                  <Text style={styles.dishTranslated} numberOfLines={2}>{line.dish.original_name}</Text>}
               </View>
             </View>
 
@@ -1192,7 +1199,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   detailContent: { paddingHorizontal: space(5) },
   detailMeta: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: space(4) },
   detailDate: { fontFamily: fonts.body, fontSize: 12, color: colors.muted },
-  detailCount: { fontFamily: fonts.mono, fontSize: 9, color: colors.accentStrong, textTransform: "uppercase" },
+  detailCount: { fontFamily: fonts.bodySemibold, fontSize: 14, color: colors.accentStrong, textTransform: "uppercase" },
   restaurantCard: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingVertical: 18 },
   fieldLabel: { fontFamily: fonts.bodyBold, color: colors.text, fontSize: 14 },
   fieldHelp: { fontFamily: fonts.body, color: colors.muted, fontSize: 11, lineHeight: 16, marginTop: 2 },
@@ -1204,7 +1211,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   privacyGlyph: { fontFamily: fonts.bodyBold, color: colors.sage, fontSize: 13 },
   privacyText: { flex: 1, fontFamily: fonts.body, color: colors.muted, fontSize: 10, lineHeight: 15 },
   detailHeadingRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-end", marginTop: space(7), marginBottom: space(3) },
-  detailEyebrow: { fontFamily: fonts.mono, fontSize: 8, letterSpacing: 1.2, color: colors.accentStrong },
+  detailEyebrow: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.accentStrong },
   detailHeading: { fontFamily: fonts.display, fontSize: 25, color: colors.text },
   dishCard: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingVertical: 18 },
   dishHeader: { flexDirection: "row", gap: space(3), alignItems: "flex-start" },
@@ -1222,13 +1229,13 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   photoStatusRow: { flexDirection: "row", alignItems: "center", marginTop: space(3), gap: space(2) },
   savedDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.sage },
   photoStatusCopy: { flex: 1 },
-  photoStatusTitle: { fontFamily: fonts.bodySemibold, color: colors.text, fontSize: 11 },
-  photoStatusBody: { fontFamily: fonts.body, color: colors.muted, fontSize: 9, marginTop: 1 },
+  photoStatusTitle: { fontFamily: fonts.bodySemibold, color: colors.text, fontSize: 15 },
+  photoStatusBody: { fontFamily: fonts.body, color: colors.muted, fontSize: 13, marginTop: 1 },
   photoActions: { flexDirection: "row", gap: space(2), marginTop: space(3) },
-  cameraButton: { flex: 1, minHeight: 42, borderRadius: radius.pill, backgroundColor: colors.primaryAction, alignItems: "center", justifyContent: "center" },
-  cameraButtonText: { fontFamily: fonts.bodyBold, color: colors.onAccent, fontSize: 12 },
-  libraryButton: { flex: 1, minHeight: 42, borderRadius: radius.pill, borderWidth: 1.5, borderColor: colors.lineStrong, alignItems: "center", justifyContent: "center" },
-  libraryButtonText: { fontFamily: fonts.bodySemibold, color: colors.text, fontSize: 12 },
+  cameraButton: { flex: 1, minHeight: 50, paddingHorizontal: 8, borderRadius: 14, backgroundColor: colors.primaryAction, alignItems: "center", justifyContent: "center" },
+  cameraButtonText: { textAlign: "center", fontFamily: fonts.bodyBold, color: colors.onAccent, fontSize: 15 },
+  libraryButton: { flex: 1, minHeight: 50, borderRadius: 14, borderWidth: 1.5, borderColor: colors.lineStrong, alignItems: "center", justifyContent: "center" },
+  libraryButtonText: { fontFamily: fonts.bodySemibold, color: colors.text, fontSize: 15 },
   replaceButton: { flex: 1, minHeight: 38, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.lineStrong, alignItems: "center", justifyContent: "center" },
   replaceButtonText: { fontFamily: fonts.bodySemibold, color: colors.text, fontSize: 11 },
   removeButton: { minHeight: 38, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", paddingHorizontal: space(4) },

@@ -344,8 +344,13 @@ export default function ProfileScreen({ onTabBarCompactChange }: { onTabBarCompa
         <View style={styles.divider} />
         {row(t("authRestorePrefs"), () => void perform("restore"))}
       </View> : <>
+        <View style={styles.identity}>
+          {avatarView(liveAvatar)}
+          <View style={styles.identityText}><Text style={styles.name}>{display}</Text>
+            {!!user.email && <Text style={styles.sub}>{user.email}</Text>}</View>
+        </View>
         <View style={styles.list} testID="tavue.profile.account-preferences">
-          {user.email ? <Text style={styles.caption}>{user.email}</Text> : null}
+
           {row(t("profileSync"), () => go("sync"), { arrow: true })}
           <View style={styles.divider} />
           {row(t("privacyViewPolicy"), () => void Linking.openURL(privacyPolicyUrl).catch(() => {}), { arrow: true })}
@@ -396,25 +401,25 @@ const createStyles = (c: ThemeColors) => StyleSheet.create({
   dietaryEmpty: { paddingBottom: space(3) },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: space(1), paddingBottom: space(3) },
   chip: { maxWidth: "100%", paddingHorizontal: space(2), paddingVertical: space(1), borderRadius: radius.pill,
-    backgroundColor: c.accentWash, color: c.text, fontFamily: fonts.bodySemibold, fontSize: 11 },
+    backgroundColor: c.accentSoft, color: c.text, fontFamily: fonts.bodySemibold, fontSize: 11 },
   identity: { flexDirection: "row", alignItems: "center", gap: space(3) },
   identityText: { flex: 1, minWidth: 0, gap: 3 },
   name: { color: c.text, fontFamily: fonts.bodyBold, fontSize: 22, lineHeight: 29 },
-  sub: { color: c.muted, fontFamily: fonts.body, fontSize: 12, lineHeight: 17 },
+  sub: { color: c.muted, fontFamily: fonts.body, fontSize: 14, lineHeight: 20 },
   avatar: { width: 68, height: 68, borderRadius: 34, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: c.accentWash },
   avatarImage: { width: "100%", height: "100%" },
   avatarLetter: { color: c.accentStrong, fontFamily: fonts.bodyBold, fontSize: 19 },
   edit: { minHeight: 44, paddingHorizontal: 5, justifyContent: "center" },
   editPortrait: { alignItems: "center", paddingVertical: space(2), gap: space(2) },
-  editAvatar: { width: 84, height: 84, borderRadius: 42, borderWidth: StyleSheet.hairlineWidth, borderColor: c.lineStrong },
+  editAvatar: { width: 108, height: 108, borderRadius: 54, borderWidth: StyleSheet.hairlineWidth, borderColor: c.lineStrong },
   photoActions: { flexDirection: "row", alignItems: "center", gap: space(1) },
   photoAction: { minHeight: 44, justifyContent: "center", flexDirection: "row", alignItems: "center", paddingHorizontal: space(2), gap: space(2) },
   photoMenu: { width: 44, height: 44, alignItems: "center", justifyContent: "center", borderRadius: 22, backgroundColor: c.surface },
   photoMenuGlyph: { color: c.muted, fontSize: 21, fontFamily: fonts.bodySemibold },
   editHelper: { maxWidth: 300, textAlign: "center" },
-  editDetails: { backgroundColor: c.surface, borderRadius: radius.card, paddingHorizontal: space(4) },
+  editDetails: { borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: c.line },
   editFieldRow: { paddingTop: space(3), paddingBottom: space(2), rowGap: 3 },
-  profileField: { minHeight: 33, paddingVertical: 0, paddingHorizontal: 0, color: c.text, fontFamily: fonts.body, fontSize: 16 },
+  profileField: { minHeight: 46, paddingVertical: 0, paddingHorizontal: 0, color: c.text, fontFamily: fonts.body, fontSize: 16 },
   readOnlyField: { minHeight: 25, color: c.muted, fontFamily: fonts.body, fontSize: 15 },
   editSave: { minHeight: 44, marginTop: 0 },
   editSaveDisabled: { opacity: 0.5 },
@@ -423,7 +428,7 @@ const createStyles = (c: ThemeColors) => StyleSheet.create({
   rowText: { flexShrink: 1, color: c.text, fontFamily: fonts.bodyMedium, fontSize: 16 },
   arrow: { color: c.muted, fontSize: 21 },
   divider: { height: StyleSheet.hairlineWidth, backgroundColor: c.line },
-  caption: { color: c.muted, fontFamily: fonts.body, fontSize: 12, lineHeight: 18, paddingVertical: space(3) },
+  caption: { color: c.muted, fontFamily: fonts.body, fontSize: 14, lineHeight: 21, paddingVertical: space(3) },
   fieldLabel: { color: c.muted, fontFamily: fonts.bodySemibold, fontSize: 12 },
   link: { minHeight: 44, justifyContent: "center", alignSelf: "flex-start" },
   linkText: { color: c.accentStrong, fontFamily: fonts.bodyBold, fontSize: 13 },
