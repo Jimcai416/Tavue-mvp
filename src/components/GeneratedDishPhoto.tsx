@@ -58,13 +58,22 @@ export function usePrioritizeDishPhoto() {
   return useContext(GeneratedPhotoContext).prioritize;
 }
 
+// Reopen a menu without waiting for the next status poll. Only job-scoped
+// asset identifiers are kept here, never a fuzzy match across dish names.
+const recentJobs = new Map<string, PhotoJob>();
+function remember(job: PhotoJob) {
+  recentJobs.delete(job.id);
+  recentJobs.set(job.id, job);
+  if (recentJobs.size > 24) recentJobs.delete(recentJobs.keys().next().value!);
+}
+
 export function GeneratedDishPhotoProvider({ dishes, job, children }: React.PropsWithChildren<{
   dishes: Dish[];
   job?: PhotoJob;
 }>) {
   const [latest, setLatest] = useState<PhotoJob>();
   const french = useMemo(() => hasFrenchIllustrations(dishes), [dishes]);
-  const status = latest && latest.id === job?.id ? latest : job;
+  const status = latest && latest.id === job?.id ? latest : job?.pending ? recentJobs.get(job.id) ?? job : job;
   const assets = status?.images;
   const states = useMemo(() => {
     const result = new Map<Dish, DisplayPhotoState>();
@@ -93,7 +102,7 @@ export function GeneratedDishPhotoProvider({ dishes, job, children }: React.Prop
   }, [assets, dishes]);
 
   useEffect(() => {
-    if (!job?.pending) return;
+    if (!job?.pending || recentJobs.get(job.id)?.pending === 0) return;
     const { id } = job;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
@@ -103,8 +112,16 @@ export function GeneratedDishPhotoProvider({ dishes, job, children }: React.Prop
     async function poll() {
       try {
         const status = await getPhotoJobStatus(id, controller.signal);
-        if (!status || controller.signal.aborted) return;
-        setLatest({ id, ...status });
+        if (controller.signal.aborted) return;
+        if (!status) {
+          if (failures < 2) throw new Error("Photo job not yet available");
+          setLatest({ ...job!, pending: 0, states: undefined, unavailable: job!.images.filter(v => !v).length });
+          return;
+        }
+        if (status.images.length !== dishes.length) throw new Error("Unexpected photo count");
+        const snapshot = { id, ...status };
+        remember(snapshot);
+        setLatest(snapshot);
         if (!status.pending) return;
         failures = 0;
         delay = status.pending === previousPending ? Math.min(delay + 500, 5_000) : 1_500;
@@ -120,7 +137,7 @@ export function GeneratedDishPhotoProvider({ dishes, job, children }: React.Prop
       controller.abort();
       clearTimeout(timer);
     };
-  }, [job]);
+  }, [job, dishes.length]);
 
   const prioritize = useCallback((dish: Dish) => {
     if (!status?.pending || !status.states || previews.has(dish)) return;
@@ -167,9 +184,30 @@ export default function DishPhoto({ source, generated, style, resizeMode = "cove
   onError: () => void;
   onLoad?: ImageProps["onLoad"];
 }) {
+  const uri = typeof source === "object" && "uri" in source ? source.uri : undefined;
+  return <RetryImage key={uri || String(source)} {...{source, generated, style, resizeMode, onError, onLoad}} />;
+}
+
+function RetryImage({source, generated, style, resizeMode, onError, onLoad}: React.ComponentProps<typeof DishPhoto>) {
+  const [attempt, setAttempt] = useState(0);
+  const timer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  function clearRetry() {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
+  }
+  useEffect(() => clearRetry, []);
+  function failed() {
+    if (timer.current !== null) return;
+    if (typeof source === "number" || attempt >= 2) { onError(); return; }
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      setAttempt(n => n + 1);
+    }, attempt === 0 ? 900 : 3000);
+  }
   return (
     <View style={[styles.frame, style]}>
-      <Image source={source} style={styles.image} resizeMode={resizeMode} onError={onError} onLoad={onLoad}
+      <Image key={attempt} source={source} style={styles.image} resizeMode={resizeMode} onError={failed}
+        onLoad={event => { clearRetry(); onLoad?.(event); }}
         accessibilityLabel={generated ? "AI-generated dish illustration by Gemini" : undefined} />
       {generated && <Text style={styles.badge} accessible={false}>AI</Text>}
     </View>

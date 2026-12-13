@@ -37,6 +37,26 @@ function headingKey(value: string | null | undefined) {
   return value?.trim().toLowerCase().replace(/[:：]$/, "").trim() ?? "";
 }
 
+const sections = new Map<string, string[]>([
+  ["starter", ["前菜"]], ["starters", ["前菜"]], ["appetizers", ["开胃菜","開胃菜"]],
+  ["appetisers", ["开胃菜","開胃菜"]], ["light bites", ["小食"]],
+  ["mains", ["主菜"]], ["main courses", ["主菜"]], ["main dishes", ["主菜"]],
+  ["house specials", ["招牌菜"]], ["desserts", ["甜点","甜點"]], ["drinks", ["饮品","飲品"]],
+  ["soups", ["汤类","湯類"]], ["salads", ["沙拉"]], ["noodles", ["面食","麵食"]],
+]);
+const cuisines = new Map<string, string[]>([
+  ["vietnamese", ["越南菜"]], ["italian", ["意大利菜","義大利菜"]], ["french", ["法国菜","法國菜"]],
+  ["chinese", ["中餐"]], ["japanese", ["日本料理"]], ["korean", ["韩国料理","韓國料理"]],
+  ["british", ["英式料理"]], ["spanish", ["西班牙菜"]], ["thai", ["泰国菜","泰國菜"]],
+  ["indian", ["印度菜"]], ["mexican", ["墨西哥菜"]], ["greek", ["希腊菜","希臘菜"]],
+]);
+const chinese = (lang: string) => lang === "Chinese (Simplified)" || lang === "Chinese (Traditional)";
+const localized = (values: string[] | undefined, lang: string) =>
+  (lang === "Chinese (Traditional)" && values?.[1]) || values?.[0];
+export function cuisineTitle(title: string | null | undefined, lang: string) {
+  return chinese(lang) ? localized(cuisines.get(headingKey(title).replace(/ (cuisine|food|menu)$/, "")), lang) || title : title;
+}
+
 export function polishMenuCopy(copy: DishCopy, dish: Dish, language: string): DishCopy {
   if (language !== "Chinese (Simplified)" && language !== "Chinese (Traditional)") return copy;
   // A printed source heading wins; fall back to the scanner's heading only
@@ -45,5 +65,7 @@ export function polishMenuCopy(copy: DishCopy, dish: Dish, language: string): Di
   if (sideHeadings.has(heading)) {
     return { ...copy, category: "配菜" };
   }
-  return copy;
+  if (heading === "desserts" && copy.category === "甜品") return copy;
+  const category = localized(sections.get(heading), language);
+  return category ? { ...copy, category } : copy;
 }

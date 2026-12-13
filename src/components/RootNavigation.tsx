@@ -3,6 +3,8 @@ import AdaptiveLayout from "./AdaptiveLayout";
 import BottomTabBar, { type RootTab } from "./BottomTabBar";
 
 export type RootNavigationProps = React.PropsWithChildren<{
+  scanSlot?: React.ReactNode;
+  scanState?: "ready" | "running" | "attention";
   activeTab: RootTab;
   hidden: boolean;
   compact: boolean;
@@ -20,12 +22,12 @@ export type RootNavigationProps = React.PropsWithChildren<{
   onSelect: (tab: RootTab) => void;
 }>;
 
-export default function RootNavigation({ activeTab, hidden, compact, onSelect, detail, children }: RootNavigationProps) {
+export default function RootNavigation({ activeTab, hidden, compact, onSelect, detail, scanSlot, children }: RootNavigationProps) {
   return <>
     <AdaptiveLayout navigation={hidden ? null : (
       <BottomTabBar activeTab={activeTab} compact={compact} onSelect={onSelect} />
     )}>
-      {detail ?? children}
+      {detail ?? (activeTab === "scan" ? scanSlot : children)}
     </AdaptiveLayout>
   </>;
 }

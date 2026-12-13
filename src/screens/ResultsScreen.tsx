@@ -51,7 +51,7 @@ import {
   getInstalledMenuTranslationStatus, hasInstalledMenuTranslation, prepareInstalledMenuTranslation,
 } from "../lib/installedMenuTranslation";
 import { offlineMenuLanguageCopy } from "../lib/offlineMenuLanguageCopy";
-import { polishMenuCopy } from "../lib/savedMenuCopy";
+import { cuisineTitle, polishMenuCopy } from "../lib/savedMenuCopy";
 import { presentTranslatedCopy, printedSourceLanguage } from "../lib/printedMenuCopy";
 import {
   canTranslateSavedMenu, menuLanguageCopy, originalMenuCopy, ORIGINAL_MENU, pickDishCopy,
@@ -337,6 +337,9 @@ export default function ResultsScreen({
       const candidate = copies?.[index];
       const copy = choice === ORIGINAL_MENU ? originalMenuCopy(dish) : candidate && polishMenuCopy(candidate, dish, choice);
       if (!copy) {
+        const source = dish.category?.trim();
+        const heading = polishMenuCopy(dish, dish, choice).category;
+        if (source && heading) groups.set(source, heading);
         const note = choice === savedLanguage && baseNotes?.dishes === result.dishes ? baseNotes.values.get(index) : undefined;
         if (note) dishes.set(dish, { ...dish, printed_note_translated: note });
         return;
@@ -684,7 +687,7 @@ export default function ResultsScreen({
         <View style={styles.headerCopy}>
           {pendingTitle ? <Text style={styles.headerEyebrow} numberOfLines={1}>{pendingTitle}</Text> : null}
           <Text style={[styles.headerTitle, compact && styles.safeHeaderTitle]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
-            {result.cuisine || t("menuFallback")}
+            {cuisineTitle(result.cuisine, choice) || t("menuFallback")}
           </Text>
         </View>
         <View style={styles.dishCount}>

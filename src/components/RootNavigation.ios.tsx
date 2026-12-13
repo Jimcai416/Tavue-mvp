@@ -16,7 +16,7 @@ const tabs = [
 ] as const;
 
 export default function RootNavigation({
-  activeTab, hidden, onSelect, detail, onDetailBack, onOpenResultFilter, serverOrder, onServerOrderBack, homeDrawerOpen, homeDrawerCanGoBack, onHomeDrawerBack, onOpenHomeMenu, onCloseHomeMenu, onHomeMenuSettings, children,
+  activeTab, scanSlot, scanState, hidden, onSelect, detail, onDetailBack, onOpenResultFilter, serverOrder, onServerOrderBack, homeDrawerOpen, homeDrawerCanGoBack, onHomeDrawerBack, onOpenHomeMenu, onCloseHomeMenu, onHomeMenuSettings, children,
 }: RootNavigationProps) {
   const { colors, scheme } = useAppearance();
   const { top: systemTop, left, right } = useSafeAreaInsets();
@@ -79,10 +79,12 @@ export default function RootNavigation({
         <Tabs.Screen
           key={tab.key}
           screenKey={tab.key}
-          title={t(tab.label)}
-          ios={{ icon: { type: "sfSymbol", name: tab.icon }, overrideScrollViewContentInsetAdjustmentBehavior: false }}
+          title={t(tab.key !== "scan" || !scanState ? tab.label :
+            scanState === "running" ? "scanWorking" : scanState === "ready" ? "scanReady" : "tabScan")}
+          ios={{ icon: { type: "sfSymbol", name: tab.key !== "scan" || !scanState ? tab.icon :
+            scanState === "running" ? "hourglass" : scanState === "ready" ? "checkmark.circle.fill" : "exclamationmark.circle" }, overrideScrollViewContentInsetAdjustmentBehavior: false }}
         >
-          {tab.key === activeTab && (tab.key === "scan" ? (
+          {(tab.key === activeTab || (tab.key === "scan" && !!scanSlot)) && (tab.key === "scan" ? (
             // Mounted native stack items stay active. UIKit chooses the top controller.
             <ScreenStack style={styles.stack}>
               <ScreenStackItem
@@ -100,7 +102,7 @@ export default function RootNavigation({
                   headerRightBarButtonItems: homeItems,
                 } : { hidden: true, title: t("tabScan") }}
               >
-                <NativeStatusTop.Provider value={systemTop}><NativeTabContent>{children}</NativeTabContent></NativeStatusTop.Provider>
+                <NativeStatusTop.Provider value={systemTop}><NativeTabContent>{scanSlot}</NativeTabContent></NativeStatusTop.Provider>
               </ScreenStackItem>
               {detail && (
                 <ScreenStackItem

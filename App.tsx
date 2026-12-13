@@ -1,3 +1,4 @@
+import { drainQueuedScans } from "./src/lib/api";
 import { initLanguage, refreshSystemLanguage } from "./src/lib/i18n";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -41,7 +42,7 @@ function App() {
   useEffect(() => {
     void initLanguage();
     const sub = AppState.addEventListener("change", state => {
-      if (state === "active") refreshSystemLanguage();
+      if (state === "active") { refreshSystemLanguage(); void drainQueuedScans(); }
     });
     return () => sub.remove();
   }, []);
@@ -52,6 +53,10 @@ function App() {
   const [serverOrder, setServerOrder] = useState<ServerOrder | null>(null);
   const closeServerOrder = React.useCallback(() => setServerOrder(null), []);
   const [historyDetailOpen, setHistoryDetailOpen] = useState(false);
+  const [running, setRunning] = useState(false);
+  const [waiting, setWaiting] = useState<{saved: SavedScan; offer: boolean} | null>(null);
+  const currentTab = useRef(screen.name);
+  currentTab.current = screen.name;
   const [scanBusy, setScanBusy] = useState(false);
   const [homeMenuOpen, setHomeMenuOpen] = useState(false);
   const [homeDrawerCanGoBack, setHomeDrawerCanGoBack] = useState(false);
@@ -138,6 +143,12 @@ function App() {
   };
 
   const showScan = () => {
+    if (waiting) {
+      setWaiting(null);
+      setHistoryDetailOpen(false);
+      showResults(waiting.saved.result, waiting.saved, waiting.offer);
+      return;
+    }
     closeServerOrder();
     if (
       Platform.OS === "web" &&
@@ -159,6 +170,8 @@ function App() {
     if (Platform.OS === "web" && typeof window !== "undefined") {
       window.history.pushState({ tavueScreen: tab }, "", window.location.href);
     }
+    currentTab.current = tab;
+    if (tab === "scan" && waiting) return showScan();
     if (tab === "scan") setScreen({ name: "scan" });
     else if (tab === "orderHistory") setScreen({ name: "orderHistory" });
     else setScreen({ name: "profile" });
@@ -224,7 +237,25 @@ function App() {
           />
           <RootNavigation
             activeTab={screen.name === "results" ? "scan" : screen.name}
-            hidden={screen.name === "results" || historyDetailOpen || scanBusy}
+            scanSlot={(screen.name === "scan" || screen.name === "results" || running || scanBusy) && (
+                <ScanScreen
+                  onResult={(result, saved, offer) => {
+                    if (saved && (currentTab.current === "orderHistory" || currentTab.current === "profile")) {
+                      setWaiting({ saved, offer: !!offer });
+                    } else showResults(result, saved, offer);
+                  }}
+                  onRunningChange={setRunning}
+                  onBusyChange={setScanBusy}
+                  onOpenHistory={() => showRootTab("orderHistory")}
+                  drawerOpen={homeMenuOpen}
+                  drawerAction={homeDrawerAction}
+                  onDrawerCanGoBackChange={setHomeDrawerCanGoBack}
+                  onDrawerChange={changeHomeDrawer}
+                  onTabBarCompactChange={setTabBarCompact}
+                />
+              )}
+            scanState={waiting ? "ready" : running ? "running" : scanBusy && screen.name !== "scan" ? "attention" : undefined}
+            hidden={screen.name === "results" || historyDetailOpen || (scanBusy && screen.name === "scan" && (!running || Platform.OS !== "ios"))}
             compact={tabBarCompact}
             onSelect={showRootTab}
             onDetailBack={showScan}
@@ -255,19 +286,6 @@ function App() {
               </GeneratedDishPhotoProvider>
             ) : undefined}
           >
-          {(screen.name === "scan" || screen.name === "results") && (
-            <ScanScreen
-              onResult={showResults}
-              onBusyChange={setScanBusy}
-              onOpenHistory={() => showRootTab("orderHistory")}
-              drawerOpen={homeMenuOpen}
-              drawerAction={homeDrawerAction}
-              onDrawerCanGoBackChange={setHomeDrawerCanGoBack}
-              onDrawerChange={changeHomeDrawer}
-              onTabBarCompactChange={setTabBarCompact}
-            />
-          )}
-
           {screen.name === "orderHistory" && (
             <OrderHistoryScreen
               onBack={showScan}

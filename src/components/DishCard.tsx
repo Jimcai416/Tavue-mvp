@@ -87,7 +87,7 @@ export default function DishCard({
   const photoLabel = photoState === "queued" ? t("dishPhotoQueued")
     : photoState === "running" ? t("dishPhotoGenerating")
     : photoState === "failed" || photoState === "limit" || photoState === "ready" || photoState === "unavailable" ? t("dishPhotoUnready") : null;
-  const summary = dish.description || dish.printed_note_translated || dish.printed_note;
+
 
   return (
     <Pressable
@@ -130,12 +130,8 @@ export default function DishCard({
             <Text style={styles.riskText}>{dietaryLabel(getUiLanguage(), "allergenWarning")}</Text>
           </View>
         )}
-        {summary ? (
-          <Text style={styles.description} numberOfLines={2}>
-            {summary}
-          </Text>
-        ) : null}
-
+        {!!dish.printed_note && !personalRisk && !originalOnly &&
+          <Text style={styles.description} numberOfLines={1}>{dish.printed_note_translated || dish.printed_note}</Text>}
         {dietFit && !personalRisk && (
           <Text style={[styles.dietNote, dietFit === "possible" && styles.dietPossible]}>
             {dietaryLabel(getUiLanguage(), dietFit)}

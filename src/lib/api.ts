@@ -36,7 +36,8 @@ export class ScanError extends Error {
   constructor(
     message: string,
     public readonly code: string,
-    public readonly status?: number
+    public readonly status?: number,
+    public readonly queuedId?: string
   ) {
     super(message);
     this.name = "ScanError";
@@ -97,22 +98,28 @@ async function setQueue(queue: QueuedScanJob[]): Promise<void> {
   await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
 }
 
+// Queue writes can overlap when a previous scan finishes during a new upload.
+let queueWrite = Promise.resolve();
+function editQueue(change: (queue: QueuedScanJob[]) => QueuedScanJob[]) {
+  const next = queueWrite.then(async () => setQueue(change(await getQueue())));
+  queueWrite = next.catch(() => {});
+  return next;
+}
+
 async function updateQueuedJob(
   jobId: string,
   update: (job: QueuedScanJob) => QueuedScanJob
 ): Promise<void> {
-  const queue = await getQueue();
-  const index = queue.findIndex((job) => job.id === jobId);
-  if (index < 0) return;
-  queue[index] = update(queue[index]);
-  await setQueue(queue);
+  await editQueue(queue => queue.map(job => job.id === jobId ? update(job) : job));
 }
 
 async function removeQueuedJob(jobId: string): Promise<void> {
   if (Platform.OS === "web") return;
-  const queue = await getQueue();
-  const job = queue.find((item) => item.id === jobId);
-  await setQueue(queue.filter((item) => item.id !== jobId));
+  let job: QueuedScanJob | undefined;
+  await editQueue(queue => {
+    job = queue.find(item => item.id === jobId);
+    return queue.filter(item => item.id !== jobId);
+  });
   if (!job) return;
   await Promise.all(
     job.pages.map((page) => FileSystem.deleteAsync(page.uri, { idempotent: true }).catch(() => {}))
@@ -128,7 +135,7 @@ async function persistQueuedScan(
   if (Platform.OS === "web" || !FileSystem.documentDirectory) return null;
 
   const directory = `${FileSystem.documentDirectory}${QUEUE_DIRECTORY}/`;
-  await FileSystem.makeDirectoryAsync(directory, { intermediates: true });
+  try { await FileSystem.makeDirectoryAsync(directory, { intermediates: true }); } catch { return null; }
   const jobId = sessionId;
   const persistedPages: QueuedScanPage[] = [];
 
@@ -152,8 +159,7 @@ async function persistQueuedScan(
       attemptCount: 0,
       nextAttemptAt: Date.now(),
     };
-    const queue = await getQueue();
-    await setQueue([...queue.filter((item) => item.id !== jobId), job]);
+    await editQueue(queue => [...queue.filter(item => item.id !== jobId), job]);
     return job;
   } catch (error) {
     await Promise.all(
@@ -196,8 +202,9 @@ async function requestScan(
   onProgress?: OnScanProgress,
   verificationCrops: CompactScanCropAttachment[] = [],
 ): Promise<ScanResult> {
-  const clientId = await getClientId();
-  const photoConsent = photoPreviewOrigin && await AsyncStorage.getItem(PHOTO_PROCESSING_CONSENT_KEY);
+  const [clientId, photoConsent] = await Promise.all([
+    getClientId(), photoPreviewOrigin && AsyncStorage.getItem(PHOTO_PROCESSING_CONSENT_KEY),
+  ]);
   const qualified = TEXT_FIRST_SCAN && compactScanEnabled && verificationCrops.length > 0;
   const token = FAST_SCAN_ACCOUNTS && qualified && accountConfigured
     ? (await currentAccountSession().catch(() => null))?.access_token : undefined;
@@ -317,7 +324,13 @@ async function processQueuedJob(
   }
 }
 
-async function drainQueuedScans(): Promise<void> {
+const recoveredListeners = new Set<(id: string) => void>();
+export function onScanRecovered(listener: (id: string) => void) {
+  recoveredListeners.add(listener);
+  return () => { recoveredListeners.delete(listener); };
+}
+
+export async function drainQueuedScans(): Promise<void> {
   if (Platform.OS === "web" || drainInFlight) return;
   drainInFlight = true;
   try {
@@ -325,7 +338,9 @@ async function drainQueuedScans(): Promise<void> {
     const now = Date.now();
     for (const job of queue) {
       if (activeJobs.has(job.id) || job.nextAttemptAt > now) continue;
-      await processQueuedJob(job, true).catch(() => {});
+      await processQueuedJob(job, true).then(() => {
+        recoveredListeners.forEach(listener => listener(job.id));
+      }).catch(() => {});
     }
   } finally {
     drainInFlight = false;
@@ -361,51 +376,54 @@ export async function scanMenuPages(
     return requestScan(pages, targetLanguage, targetCurrency, scanSessionId, signal, onProgress);
   }
 
-  const [job, verificationCrops] = await Promise.all([
-    persistQueuedScan(pages, targetLanguage, targetCurrency, scanSessionId),
-    TEXT_FIRST_SCAN ? compactScanCrops(localPages, signal) : Promise.resolve([]),
-  ]);
-
-  if (!job) {
-    return requestScan(pages, targetLanguage, targetCurrency, scanSessionId, signal, onProgress, verificationCrops);
-  }
-
-  activeJobs.add(job.id);
+  // A resume timer can run between writing the queue entry and finishing OCR.
+  activeJobs.add(scanSessionId);
   try {
-    const result = await requestScan(
-      pages,
-      targetLanguage,
-      targetCurrency,
-      scanSessionId,
-      signal,
-      onProgress,
-      verificationCrops
-    );
-    await removeQueuedJob(job.id);
-    return result;
-  } catch (error: any) {
-    if (error?.name === "AbortError" || signal?.aborted) {
-      // Cancel means the user intentionally stopped this foreground scan. Do not
-      // resurrect it later from the retry queue.
+    const [job, verificationCrops] = await Promise.all([
+      persistQueuedScan(pages, targetLanguage, targetCurrency, scanSessionId),
+      TEXT_FIRST_SCAN ? compactScanCrops(localPages, signal) : Promise.resolve([]),
+    ]);
+
+    if (!job) {
+      return requestScan(pages, targetLanguage, targetCurrency, scanSessionId, signal, onProgress, verificationCrops);
+    }
+
+    try {
+      const result = await requestScan(
+        pages,
+        targetLanguage,
+        targetCurrency,
+        scanSessionId,
+        signal,
+        onProgress,
+        verificationCrops
+      );
+      await removeQueuedJob(job.id);
+      return result;
+    } catch (error: any) {
+      if (error?.name === "AbortError" || signal?.aborted) {
+        // Cancel means the user intentionally stopped this foreground scan. Do not
+        // resurrect it later from the retry queue.
+        await removeQueuedJob(job.id);
+        throw error;
+      }
+
+      if (isRetryable(error)) {
+        await updateQueuedJob(job.id, (current) => ({
+          ...current,
+          attemptCount: 1,
+          nextAttemptAt: Date.now() + retryDelay(1),
+        }));
+        throw new ScanError(
+          "Menu saved. The connection is weak, so Tavue will continue automatically when it can reach the server.",
+          "scan_queued", undefined, job.id
+        );
+      }
+
       await removeQueuedJob(job.id);
       throw error;
     }
-
-    if (isRetryable(error)) {
-      await updateQueuedJob(job.id, (current) => ({
-        ...current,
-        attemptCount: 1,
-        nextAttemptAt: Date.now() + retryDelay(1),
-      }));
-      throw new ScanError(
-        "Menu saved. The connection is weak, so Tavue will continue automatically when it can reach the server.",
-        "scan_queued"
-      );
-    }
-
-    await removeQueuedJob(job.id);
-    throw error;
   } finally {
-    activeJobs.delete(job.id);
+    activeJobs.delete(scanSessionId);
   }
 }

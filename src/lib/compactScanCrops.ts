@@ -14,12 +14,26 @@ type VisionBridge = {
 export const compactScanEnabled = isolatedAccountChannel
   && process.env.EXPO_PUBLIC_TAVUE_COMPACT_SCAN === "1";
 
+// Share Vision work between the early preview and the crop planner for this page only.
+const reads = new WeakMap<CompactScanLocalPage, Promise<CropLocatorLine[]>>();
+export function readPreviewPage(page: CompactScanLocalPage) {
+  const existing = reads.get(page);
+  if (existing) return existing;
+  const read = Promise.resolve().then(async () => {
+    if (Platform.OS !== "ios" || !page.uri.startsWith("file://")) return [];
+    const module = requireOptionalNativeModule<VisionBridge>("TavueMenuOCR");
+    const lines = await module?.recognizeMenuText([page.uri]);
+    return Array.isArray(lines?.[0]) ? lines[0] : [];
+  }).catch(() => []);
+  reads.set(page, read);
+  return read;
+}
+
 async function createCrops(page: CompactScanLocalPage, signal?: AbortSignal) {
-  const module = requireOptionalNativeModule<VisionBridge>("TavueMenuOCR");
-  if (!module || signal?.aborted) return [];
-  const lines = await module.recognizeMenuText([page.uri]);
-  if (!Array.isArray(lines?.[0]) || signal?.aborted) return [];
-  const rects = planCompactScanCrops(lines[0]);
+  if (signal?.aborted) return [];
+  const lines = await readPreviewPage(page);
+  if (!lines.length || signal?.aborted) return [];
+  const rects = planCompactScanCrops(lines);
   const attachments: CompactScanCropAttachment[] = await Promise.all(rects.map(async (r) => {
     const originX = Math.floor(r.x * page.width), originY = Math.floor(r.y * page.height);
     const width = Math.min(page.width-originX, Math.ceil(r.width * page.width));

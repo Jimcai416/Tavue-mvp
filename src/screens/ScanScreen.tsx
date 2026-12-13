@@ -1,3 +1,5 @@
+import { readPreviewPage } from "../lib/compactScanCrops";
+import { previewNames } from "../lib/scanPreview";
 import MuffinPage from "../components/MuffinPage";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -17,7 +19,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
-import { ScanError, scanMenuPages, type ScanProgressPhase } from "../lib/api";
+import { ScanError, onScanRecovered, scanMenuPages, type ScanProgressPhase } from "../lib/api";
 import { prepareMenuImage } from "../lib/imagePreprocessing";
 import { useFastScanAllowance } from "../lib/fastScanAllowance";
 import { useReducedMotion } from "../lib/useReducedMotion";
@@ -153,7 +155,7 @@ let ticketIntroShown = false;
 
 export default function ScanScreen({
   onResult,
-  onBusyChange,
+  onBusyChange, onRunningChange,
   onOpenHistory,
   drawerOpen,
   drawerAction,
@@ -162,6 +164,7 @@ export default function ScanScreen({
   onTabBarCompactChange,
 }: {
   onResult: (result: ScanResult, savedScan?: SavedScan, offerFastScan?: boolean) => void;
+  onRunningChange?: (value: boolean) => void;
   onBusyChange?: (busy: boolean) => void;
   onOpenHistory?: () => void;
   drawerOpen: boolean;
@@ -192,13 +195,24 @@ export default function ScanScreen({
   const allowanceLabel = allowance?.unlimited ? t("fastScanUnlimited") : allowance?.remaining === 0
     ? (allowance.bonusRemaining ? t("fastScanBonusRemaining").replace("{count}", String(allowance.bonusRemaining)) : t("fastScanDepleted")) : allowance ? t("fastScanRemaining").replace("{count}", String(allowance.remaining)) : null;
   const [privacy, setPrivacy] = useState<{body: string; resolve: (allow: boolean) => void} | null>(null);
-  const [failedScan, setFailedScan] = useState<{message: string; camera: boolean} | null>(null);
+  const [failedScan, setFailedScan] = useState<{message: string; camera: boolean; queuedId?: string} | null>(null);
   const [busy, setBusy] = useState(false);
   const [scanPhase, setScanPhase] = useState<ScanProgressPhase>("prepare");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [showAppearance, setShowAppearance] = useState(false);
   const [pageReview, setPageReview] = useState<ImagePicker.ImagePickerAsset[] | null>(null);
   const [reviewCamera, setReviewCamera] = useState(true);
+  const [preview, setPreview] = useState<string[]>([]);
+  const [scanLanguage, setScanLanguage] = useState("");
+  const reduceMotion = useReducedMotion();
+  const nod = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!busy || reduceMotion) { nod.setValue(0); return; }
+    const motion = Animated.loop(Animated.sequence([1,0,-1,0].map(toValue =>
+      Animated.timing(nod, {toValue, duration: 850, easing: Easing.inOut(Easing.sin), useNativeDriver: true}))));
+    motion.start();
+    return () => motion.stop();
+  }, [busy, reduceMotion, nod]);
   const pickInProgress = useRef(false);
   const pendingReview = useRef<((value: { action: ReviewAction; pages: ImagePicker.ImagePickerAsset[] }) => void) | null>(null);
   const dismissedReview = useRef<(() => void) | null>(null);
@@ -216,7 +230,7 @@ export default function ScanScreen({
     setDietaryHintDismissed(true);
     dismissHomeDietaryHint();
   }, []);
-  const reduceMotion = useReducedMotion();
+
   const ticketAnim = useRef(new Animated.Value(ticketIntroShown ? 1 : 0)).current;
   const scrollY = useRef(new Animated.Value(0)).current;
   const handleTabBarScroll = useTabBarMinimizeOnScroll(onTabBarCompactChange);
@@ -263,6 +277,10 @@ export default function ScanScreen({
     return () => { active = false; };
   }, [finishDietaryHint, ticketHome]);
 
+  useEffect(() => onScanRecovered(id => {
+    setFailedScan(current => current?.queuedId === id ? null : current);
+    void getHistory().then(setHistory);
+  }), []);
   useEffect(() => {
     initCurrency().then(setTargetCurrency);
     getHistory().then(setHistory);
@@ -359,6 +377,8 @@ export default function ScanScreen({
       allowsMultipleSelection: !fromCamera,
       selectionLimit: fromCamera ? 1 : 8,
     };
+    // Prepare locally during review. Never upload until Scan is confirmed.
+    const warm = new WeakMap<ImagePicker.ImagePickerAsset, Promise<Awaited<ReturnType<typeof prepareMenuImage>> | null>>();
     let assets: ImagePicker.ImagePickerAsset[] = [];
     if (ticketHome) {
       while (true) {
@@ -366,6 +386,9 @@ export default function ScanScreen({
           ImagePicker.launchImageLibraryAsync({ ...opts, selectionLimit: 8 - assets.length }));
         if (!picked.canceled) assets = [...assets, ...(picked.assets ?? [])].slice(0, 8);
         if (assets.length === 0) return;
+        for (const asset of assets) {
+          if (!warm.has(asset)) warm.set(asset, prepareMenuImage(asset).catch(() => null));
+        }
         const review = await reviewPages(assets, fromCamera);
         assets = review.pages;
         if (review.action === "cancel") return;
@@ -407,6 +430,9 @@ export default function ScanScreen({
     setElapsedSeconds(0);
     wantsFastScan.current = false;
     setTipAcknowledged(false);
+    setScanLanguage(getLanguageLabel());
+    setPreview([]);
+    onRunningChange?.(true);
     setBusy(true);
 
     const phaseStarted: Partial<Record<ScanProgressPhase, number>> = { prepare: startedAt };
@@ -415,7 +441,13 @@ export default function ScanScreen({
     }, 1000);
 
     try {
-      const preparedPages = await Promise.all(assets.map(prepareMenuImage));
+      const preparedPages = await Promise.all(assets.map(async asset => (await warm.get(asset)) ?? prepareMenuImage(asset)));
+      const localPages = preparedPages.map(page => ({uri: page.previewUri, width: page.width, height: page.height}));
+      if (ticketHome && localPages.length && !controller.signal.aborted) {
+        void readPreviewPage(localPages[0]).then(lines => {
+          if (requestRef.current === controller && !controller.signal.aborted) setPreview(previewNames(lines));
+        }).catch(() => {});
+      }
       const result = await scanMenuPages(
         preparedPages.map((page) => ({
           base64: page.base64,
@@ -428,7 +460,7 @@ export default function ScanScreen({
           phaseStarted[phase] = Date.now();
           setScanPhase(phase);
         },
-        preparedPages.map(page => ({ uri: page.previewUri, width: page.width, height: page.height })),
+        localPages,
       );
 
       if (ticketHome) finishDietaryHint();
@@ -452,7 +484,7 @@ export default function ScanScreen({
           durationMs,
           errorCode,
         });
-        setFailedScan({message: error?.message || t("scanErrBody"), camera: fromCamera});
+        setFailedScan({queuedId: error instanceof ScanError ? error.queuedId : undefined, message: error?.message || t("scanErrBody"), camera: fromCamera});
       }
     } finally {
       clearInterval(ticker);
@@ -469,6 +501,8 @@ export default function ScanScreen({
         });
       }
       requestRef.current = null;
+      onRunningChange?.(false);
+      setPreview([]);
       setBusy(false);
       refreshAllowance();
     }
@@ -485,13 +519,15 @@ export default function ScanScreen({
       extra={[t("privacyViewPolicy"), () => void Linking.openURL(privacyPolicyUrl).catch(() => {})]}
       secondary={[t("privacyCancel"), () => finish(false)]} />;
   }
+  if (failedScan?.queuedId) return <MuffinPage art="read" title={t("scanQueued")}
+    primary={[t("done"), () => setFailedScan(null)]} />;
   if (failedScan) return <MuffinPage art="camera" title={t("scanErrTitle")} body={failedScan.message}
     primary={[t(failedScan.camera ? "scanMenu" : "choosePhotos"), () => { setFailedScan(null); void pick(failedScan.camera); }]}
     secondary={[t("backWord"), () => setFailedScan(null)]} />;
   if (busy) {
     const steps = [t("loading1"), t("loading2"), t("loading3")];
     const loadingLine = scanPhase === "finish" ? 2 : scanPhase === "request" ? 1 : 0;
-    const showGuestTip = knownGuest && elapsedSeconds >= 9 && (scanPhase !== "finish" || tipAcknowledged);
+    const showGuestTip = knownGuest && !preview.length && elapsedSeconds >= 18 && (scanPhase !== "finish" || tipAcknowledged);
     return (
       <View
         style={[
@@ -511,18 +547,23 @@ export default function ScanScreen({
         <ScrollView testID="tavue.scan.progress" showsVerticalScrollIndicator={false}
           contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingBottom: short ? 24 : 72 }}>
           <View style={styles.reading}>
-            <Image accessible={false} resizeMode="contain" source={require("../../assets/brand/muffin-scan.png")}
-              style={{ width: "100%", height: Math.min(228, windowHeight * 0.26) }} />
+            <Animated.Image accessible={false} resizeMode="contain" source={require("../../assets/brand/muffin-scan.png")}
+              style={{ width: "100%", height: Math.min(preview.length ? 136 : 200, windowHeight * 0.22),
+                transform: [{rotate: nod.interpolate({inputRange: [-1,1],outputRange: ["-3deg","3deg"]})}] }} />
             <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.readingTitle}>{steps[loadingLine]}</Text>
-            <Text style={styles.readingLanguage}>{t("langTitle")} · {getLanguageLabel()}</Text>
+            <Text style={styles.readingLanguage}>{scanLanguage}</Text>
             <View accessibilityRole="progressbar" accessibilityLabel={steps[loadingLine]}
               accessibilityValue={{ text: (loadingLine + 1) + " / " + steps.length }} style={styles.readingTrack}>
               {steps.map((_, i) => <View key={i} style={{ flex: 1, backgroundColor: i <= loadingLine ? colors.primaryAction : colors.line }} />)}
             </View>
-            <Text style={styles.readingTime}>{t("loadingSub").replace("{seconds}", String(elapsedSeconds))}</Text>
+            {ticketHome && <Text style={styles.readingTime}>{t("scanTabs")}</Text>}
+            {!!preview.length && <View style={{width: "100%", marginTop: 22}}>
+              <Text style={{fontFamily: fonts.bodySemibold, color: colors.accentStrong, marginBottom: 8}}>{t("scanPreview")}</Text>
+              {preview.map(name => <Text key={name} style={{borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line,
+                paddingVertical: 12, color: colors.text, fontSize: 16, fontFamily: fonts.bodyMedium}}>{name}</Text>)}
+            </View>}
           {showGuestTip && <View style={styles.fastScanTip} testID="tavue.scan.guest-fast-tip">
-            <Text style={styles.fastScanTipTitle}>{t("fastScanTipTitle")}</Text>
-            <Text style={styles.fastScanTipBody}>{t("fastScanTipBody")}</Text>
+
             {tipAcknowledged ? <Text accessibilityLiveRegion="polite" style={styles.fastScanTipBody}>{t("fastScanWait")}</Text>
               : <Pressable accessibilityRole="button" style={styles.fastScanTipAction}
                   onPress={() => { wantsFastScan.current = true; setTipAcknowledged(true); }}>
