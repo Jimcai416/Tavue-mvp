@@ -336,7 +336,7 @@ export default {
           ...cors, "content-type": "application/json", "cache-control": "no-store",
         } });
       }
-      const scanTiming = env.SCAN_UPSTREAM ? upstream.headers.get("Server-Timing") : null;
+      const scanTiming = upstream.headers.get("Server-Timing");
       const scanReply = (payload: unknown) => scanTiming
         ? Response.json(payload, {
             headers: { ...cors, "cache-control": "no-store", "server-timing": scanTiming,

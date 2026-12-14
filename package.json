@@ -4,6 +4,8 @@
   "main": "index.js",
   "private": true,
   "scripts": {
+    "test": "node --test tests/menu.test.mjs",
+    "check:menu": "npm test && node --check worker/src/index.js && node --check worker/src/menu-translation.mjs && bash -n scripts/muffin-ipa.sh",
     "start": "expo start",
     "web": "expo start --web",
     "export:web": "expo export --platform web && node scripts/prepare-web.cjs"

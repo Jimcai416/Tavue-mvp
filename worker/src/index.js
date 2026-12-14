@@ -599,7 +599,7 @@ async function scan(request, env, clientId, cors) {
         "X-Tavue-Scan-Mode": parsed.details_pending ? (parallel ? "compact-parallel-v1" : compactMode) : compactRequested ? "compact-fallback" : TEXT_FIRST_MODE,
         ...(Number.isFinite(telemetry.outputTokens) ? { "X-Tavue-Model-Output-Tokens": String(telemetry.outputTokens) } : {}),
       }
-      : cors;
+      : scanTimingHeaders(cors, { parse: parseMs, reference: photoMs, recovery: Date.now() - recoveryStartedAt });
     return json(parsed, 200, headers);
   }
 }

@@ -1,4 +1,5 @@
 import { requireOptionalNativeModule } from "expo";
+import { previewLabels } from "./earlyMenu";
 import { Platform } from "react-native";
 import type { Dish } from "../types";
 import { applyInstalledMenuCopy, installedMenuLocales, planInstalledMenuCopy } from "./installedMenuCopy";
@@ -99,7 +100,5 @@ export async function previewEnglishNames(names: string[], target: string, signa
   if (signal.aborted || result.kind !== "value") return null;
   const value = result.value as { translated?: unknown };
   const labels = Array.isArray(value) ? value : value?.translated;
-  if (!Array.isArray(labels) || labels.length !== names.length ||
-    !labels.every(label => typeof label === "string" && !!label.trim() && label.length <= 100 && !/[0-9£€$¥₩]/.test(label))) return null;
-  return labels as string[];
+  return previewLabels(labels, names.length);
 }

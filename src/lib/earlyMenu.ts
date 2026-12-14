@@ -64,16 +64,16 @@ export function reviewedName(name: string, target: string) {
   return target === "Chinese (Simplified)" ? pair?.[0] : target === "Chinese (Traditional)" ? pair?.[1] : undefined;
 }
 
-// OCR may concatenate the title and its italic note. Use the longest known
-// prefix only for previews, never to rewrite a final name with extra words.
+// Match reviewed labels only against full titles. Two variants may share a prefix.
 export function previewTitle(text: string) {
-  text = trimPrice(text);
-  const norm = normalizeName(text);
-  let best = "";
-  for (const entry of reviewed.keys()) {
-    if (entry.length > best.length && (norm === entry || norm.startsWith(entry + " "))) best = entry;
-  }
-  return best.split(" ").length >= 2 || best === "anchovies" ? text.slice(0, best.length) : text;
+  return trimPrice(text);
+}
+
+export function previewLabels(value: unknown, count: number) {
+  if (!Array.isArray(value) || value.length !== count) return null;
+  // Preserve indices. One unusable label must not erase other translations.
+  return value.map(label => typeof label === "string" && label.length <= 100 &&
+    !/[0-9£€$¥₩]/.test(label) ? label.trim() : "");
 }
 
 export function quickLabels(names: string[], history: SavedScan[], target: string) {
@@ -99,6 +99,6 @@ export function quickLabels(names: string[], history: SavedScan[], target: strin
 // Only request installed English translation when several distinct English
 // menu terms agree. Unsupported or uncertain menus keep their printed names.
 export function likelyEnglish(names: string[]) {
-  const hits = names.join(" ").toLowerCase().match(/\b(?:puddings?|sticky|toffee|peanut|butter|shortbread|hot|chocolate|tart|sundae|cheeses|marinated|whipped|toasts|wild|grilled|roasted|roast|chicken|beef|pork|steak|duck|salad|fish|fried|rice|cheese|garlic|mushroom|steamed|bread|soup|potatoes|chips|noodles|prawns|vegetables|lamb|spicy|smoked|with)\b/g);
+  const hits = names.join(" ").toLowerCase().match(/\b(?:lobster|crab|cakes|seared|scallops|shrimp|oysters|baked|braised|fillet|ribs|greens|onions|beans|fries|wings|puddings?|sticky|toffee|peanut|butter|shortbread|hot|chocolate|tart|sundae|cheeses|marinated|whipped|toasts|wild|grilled|roasted|roast|chicken|beef|pork|steak|duck|salad|fish|fried|rice|cheese|garlic|mushroom|steamed|bread|soup|potatoes|chips|noodles|prawns|vegetables|lamb|spicy|smoked|with)\b/g);
   return new Set(hits).size >= 3;
 }

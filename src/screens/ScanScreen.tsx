@@ -517,10 +517,9 @@ export default function ScanScreen({
             if (labels.some(Boolean)) firstLabelMs ??= Date.now() - startedAt;
             setPreview(list.map((name, i) => ({ name, label: labels[i] })));
           };
-          publish();
           const cached = quickLabels(list, history, requestedLanguage);
           cached.forEach((label,i) => { labels[i] = label; });
-          if (labels.some(Boolean)) publish();
+          publish();
           if (!likelyEnglish(list) || requestedLanguage === "English") return;
           const missing = list.flatMap((_, i) => labels[i] ? [] : [i]);
           const local = await previewEnglishNames(missing.map(i => list[i]), requestedLanguage, previewController.signal);
@@ -553,7 +552,7 @@ export default function ScanScreen({
           const ordered = [0,1].flatMap(i=>partialPages.get(i) ?? []);
           previewCount = ordered.length;
           translatedCount = ordered.filter(r=>r.label && r.label!==r.name).length;
-          if (translatedCount) firstLabelMs ??= firstRemoteMs;
+          if (translatedCount) firstLabelMs ??= Date.now() - startedAt;
           setPreview(ordered);
         },
       );

@@ -1,3 +1,4 @@
+import { serverTimingLines } from "./scanTiming";
 import type { PageListener } from "./scanStream";
 import { productionAccountChannel, productionFastScanOrigin, productionFastPhotoOrigin, testAccountChannel } from "./accountChannel";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -316,11 +317,10 @@ async function requestScan(
   }
   if (FAST_SCAN_ACCOUNTS) {
     const mode = res.headers?.get?.("X-Tavue-Scan-Mode");
-    const parse = /\bparse;dur=(\d+)/.exec(res.headers?.get?.("Server-Timing") ?? "");
     scanDiagnostics.set(data, [
       mode && /^[a-z0-9-]{1,36}$/.test(mode) ? mode : route,
       "Pages · " + pages.length + " · Request · " + ((Date.now() - sentAt)/1000).toFixed(1) + " s",
-      ...(parse ? ["Server parse · " + (Number(parse[1]) / 1000).toFixed(1) + " s"] : []),
+      ...serverTimingLines(res.headers?.get?.("Server-Timing")),
     ]);
   }
   return data;
