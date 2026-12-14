@@ -44,6 +44,7 @@ export default {
     const source = await scanner.fetch(new Request(request, { headers }), {
       ANTHROPIC_API_KEY: env.ANTHROPIC_API_KEY,
       REQUIRE_CLIENT_ID: "true",
+      SCAN_PARALLEL: true,
       SCAN_TEXT_FIRST: "true",
       SCAN_TEXT_FIRST_ONLY: "true",
       DAILY_SCAN_LIMIT: "0",

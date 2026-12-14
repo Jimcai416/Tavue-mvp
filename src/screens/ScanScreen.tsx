@@ -1,3 +1,4 @@
+import type { PagePreview } from "../lib/scanStream";
 import { scanDiagnostics } from "../lib/api";
 import { likelyEnglish, previewTitle, quickLabels } from "../lib/earlyMenu";
 import { previewEnglishNames } from "../lib/installedMenuTranslation";
@@ -206,7 +207,7 @@ export default function ScanScreen({
   const [pageReview, setPageReview] = useState<ImagePicker.ImagePickerAsset[] | null>(null);
   const [reviewCamera, setReviewCamera] = useState(true);
   const [previewPhoto, setPreviewPhoto] = useState<string>();
-  const [preview, setPreview] = useState<{name: string; label: string}[]>([]);
+  const [preview, setPreview] = useState<PagePreview[]>([]);
   const [scanLanguage, setScanLanguage] = useState("");
   const reduceMotion = useReducedMotion();
   const nod = useRef(new Animated.Value(0)).current;
@@ -460,6 +461,8 @@ export default function ScanScreen({
     let firstPreviewMs: number | undefined;
     let firstLabelMs: number | undefined;
     let translatedCount = 0, ocrLines = 0, previewCount = 0, retried = false;
+    const partialPages = new Map<number,PagePreview[]>();
+    let firstRemoteMs: number | undefined;
     const previewController = new AbortController();
     const ticker = setInterval(() => {
       setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000));
@@ -492,7 +495,14 @@ export default function ScanScreen({
               names.add(previewTitle(name));
               if (names.size === 12) break;
             }
-            if (names.size >= 3) break;
+            if (names.size >= 12) break;
+            if (names.size && firstPreviewMs === undefined) {
+              const early = [...names];
+              const local = quickLabels(early,history,requestedLanguage);
+              firstPreviewMs = Date.now()-startedAt;
+              if (local.some(Boolean)) firstLabelMs = firstPreviewMs;
+              setPreview(early.map((name,i)=>({name,label:local[i]})));
+            }
           }
           if (!active() || !names.size) return;
           const list = [...names];
@@ -532,6 +542,18 @@ export default function ScanScreen({
           setScanPhase(phase);
         },
         localPages,
+        (index, rows) => {
+          if (controller.signal.aborted || requestRef.current !== controller || !rows.length) return;
+          previewController.abort();
+          firstRemoteMs ??= Date.now()-startedAt;
+          firstPreviewMs ??= firstRemoteMs;
+          partialPages.set(index,rows);
+          const ordered = [0,1].flatMap(i=>partialPages.get(i) ?? []);
+          previewCount = ordered.length;
+          translatedCount = ordered.filter(r=>r.label && r.label!==r.name).length;
+          if (translatedCount) firstLabelMs ??= firstRemoteMs;
+          setPreview(ordered);
+        },
       );
 
       const timing = scanDiagnostics.get(result);
@@ -540,6 +562,7 @@ export default function ScanScreen({
         timing.unshift("Total · " + sec(Date.now() - startedAt));
         timing.push("OCR · " + ocrLines + (retried ? " (retry)" : "") + " · Preview · " + previewCount + " · Translated · " + translatedCount);
         if (phaseStarted.request) timing.push("Before upload · " + sec(phaseStarted.request - startedAt));
+        if (firstRemoteMs !== undefined) timing.push("First server page · " + sec(firstRemoteMs));
         if (firstPreviewMs !== undefined) timing.push("Preview · " + sec(firstPreviewMs));
         if (firstLabelMs !== undefined) timing.push("First translation · " + sec(firstLabelMs));
       }
@@ -643,10 +666,11 @@ export default function ScanScreen({
               resizeMode="contain" accessible={false} style={{width:"100%",height: Math.min(320,windowHeight*.36),marginTop:16}} />}
             {!!preview.length && <View testID="tavue.scan.names" style={{width: "100%", marginTop: 14}}>
               <Text style={{fontFamily: fonts.bodySemibold, color: colors.accentStrong, marginBottom: 8}}>{t("scanPreview")}</Text>
-              {preview.map(({name, label}) => <View key={name} style={{borderTopWidth: StyleSheet.hairlineWidth,
+              {preview.map(({name, label, price}, i) => <View key={i+"-"+name} style={{borderTopWidth: StyleSheet.hairlineWidth,
                 borderColor: colors.line, paddingVertical: 10, gap: 3}}>
                 <Text style={{color: colors.text, fontSize: 17, fontFamily: fonts.bodySemibold}}>{label || name}</Text>
-                {!!label && <Text style={{color: colors.muted, fontSize: 14, fontFamily: fonts.body}}>{name}</Text>}
+                {!!price && <Text style={{color:colors.accentStrong,fontFamily:fonts.bodySemibold}}>{t("menuPriceLabel")} · {price}</Text>}
+                {!!label && label !== name && <Text style={{color: colors.muted, fontSize: 14, fontFamily: fonts.body}}>{name}</Text>}
               </View>)}
             </View>}
           {showGuestTip && <View style={styles.fastScanTip} testID="tavue.scan.guest-fast-tip">

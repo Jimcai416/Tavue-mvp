@@ -1,4 +1,4 @@
-import { COMPACT_SCAN_MODE, COMPACT_CROPS_MODE, COMPACT_SCAN_SCHEMA, compactPrompt, expandCompactScan, sanitizeCompactCrops } from "./scan-compact.mjs";
+import { mergeScanPages, COMPACT_SCAN_MODE, COMPACT_CROPS_MODE, COMPACT_SCAN_SCHEMA, compactPrompt, expandCompactScan, sanitizeCompactCrops } from "./scan-compact.mjs";
 import { menuDietaryRules, menuDietarySchema, sanitizeMenuDietary } from "./menu-dietary.mjs";
 
 // Tavue API — Cloudflare Worker
@@ -462,108 +462,146 @@ async function scan(request, env, clientId, cors) {
     if (admission !== "granted") return json({ code: "fast_scan_auth_unavailable" }, 503, cors);
   }
 
-  const parseStartedAt = Date.now();
-  let parsed;
-  const telemetry = {};
-  try {
-    parsed = await parseMenu(
-      env,
-      images,
-      lang,
-      currency,
-      dietaryMenu,
-      undefined,
-      compactRequested,
-      telemetry,
-      verificationCrops
-    );
-  } catch (firstError) {
-    if (firstError?.message === "staging_model_budget") {
-      return json({ error: "Today's beta scan allowance is used up. Existing menus still open.", code: "staging_model_budget" }, 429, cors);
+  // Negotiate after authentication, replay and admission. Old clients and
+  // old photo proxies never receive a stream. One user scan, two model calls.
+  const parallel = compactRequested && textFirst && images.length === 2 &&
+    !verificationCrops.length && env.SCAN_PARALLEL === true &&
+    request.headers.get("accept") === "application/x-ndjson";
+  if (!parallel) return finishScan();
+  const stream = new ReadableStream({
+    async start(controller) {
+      const encoder = new TextEncoder();
+      let disconnected = false;
+      const emit = event => {
+        if (disconnected) return;
+        try { controller.enqueue(encoder.encode(JSON.stringify(event)+"\n")); }
+        catch { disconnected = true; }
+      };
+      try {
+        const reply = await finishScan(emit);
+        emit({type:"result",status:reply.status,body:await reply.json(),
+          timing:reply.headers.get("Server-Timing"),mode:reply.headers.get("X-Tavue-Scan-Mode")});
+      } catch { emit({type:"result",status:502,body:{code:"scan_failed"}}); }
+      finally { if (!disconnected) controller.close(); }
     }
+  });
+  return new Response(stream,{headers:{...cors,"content-type":"application/x-ndjson","cache-control":"no-store"}});
+
+  async function finishScan(emit) {
+    const parseStartedAt = Date.now();
+    let parsed;
+    const telemetry = {};
     try {
-      parsed = await parseMenu(
-        env,
-        images,
-        lang,
-        currency,
-        dietaryMenu,
-        "Retry carefully. Read every supplied menu page and return one complete valid JSON object only.",
-        false, telemetry
-      );
-      console.info(
-        JSON.stringify({ type: "scan_retry_succeeded", durationMs: Date.now() - startedAt })
-      );
-    } catch (retryError) {
-      if (retryError?.message === "staging_model_budget") {
+      if (parallel) {
+        const pages = await Promise.allSettled(images.map(async (image,index) => {
+          const page = await parseMenu(env,[image],lang,currency,dietaryMenu,undefined,true,telemetry,[]);
+          emit({type:"page",index,rows:page.dishes.map(d=>[d.original_name,d.translated_name,d.price])});
+          return page;
+        }));
+        const failed = pages.find(p=>p.status==="rejected");
+        if (failed) throw failed.reason;
+        parsed = mergeScanPages(pages.map(p=>p.value));
+      } else {
+        parsed = await parseMenu(
+          env,
+          images,
+          lang,
+          currency,
+          dietaryMenu,
+          undefined,
+          compactRequested,
+          telemetry,
+          verificationCrops
+        );
+      }
+    } catch (firstError) {
+      if (firstError?.message === "staging_model_budget") {
         return json({ error: "Today's beta scan allowance is used up. Existing menus still open.", code: "staging_model_budget" }, 429, cors);
       }
-      parsed = null;
+      try {
+        parsed = await parseMenu(
+          env,
+          images,
+          lang,
+          currency,
+          dietaryMenu,
+          "Retry carefully. Read every supplied menu page and return one complete valid JSON object only.",
+          false, telemetry
+        );
+        console.info(
+          JSON.stringify({ type: "scan_retry_succeeded", durationMs: Date.now() - startedAt })
+        );
+      } catch (retryError) {
+        if (retryError?.message === "staging_model_budget") {
+          return json({ error: "Today's beta scan allowance is used up. Existing menus still open.", code: "staging_model_budget" }, 429, cors);
+        }
+        parsed = null;
+        console.error(
+          JSON.stringify({
+            type: "scan_retry_failed",
+            firstError: errorCode(firstError),
+            retryError: errorCode(retryError),
+            durationMs: Date.now() - startedAt,
+          })
+        );
+      }
+    }
+
+    if (!parsed) {
+      const durationMs = Date.now() - startedAt;
       console.error(
         JSON.stringify({
-          type: "scan_retry_failed",
-          firstError: errorCode(firstError),
-          retryError: errorCode(retryError),
-          durationMs: Date.now() - startedAt,
+          type: "scan_error",
+          code: "menu_parsing_failed",
+          durationMs,
         })
       );
-    }
-  }
-
-  if (!parsed) {
-    const durationMs = Date.now() - startedAt;
-    console.error(
-      JSON.stringify({
-        type: "scan_error",
-        code: "menu_parsing_failed",
+      writeAnalytics(env, "scan_api_failed", clientHash, {
         durationMs,
-      })
-    );
-    writeAnalytics(env, "scan_api_failed", clientHash, {
-      durationMs,
-      errorCode: "menu_parsing_failed",
-    });
-    return json(
-      {
-        error: "We couldn't read this menu. Keep one page in frame, remove dark borders, and try again.",
-        code: "menu_parsing_failed",
-      },
-      502,
-      cors
-    );
-  }
-
-  const parseMs = Date.now() - parseStartedAt;
-  const dishes = (parsed.dishes || []).slice(0, MAX_DISHES);
-  const photoStartedAt = Date.now();
-  if (!textFirst) await populateReferencePhotos(env, dishes);
-  const photoMs = Date.now() - photoStartedAt;
-  for (const dish of dishes) {
-    sanitizeMenuDietary(dish, dietaryMenu);
-    if (textFirst && env.SCAN_TEXT_FIRST_ONLY === "true" && !parsed.details_pending) sanitizeScanMenuAddons(dish);
-    if (textFirst || dish.image_url === undefined) dish.image_url = null;
-  }
-  parsed.dishes = dishes;
-  parsed.display_currency = currency;
-  parsed.page_count = images.length;
-
-  const recoveryStartedAt = Date.now();
-  if (sessionKey && limitStore) {
-    await limitStore.put(sessionKey, JSON.stringify(parsed), { expirationTtl: SCAN_RECOVERY_TTL });
-  }
-
-  writeAnalytics(env, "scan_api_completed", clientHash, {
-    durationMs: Date.now() - startedAt,
-    dishCount: dishes.length,
-  });
-  const headers = textFirstAvailable(env)
-    ? {
-      ...scanTimingHeaders(cors, { parse: parseMs, reference: photoMs, recovery: Date.now() - recoveryStartedAt }),
-      "X-Tavue-Scan-Mode": parsed.details_pending ? compactMode : compactRequested ? "compact-fallback" : TEXT_FIRST_MODE,
-      ...(Number.isFinite(telemetry.outputTokens) ? { "X-Tavue-Model-Output-Tokens": String(telemetry.outputTokens) } : {}),
+        errorCode: "menu_parsing_failed",
+      });
+      return json(
+        {
+          error: "We couldn't read this menu. Keep one page in frame, remove dark borders, and try again.",
+          code: "menu_parsing_failed",
+        },
+        502,
+        cors
+      );
     }
-    : cors;
-  return json(parsed, 200, headers);
+
+    const parseMs = Date.now() - parseStartedAt;
+    const dishes = (parsed.dishes || []).slice(0, MAX_DISHES);
+    const photoStartedAt = Date.now();
+    if (!textFirst) await populateReferencePhotos(env, dishes);
+    const photoMs = Date.now() - photoStartedAt;
+    for (const dish of dishes) {
+      sanitizeMenuDietary(dish, dietaryMenu);
+      if (textFirst && env.SCAN_TEXT_FIRST_ONLY === "true" && !parsed.details_pending) sanitizeScanMenuAddons(dish);
+      if (textFirst || dish.image_url === undefined) dish.image_url = null;
+    }
+    parsed.dishes = dishes;
+    parsed.display_currency = currency;
+    parsed.page_count = images.length;
+
+    const recoveryStartedAt = Date.now();
+    if (sessionKey && limitStore) {
+      await limitStore.put(sessionKey, JSON.stringify(parsed), { expirationTtl: SCAN_RECOVERY_TTL });
+    }
+
+    writeAnalytics(env, "scan_api_completed", clientHash, {
+      durationMs: Date.now() - startedAt,
+      dishCount: dishes.length,
+    });
+    const headers = textFirstAvailable(env)
+      ? {
+        ...scanTimingHeaders(cors, { parse: parseMs, reference: photoMs, recovery: Date.now() - recoveryStartedAt }),
+        "X-Tavue-Scan-Mode": parsed.details_pending ? (parallel ? "compact-parallel-v1" : compactMode) : compactRequested ? "compact-fallback" : TEXT_FIRST_MODE,
+        ...(Number.isFinite(telemetry.outputTokens) ? { "X-Tavue-Model-Output-Tokens": String(telemetry.outputTokens) } : {}),
+      }
+      : cors;
+    return json(parsed, 200, headers);
+  }
 }
 
 function sanitizeScanMenuAddons(dish) {

@@ -46,6 +46,13 @@ export function getCurrencySymbol(code: string | null | undefined): string {
 
 // Never infer the printed currency from the conversion preference.
 // A slash does not establish portion sizes.
+export function printedTitle(name:string, price?:string|null) {
+  const suffix = name.match(/\s+[~～–—-]\s*([£€$¥₩]?\s*\d+(?:[.,]\d+)?)\s*$/u);
+  if (!suffix || !price) return name;
+  const digits = (s:string)=>s.replace(/^[£€$¥₩]\s*/u,"").trim();
+  return digits(suffix[1])===digits(price) ? name.slice(0,suffix.index) : name;
+}
+
 export function menuPrice(value: string | null | undefined, currency?: string | null, label = "Price"): string {
   const raw = value?.trim() ?? "";
   const code = currency?.trim().toUpperCase();

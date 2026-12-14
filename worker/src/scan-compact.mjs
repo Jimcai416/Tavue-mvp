@@ -110,3 +110,26 @@ export function expandCompactScan(input, targetCurrency) {
   if (dishes.length === 0 || dishes.length > 160) throw new Error("invalid_compact_scan");
   return { cuisine: "", currency, menu_language: menuLanguage, dishes, details_pending: true };
 }
+
+// Only identical printed evidence may collapse across pages. Never collapse
+// repeats within one page. Ambiguous overlaps go back to joint visual review.
+export function mergeScanPages([a,b]) {
+  const norm = v => (v ?? "").normalize("NFC").trim().replace(/\s+/g," ").toLowerCase();
+  if (norm(a.menu_language)!==norm(b.menu_language) || a.currency && b.currency && a.currency!==b.currency)
+    throw new Error("page_context_conflict");
+  const key = d => JSON.stringify([norm(d.original_category), norm(d.original_name)]);
+  const evidence = d => JSON.stringify([d.price,d.printed_note,d.printed_markers,d.menu_allergens,d.dietary_evidence,
+    d.menu_addons.map(o=>[o.original_name,o.price])]);
+  const previous = new Map();
+  for (const d of a.dishes) previous.set(key(d),[...(previous.get(key(d))??[]),evidence(d)]);
+  const dishes = [...a.dishes];
+  for (const d of b.dishes) {
+    const seen = previous.get(key(d));
+    if (!seen?.length) { dishes.push(d); continue; }
+    const index = seen.indexOf(evidence(d));
+    if (index < 0) throw new Error("page_evidence_conflict");
+    seen.splice(index,1);
+  }
+  if (dishes.length>160) throw new Error("page_limit");
+  return {...a,currency:a.currency || b.currency,dishes};
+}

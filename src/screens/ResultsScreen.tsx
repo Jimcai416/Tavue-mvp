@@ -5,6 +5,7 @@ import { useAdaptiveLayout } from "../components/AdaptiveLayout";
 import React, { useContext, useEffect, useMemo, useState } from "react";
 import { NativeResultFilter } from "../components/nativeStatusInsets";
 import {
+  ActionSheetIOS,
   Alert,
   ActivityIndicator,
   Animated,
@@ -28,6 +29,7 @@ import OrderCart, { OrderLine, orderTotals, originalOrderTotal, type ServerOrder
 import { getUiLanguage, LANGUAGES, useT } from "../lib/i18n";
 import { dietaryLabel } from "../lib/dietaryLabels";
 import {
+  CURRENCIES,
   convertedPriceForDish,
   displayCurrencyForResult,
   formatMoney,
@@ -392,8 +394,16 @@ export default function ResultsScreen({
     [{ nativeEvent: { contentOffset: { y: scrollY } } }],
     { useNativeDriver: Platform.OS === "ios" },
   ), [scrollY]);
+  const [manual, setManual] = useState<{menu:ScanResult; code:string} | null>(null);
+  const sourceCurrency = result.currency || (manual?.menu===result ? manual.code : null);
+  function selectCurrency() {
+    const options = CURRENCIES.map(c=>c.code+"  "+c.symbol);
+    ActionSheetIOS.showActionSheetWithOptions({
+      title:t("sourceCurrency"), options:[...options,t("cancelScan")], cancelButtonIndex:options.length
+    }, index => { if (CURRENCIES[index]) setManual({menu:result,code:CURRENCIES[index].code}); });
+  }
   const displayCurrency = displayCurrencyForResult(result);
-  const showConverted = !(compact && getOriginalPricesOnly()) && (!result.currency || result.currency !== displayCurrency);
+  const showConverted = !(manual?.menu===result) && !(compact && getOriginalPricesOnly()) && (!sourceCurrency || sourceCurrency !== displayCurrency);
   useEffect(() => { void getFoodProfile().then(setFoodProfile); }, []);
   const hasFoodProfile = profileIsSet(foodProfile);
   const hasUncertainDiet = result.dishes.some(dish => showDietFit(dish, foodProfile) === "ask");
@@ -433,11 +443,11 @@ export default function ResultsScreen({
   const count = order.reduce((total, line) => total + line.qty, 0);
   const totals = orderTotals(order);
   const dockTotal = compact
-    ? originalOrderTotal(order, result.currency ?? undefined) ??
+    ? originalOrderTotal(order, sourceCurrency ?? undefined) ??
       (showConverted && totals.converted > 0 ? "≈ " + formatMoney(totals.converted, displayCurrency) : "—")
     : (totals.converted > 0 ? formatMoney(totals.converted, displayCurrency) : "—");
-  const currencyLabel = result.currency && result.currency !== displayCurrency && showConverted
-    ? result.currency + " · ≈ " + displayCurrency : result.currency ?? (showConverted && result.dishes.some(d => convertedPriceForDish(d)) ? "≈ " + displayCurrency : "");
+  const currencyLabel = sourceCurrency && sourceCurrency !== displayCurrency && showConverted
+    ? sourceCurrency + " · ≈ " + displayCurrency : sourceCurrency ?? (showConverted && result.dishes.some(d => convertedPriceForDish(d)) ? "≈ " + displayCurrency : "");
 
   function qtyOf(dish: Dish): number {
     return order.find((line) => dishKey(line.dish) === dishKey(dish))?.qty ?? 0;
@@ -516,10 +526,13 @@ export default function ResultsScreen({
         ListHeaderComponent={
           <View>
             {compact ? <View style={styles.compactMeta}>
-              <Text style={styles.compactMetaText}
+              <Pressable style={{flex:1,minHeight:44,justifyContent:"center"}} disabled={!!result.currency}
+                accessibilityRole={result.currency ? "text" : "button"} onPress={selectCurrency}>
+              <Text style={[styles.compactMetaText,{flex:0}]}
                 accessibilityLabel={t("translatedFrom") + " " + (result.menu_language || t("unknownLanguage")) + ", " + t("pricesIn") + " " + currencyLabel}>
-                {[result.menu_language || t("unknownLanguage"), currencyLabel].filter(Boolean).join(" · ")}
+                {[result.menu_language || t("unknownLanguage"), result.currency ? currencyLabel : (sourceCurrency || t("sourceCurrency"))+" ▾"].filter(Boolean).join(" · ")}
               </Text>
+              </Pressable>
               {timing && <Pressable testID="tavue.scan.timing" accessibilityRole="button"
                 onPress={() => Alert.alert("Tavue · Scan", timing.join("\n"))}
                 style={{minHeight:44,justifyContent:"center",paddingHorizontal:10}}>
@@ -538,7 +551,7 @@ export default function ResultsScreen({
                 <Text style={styles.menuMetaLabel}>{t("translatedFrom")}</Text>
                 <Text style={styles.menuMetaValue}>
                   {result.menu_language || t("unknownLanguage")}
-                  {result.currency ? ` · ${result.currency}` : ""}
+                  {sourceCurrency ? ` · ${sourceCurrency}` : ""}
                 </Text>
               </View>
               <View style={styles.menuMetaPrice}>
@@ -654,7 +667,7 @@ export default function ResultsScreen({
           <View style={{ flexDirection: "row" }}>
             {row.map(item => (
               <View key={dishKey(item)} style={{ width: `${100 / columns}%` }}>
-                <DishCard menuCurrency={result.currency} dish={presentedDish(item)} interimName={incomingNames?.get(item)} photoDish={item} originalOnly={choice === ORIGINAL_MENU} personalRisk={riskFlags(item, foodProfile).length > 0} dietFit={showDietFit(item, foodProfile)}
+                <DishCard menuCurrency={sourceCurrency} dish={presentedDish(item)} interimName={incomingNames?.get(item)} photoDish={item} originalOnly={choice === ORIGINAL_MENU} personalRisk={riskFlags(item, foodProfile).length > 0} dietFit={showDietFit(item, foodProfile)}
                   onPress={() => { void track("dish_detail_opened", { source: "card" }); setSelected(item); prioritizePhoto(item); }}
                   onAdd={() => addToOrder(item, "card")}
                   convertedPrice={showConverted ? convertedPriceForDish(item) : null} qty={qtyOf(item)} />
@@ -715,7 +728,7 @@ export default function ResultsScreen({
         <View style={styles.headerCopy}>
           {pendingTitle ? <Text style={styles.headerEyebrow} numberOfLines={1}>{pendingTitle}</Text> : null}
           <Text style={[styles.headerTitle, compact && styles.safeHeaderTitle]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.78}>
-            {cuisineTitle(result.cuisine, choice) || t("menuFallback")}
+            {cuisineTitle(result.cuisine, choice) || (choice==="Chinese (Simplified)" ? "菜单" : choice==="Chinese (Traditional)" ? "菜單" : t("menuFallback"))}
           </Text>
         </View>
         <View style={styles.dishCount}>
@@ -822,7 +835,7 @@ export default function ResultsScreen({
 
       <AccountSignInSheet visible={showFastScanSignIn} onClose={() => setShowFastScanSignIn(false)} />
 
-      <DishDetailSheet menuCurrency={result.currency}
+      <DishDetailSheet menuCurrency={sourceCurrency}
         compactScan={result.details_pending === true}
         detailLanguage={choice}
         dish={selected ? presentedDish(selected) : null}
@@ -845,7 +858,7 @@ export default function ResultsScreen({
         lines={cartDisplay}
         displayCurrency={displayCurrency}
         menuLanguage={result.menu_language}
-        menuCurrency={result.currency ?? undefined}
+        menuCurrency={sourceCurrency ?? undefined}
         showConverted={showConverted}
         onAdd={(dish) => addToOrder(dish, "detail")}
         onRemove={removeFromOrder}
@@ -858,7 +871,7 @@ export default function ResultsScreen({
         onPresentServer={onPresentServer}
       />
 
-      <OrderSheet menuCurrency={result.currency}
+      <OrderSheet menuCurrency={sourceCurrency}
         dish={serverDish}
         showConverted={showConverted}
         onClose={() => setServerDish(null)}

@@ -1,3 +1,4 @@
+import type { PageListener } from "./scanStream";
 import { productionAccountChannel, productionFastScanOrigin, productionFastPhotoOrigin, testAccountChannel } from "./accountChannel";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
@@ -201,6 +202,7 @@ async function requestScan(
   signal?: AbortSignal,
   onProgress?: OnScanProgress,
   verificationCrops: CompactScanCropAttachment[] = [],
+  onPage?: PageListener,
 ): Promise<ScanResult> {
   const [clientId, photoConsent] = await Promise.all([
     getClientId(), photoPreviewOrigin && AsyncStorage.getItem(PHOTO_PROCESSING_CONSENT_KEY),
@@ -248,9 +250,19 @@ async function requestScan(
   throwIfScanAborted(signal);
   onProgress?.("request");
   const sentAt = Date.now();
+  const send = async (): Promise<Response> => {
+    if (!onPage || !token || !isTextFirst || pages.length !== 2 || Platform.OS !== "ios") return fetch(scanUrl,request);
+    const native = require("expo/fetch") as typeof import("expo/fetch");
+    const reply = await native.fetch(scanUrl,{method:"POST",signal,body:request.body as string,
+      redirect:"error",headers:{...baseHeaders,Authorization:"Bearer "+token,Accept:"application/x-ndjson"}});
+    const response = reply as unknown as Response;
+    if (!reply.ok || !reply.headers.get("content-type")?.startsWith("application/x-ndjson")) return response;
+    const {readScanStream} = require("./scanStream") as typeof import("./scanStream");
+    return readScanStream(response,onPage,signal);
+  };
   let res: Response;
   try {
-    res = await fetch(scanUrl, request);
+    res = await send();
   } catch (error: any) {
     if (error?.name === "AbortError" || signal?.aborted) throw error;
     // A weak connection can drop after the Worker already accepted the scan.
@@ -258,7 +270,7 @@ async function requestScan(
     // consuming another scan.
     await new Promise((resolve) => setTimeout(resolve, 800));
     throwIfScanAborted(signal);
-    res = await fetch(scanUrl, request);
+    res = await send();
   }
 
   const failureBody = async (response: Response) => response.ok ? null
@@ -391,6 +403,7 @@ export async function scanMenuPages(
   signal?: AbortSignal,
   onProgress?: OnScanProgress,
   localPages?: CompactScanLocalPage[],
+  onPage?: PageListener,
 ): Promise<ScanResult> {
   throwIfScanAborted(signal);
   if (!pages.length || pages.length > 8) {
@@ -415,7 +428,7 @@ export async function scanMenuPages(
     ]);
 
     if (!job) {
-      return requestScan(pages, targetLanguage, targetCurrency, scanSessionId, signal, onProgress, verificationCrops);
+      return requestScan(pages, targetLanguage, targetCurrency, scanSessionId, signal, onProgress, verificationCrops, onPage);
     }
 
     try {
@@ -426,7 +439,7 @@ export async function scanMenuPages(
         scanSessionId,
         signal,
         onProgress,
-        verificationCrops
+        verificationCrops, onPage
       );
       await removeQueuedJob(job.id);
       return result;

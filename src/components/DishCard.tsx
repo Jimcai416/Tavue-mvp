@@ -1,4 +1,4 @@
-import { menuPrice } from "../lib/currency";
+import { menuPrice, printedTitle } from "../lib/currency";
 import React from "react";
 import {
   GestureResponderEvent,
@@ -89,6 +89,7 @@ export default function DishCard({
   }
   const photo = useDishImage(photoDish ?? dish);
   const photoState = useDishPhotoState(photoDish ?? dish);
+  const title = printedTitle(dish.original_name,dish.price);
   const photoLabel = photoState === "queued" ? t("dishPhotoQueued")
     : photoState === "running" ? t("dishPhotoGenerating")
     : photoState === "failed" || photoState === "limit" || photoState === "ready" || photoState === "unavailable" ? t("dishPhotoUnready") : null;
@@ -121,10 +122,10 @@ export default function DishCard({
 
       <View style={styles.body}>
         <Text style={styles.originalName} numberOfLines={2}>
-          {interimName || (originalOnly ? dish.original_name : dish.translated_name || dish.original_name)}
+          {interimName || (originalOnly ? title : printedTitle(dish.translated_name || title,dish.price))}
         </Text>
         {(interimName ? interimName !== dish.original_name : !originalOnly && !!dish.translated_name && dish.translated_name !== dish.original_name) &&
-          <Text style={styles.translatedName} numberOfLines={2}>{dish.original_name}</Text>}
+          <Text style={styles.translatedName} numberOfLines={2}>{title}</Text>}
         {!!(dish.price || convertedPrice) && <View style={styles.priceGroup}>
           {!!dish.price && <Text style={styles.priceText}>{menuPrice(dish.price, menuCurrency, t("menuPriceLabel"))}</Text>}
           {!!convertedPrice && <Text style={styles.convertedPrice}>{convertedPrice}</Text>}

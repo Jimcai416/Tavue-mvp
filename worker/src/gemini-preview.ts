@@ -316,6 +316,7 @@ export default {
           /^https:\/\/[a-f0-9]{8}-dishlens-api\.jimcai416\.workers\.dev\/scan$/.test(env.SCAN_UPSTREAM ?? "");
       if (authorization && env.FORWARD_FAST_SCAN_AUTH === "true" && allowedAuthUpstream) {
         scanHeaders.set("authorization", authorization);
+        if (request.headers.get("accept") === "application/x-ndjson") scanHeaders.set("accept","application/x-ndjson");
       }
       const scanRequest = {
         method: "POST", body: request.body, redirect: "manual",
@@ -342,15 +343,36 @@ export default {
               "access-control-expose-headers": "Server-Timing" },
           })
         : json(payload);
-      const result = await upstream.json() as ScanResult;
-      if (photosConfigured && Array.isArray(result.dishes) && result.dishes.length <= 160) {
-        try {
-          const job = await queue.enqueue(client, photoCandidates(result), menuPhotoNames(result));
-          if (job) return scanReply({ ...result, photo_job: job });
-        } catch {
-          console.warn(JSON.stringify({ event: "preview_image_queue_unavailable" }));
+      const attachPhotos = async (result: ScanResult) => {
+        if (photosConfigured && Array.isArray(result.dishes) && result.dishes.length <= 160) {
+          try {
+            const job = await queue.enqueue(client, photoCandidates(result), menuPhotoNames(result));
+            if (job) return { ...result, photo_job: job };
+          } catch {
+            console.warn(JSON.stringify({ event: "preview_image_queue_unavailable" }));
+          }
         }
+        return result;
+      };
+      if (upstream.body && upstream.headers.get("content-type")?.startsWith("application/x-ndjson")) {
+        const decoder = new TextDecoder(), encoder = new TextEncoder();
+        let buffer = "";
+        const pipe = new TransformStream<Uint8Array,Uint8Array>({
+          async transform(chunk,controller) {
+            buffer += decoder.decode(chunk,{stream:true});
+            const lines = buffer.split("\n");
+            buffer = lines.pop()!;
+            for (const line of lines) {
+              if (!line) continue;
+              const frame = JSON.parse(line);
+              if (frame.type === "result" && frame.status === 200) frame.body = await attachPhotos(frame.body);
+              controller.enqueue(encoder.encode(JSON.stringify(frame)+"\n"));
+            }
+          }
+        });
+        return new Response(upstream.body.pipeThrough(pipe),{headers:{...cors,"content-type":"application/x-ndjson","cache-control":"no-store"}});
       }
+      const result = await attachPhotos(await upstream.json() as ScanResult);
       return scanReply(result);
     }
     const parts = path.split("/");

@@ -79,7 +79,7 @@ export function previewTitle(text: string) {
 export function quickLabels(names: string[], history: SavedScan[], target: string) {
   const wanted = new Set(names.map(normalizeName));
   const seen = new Map<string, string | null>();
-  for (const scan of history.slice(0, 20)) {
+  for (const scan of history.slice(0, 250)) {
     if (scan?.language !== target || !Array.isArray(scan.result?.dishes)) continue;
     for (const dish of scan.result.dishes) {
       if (typeof dish?.original_name !== "string" || typeof dish.translated_name !== "string") continue;
