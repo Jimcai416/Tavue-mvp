@@ -1,3 +1,4 @@
+import Paper from "../components/Paper";
 import { reviewedName } from "../lib/earlyMenu";
 import { scanDiagnostics } from "../lib/api";
 import { useReducedMotion } from "../lib/useReducedMotion";
@@ -503,6 +504,7 @@ export default function ResultsScreen({
 
   return (
     <View style={styles.container}>
+      <Paper />
       <Animated.SectionList<Dish[]>
         sections={sections}
         extraData={incomingNames ?? displayDishes}
@@ -927,7 +929,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   headerTitle: {
     fontFamily: fonts.display,
-    fontSize: 25,
+    fontSize: 28,
     lineHeight: 27,
     color: colors.text,
   },
@@ -953,7 +955,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     borderRadius: radius.pill, backgroundColor: colors.controlGlass,
   },
   compactFilterLabel: { color: colors.text, fontSize: 13, fontFamily: fonts.bodySemibold, flexShrink: 1 },
-  inlineLanguage: { alignSelf: "flex-end", minHeight: 44, justifyContent: "center", marginHorizontal: space(5) },
+  inlineLanguage: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", marginHorizontal: space(5) },
   languageSection: { borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.line, marginBottom: space(2) },
   offlineOffer: { backgroundColor: colors.controlGlass, borderRadius: radius.card, marginVertical: space(2), padding: space(3), gap: space(1) },
   offlineActions: { flexDirection: "row", flexWrap: "wrap", gap: space(2) },
@@ -1106,7 +1108,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   cartDock: { position: "absolute", left: 20, right: 20, zIndex: 30, borderRadius: 17 },
   cartDockContent: { borderRadius: 17 },
-  cartBar: { minHeight: 58, flexDirection: "row", alignItems: "center", borderRadius: 17, backgroundColor: colors.primaryAction, paddingHorizontal: 17 },
+  cartBar: { minHeight: 58, flexDirection: "row", alignItems: "center", borderRadius: 13, backgroundColor: colors.primaryAction, paddingHorizontal: 17 },
   cartCount: { minWidth: 29, padding: 5, borderRadius: 9, alignItems: "center", backgroundColor: colors.background },
   cartCountText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
   cartCopy: { flex: 1, paddingHorizontal: 10 },

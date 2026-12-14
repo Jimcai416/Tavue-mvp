@@ -1,20 +1,19 @@
 import { Platform } from "react-native";
 
-// Tavue design tokens — warm porcelain × lively food accents.
-// The neutral canvas gives food photography room to carry the colour. Tomato
-// coral is reserved for action, while citrus adds small moments of appetite.
+// Tavue design tokens — natural paper, espresso ink and wine.
+// The neutral canvas gives food photography room to carry the colour. Wine red is reserved for action, while citrus adds small moments of appetite.
 
 export const colors = {
-  background: "#FCF9F2",
-  surface: "#FFFDFC",
+  background: "#F8F3E8",
+  surface: "#FCF8EF",
   surfaceRaised: "#FFFFFF",
-  line: "#E7DED7",
-  lineStrong: "#D6C8BE",
-  text: "#30251F",
-  muted: "#71645F",
+  line: "#E3D7C5",
+  lineStrong: "#CEBAA5",
+  text: "#362920",
+  muted: "#716052",
   mutedSoft: "#A59994",
-  accent: "#B34229",
-  accentSoft: "#FFF2EF",
+  accent: "#823D36",
+  accentSoft: "#F6E8DE",
   glassFrame: "rgba(255,255,255,0.18)",
   nativeGlassTint: "rgba(255,255,255,0.08)",
   nativeGlassTintStrong: "rgba(255,255,255,0.16)",
@@ -26,8 +25,8 @@ export const colors = {
   rewardLine: "#F2D58B",
   paperMuted: "#654C41",
   paperAccent: "#844831",
-  accentStrong: "#AE4028",
-  primaryAction: "#B34229",
+  accentStrong: "#78352F",
+  primaryAction: "#823D36",
   onAccent: "#FFFFFF",
   onAccentMuted: "rgba(255, 255, 255, 0.84)",
   accentMuted: "#E9A51A",
@@ -36,7 +35,7 @@ export const colors = {
   sageWash: "#E8F1E7",
   danger: "#B73732",
   dangerWash: "#FCE8E4",
-  paper: "#FFF8E8",
+  paper: "#FAF4E7",
   ink: "#241D1B",
   paperLine: "#E6D7BD",
   imageShade: "rgba(62, 26, 20, 0.14)",
@@ -51,7 +50,7 @@ export type ThemeColors = typeof colors;
 
 export const darkColors: ThemeColors = {
   ...colors,
-  background: "#211B18",
+  background: "#201A17",
   surface: "#2B231F",
   surfaceRaised: "#302522",
   line: "#4B3B35",
@@ -59,10 +58,10 @@ export const darkColors: ThemeColors = {
   text: "#F8EEE5",
   muted: "#CBBAB0",
   mutedSoft: "#A99388",
-  accent: "#FF927B",
-  accentStrong: "#FFB2A1",
+  accent: "#F4A99A",
+  accentStrong: "#FFC2AF",
   accentSoft: "#412A26",
-  primaryAction: "#FF927B",
+  primaryAction: "#F4A99A",
   onAccent: "#271812",
   onAccentMuted: "#41251D",
   accentMuted: "#FFD17A",

@@ -1,3 +1,5 @@
+import { menuPrice } from "../lib/currency";
+import Paper from "../components/Paper";
 import type { PagePreview } from "../lib/scanStream";
 import { scanDiagnostics } from "../lib/api";
 import { likelyEnglish, previewTitle, quickLabels } from "../lib/earlyMenu";
@@ -214,7 +216,7 @@ export default function ScanScreen({
   useEffect(() => {
     if (!busy || reduceMotion) { nod.setValue(0); return; }
     const motion = Animated.loop(Animated.sequence([1,0,-1,0].map(toValue =>
-      Animated.timing(nod, {toValue, duration: 850, easing: Easing.inOut(Easing.sin), useNativeDriver: true}))));
+      Animated.timing(nod, {toValue, duration: 160, easing: Easing.inOut(Easing.sin), useNativeDriver: true}))));
     motion.start();
     return () => motion.stop();
   }, [busy, reduceMotion, nod]);
@@ -640,9 +642,10 @@ export default function ScanScreen({
           { paddingTop: topInset, paddingBottom: insets.bottom },
         ]}
       >
+        <Paper />
         <View style={styles.loadingTop}>
           <View style={styles.brand}>
-            <Text style={styles.wordmark}>Tavue</Text>
+            <Text style={styles.wordmark}>tavue<Text style={{color:colors.accent}}>.</Text></Text>
           </View>
           <Pressable onPress={cancelScan} hitSlop={12}>
             <Text style={styles.cancelScan}>{t("cancelScan")}</Text>
@@ -652,11 +655,14 @@ export default function ScanScreen({
         <ScrollView testID="tavue.scan.progress" showsVerticalScrollIndicator={false}
           contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingBottom: short ? 24 : 72 }}>
           <View style={styles.reading}>
-            <Animated.Image accessible={false} resizeMode="contain" source={require("../../assets/brand/muffin-scan.png")}
-              style={{ width: "100%", height: Math.min(preview.length ? 72 : 110, windowHeight * 0.16),
-                transform: [{rotate: nod.interpolate({inputRange: [-1,1],outputRange: ["-3deg","3deg"]})}] }} />
             <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={styles.readingTitle}>{steps[loadingLine]}</Text>
             <Text style={styles.readingLanguage}>{scanLanguage}</Text>
+            <View style={{ width: "100%", alignItems: ["flex-start", "center", "flex-end"][loadingLine] as "flex-start" | "center" | "flex-end" }}>
+              <Animated.Image accessible={false} resizeMode="contain" source={require("../../assets/brand/muffin-run.png")}
+                style={{ width: "45%", height: Math.min(88, windowHeight * 0.11), marginTop: 12,
+                  transform: [{translateY: nod.interpolate({inputRange: [-1,1],outputRange: [2,-4]})},
+                    {rotate: nod.interpolate({inputRange: [-1,1],outputRange: ["2deg","-2deg"]})}] }} />
+            </View>
             <View accessibilityRole="progressbar" accessibilityLabel={steps[loadingLine]}
               accessibilityValue={{ text: (loadingLine + 1) + " / " + steps.length }} style={styles.readingTrack}>
               {steps.map((_, i) => <View key={i} style={{ flex: 1, backgroundColor: i <= loadingLine ? colors.primaryAction : colors.line }} />)}
@@ -668,9 +674,16 @@ export default function ScanScreen({
               <Text style={{fontFamily: fonts.bodySemibold, color: colors.accentStrong, marginBottom: 8}}>{t("scanPreview")}</Text>
               {preview.map(({name, label, price}, i) => <View key={i+"-"+name} style={{borderTopWidth: StyleSheet.hairlineWidth,
                 borderColor: colors.line, paddingVertical: 10, gap: 3}}>
-                <Text style={{color: colors.text, fontSize: 17, fontFamily: fonts.bodySemibold}}>{label || name}</Text>
-                {!!price && <Text style={{color:colors.accentStrong,fontFamily:fonts.bodySemibold}}>{t("menuPriceLabel")} · {price}</Text>}
-                {!!label && label !== name && <Text style={{color: colors.muted, fontSize: 14, fontFamily: fonts.body}}>{name}</Text>}
+                <View style={{flexDirection:"row", alignItems:"baseline", gap: 6}}>
+                  <Text style={{flexShrink:1, color:colors.text, fontSize:17, fontFamily:fonts.bodySemibold}}>{label || name}</Text>
+                  {!!price && <>
+                    <View style={{flexGrow:1, borderBottomWidth:1, borderStyle:"dotted", borderColor:colors.mutedSoft}} />
+                    <Text style={{maxWidth:"42%", color:colors.text, fontSize:17, fontFamily:fonts.bodyBold}}>
+                      {menuPrice(price, undefined, t("menuPriceLabel"))}
+                    </Text>
+                  </>}
+                </View>
+                {!!label && label !== name && <Text style={{color: colors.muted, fontSize: 15, fontFamily: fonts.body}}>{name}</Text>}
               </View>)}
             </View>}
           {showGuestTip && <View style={styles.fastScanTip} testID="tavue.scan.guest-fast-tip">
@@ -718,6 +731,7 @@ export default function ScanScreen({
         pointerEvents={drawerOpen ? "none" : "auto"}
         accessibilityElementsHidden={drawerOpen}
         importantForAccessibility={drawerOpen ? "no-hide-descendants" : "auto"}>
+      <Paper />
       <Animated.ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
@@ -742,14 +756,14 @@ export default function ScanScreen({
         <View style={useColumns && styles.scanColumn}>
         {ticketHome ? (
           <View style={[styles.tableHome, { paddingTop: short ? 0 : Math.min(39, heroMinHeight * 0.045) }]}>
-            <Image source={require("../../assets/brand/muffin.png")} accessible={false}
+            <Image source={require("../../assets/brand/muffin-cover.png")} accessible={false}
               style={{ alignSelf: "center", width: "100%", height: short ? 106 : Math.min(180, windowHeight * 0.19), marginBottom: short ? 8 : 18 }}
               resizeMode="contain" />
             <Pressable accessibilityRole="button" testID="home-target-language"
               accessibilityLabel={t("langTitle")} accessibilityValue={{ text: getLanguageLabel() }}
               onPress={() => setShowLangPicker(true)}
               style={({ pressed }) => [styles.tableLanguage, { marginBottom: short ? 10 : 20 }, pressed && styles.actionPressed]}>
-              <Text style={styles.tableText}>{t("langTitle")}</Text>
+              <Text style={styles.tableText}>{uiLanguage === "Chinese (Simplified)" ? "自动识别  →" : t("langTitle")}</Text>
               <Text style={[styles.tableText, { color: colors.accentStrong, fontFamily: fonts.bodyBold }]}>{getLanguageLabel()}</Text>
               <View accessible={false} style={styles.tableArrow} />
             </Pressable>
@@ -1005,7 +1019,7 @@ export default function ScanScreen({
       >
         <View>
           <View style={styles.brand}>
-            <Text style={styles.rootTitle} accessibilityRole="header">Tavue</Text>
+            <Text style={styles.rootTitle} accessibilityRole="header">tavue<Text style={{color:colors.accent}}>.</Text></Text>
           </View>
           {!ticketHome && <Text style={styles.wordmarkSub}>MENU, MADE CLEAR</Text>}
         </View>
@@ -1207,7 +1221,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   tableLanguage: { flexDirection: "row", alignItems: "center", justifyContent: "center", minHeight: 44, flexWrap: "wrap", gap: 7 },
   tableArrow: { width: 8, height: 8, borderRightWidth: 1.6, borderBottomWidth: 1.6, borderColor: colors.accentStrong, transform: [{ rotate: "45deg" }], marginBottom: 4 },
   tableText: { fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.text, flexShrink: 1 },
-  tableCamera: { flexDirection: "row", alignItems: "center", justifyContent: "center", minHeight: 60, borderRadius: 18, backgroundColor: colors.primaryAction, padding: 12, gap: 10 },
+  tableCamera: { flexDirection: "row", alignItems: "center", justifyContent: "center", minHeight: 58, borderRadius: 14, backgroundColor: colors.primaryAction, padding: 12, gap: 10 },
   tablePhotos: { flexDirection: "row", alignItems: "center", justifyContent: "center", minHeight: 44, marginTop: 8, gap: 10 },
   tableRow: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 62, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.lineStrong },
   tableValue: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, maxWidth: "51%", textAlign: "right" },
@@ -1254,7 +1268,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     alignItems: "center",
     gap: space(2),
   },
-  rootTitle: { ...rootTabTitle, color: colors.text },
+  rootTitle: { ...rootTabTitle, fontSize: 34, letterSpacing: -1, color: colors.text },
   wordmark: {
     fontFamily: fonts.display,
     fontSize: 28,
@@ -1665,10 +1679,10 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     fontSize: 13,
     color: colors.muted,
   },
-  reading: { alignSelf: "center", width: "100%", maxWidth: 420, alignItems: "center", paddingHorizontal: 12 },
-  readingTitle: { fontFamily: fonts.bodyBold, fontSize: 24, lineHeight: 32, textAlign: "center", color: colors.text, marginTop: 18 },
-  readingLanguage: { fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.muted, marginTop: 10, textAlign: "center" },
-  readingTrack: { flexDirection: "row", height: 5, width: "86%", borderRadius: 3, overflow: "hidden", gap: 3, marginVertical: 22 },
+  reading: { alignSelf: "center", width: "100%", maxWidth: 420, alignItems: "center", paddingHorizontal: 0 },
+  readingTitle: { fontFamily: fonts.bodyBold, fontSize: 24, lineHeight: 32, alignSelf: "flex-start", color: colors.text, marginTop: 4 },
+  readingLanguage: { fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.muted, marginTop: 5, alignSelf: "flex-start" },
+  readingTrack: { flexDirection: "row", height: 5, width: "100%", borderRadius: 3, overflow: "hidden", marginTop: 6, marginBottom: 14 },
   readingTime: { fontFamily: fonts.body, color: colors.muted, fontSize: 14 },
   fastScanHomeLabel: { color: colors.muted, fontFamily: fonts.bodyMedium, fontSize: 12, lineHeight: 17, marginTop: space(2), marginLeft: space(2) },
   fastScanTip: { gap: space(1), marginTop: space(3), borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.line, paddingTop: space(2) },

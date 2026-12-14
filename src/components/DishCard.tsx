@@ -186,10 +186,10 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     // Both dimensions must be explicit. A percentage-height Image inside a
     // minHeight-only parent can be measured from the remote image's intrinsic
     // aspect ratio on iOS, which lets one portrait image stretch the whole row.
-    width: 96,
-    height: 96,
+    width: 98,
+    height: 94,
     flexShrink: 0,
-    borderRadius: radius.image - 4,
+    borderRadius: 10,
     overflow: "hidden",
     backgroundColor: colors.background,
   },
@@ -235,9 +235,9 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
     paddingVertical: space(1),
   },
   originalName: { fontFamily: fonts.bodyBold, fontSize: 17, lineHeight: 23, color: colors.text },
-  translatedName: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.muted, marginTop: 3 },
+  translatedName: { fontFamily: fonts.body, fontSize: 15, lineHeight: 19, color: colors.muted, marginTop: 3 },
   priceGroup: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: 7, marginTop: 6 },
-  priceText: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.accentStrong, fontVariant: ["tabular-nums"] },
+  priceText: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.text, fontVariant: ["tabular-nums"] },
   convertedPrice: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
   description: {
     fontFamily: fonts.body,

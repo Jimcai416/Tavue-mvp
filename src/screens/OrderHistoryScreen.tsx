@@ -1,3 +1,4 @@
+import Paper from "../components/Paper";
 import MuffinPage from "../components/MuffinPage";
 import type { Session } from "@supabase/supabase-js";
 import { currentAccountSession, watchAccountSession } from "../lib/accountAuth";
@@ -648,6 +649,7 @@ export default function OrderHistoryScreen({
     const historyTop = compactHistory ? Math.min(insets.top, systemTop ?? insets.top) : insets.top;
     return (
     <View style={styles.container}>
+      <Paper />
       <Animated.View pointerEvents="none"
         style={[styles.headerMaterial, { height: historyTop + HEADER_HEIGHT, opacity: compactHistory ? headerOpacity : 1 }]}>
         <EdgeGlass style={StyleSheet.absoluteFill} feathered={compactHistory} />
@@ -1066,7 +1068,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   rootTitle: { ...rootTabTitle, color: colors.text },
   compactTitle: { fontSize: 29, lineHeight: 38 },
   historyDay: {
-    color: colors.text, fontFamily: fonts.bodyBold, fontSize: 19, paddingTop: 21, paddingBottom: 8,
+    color: colors.accentStrong, fontFamily: fonts.bodySemibold, fontSize: 15, paddingTop: 21, paddingBottom: 8,
   },
   compactSwipeShadow: { backgroundColor: "transparent", borderRadius: radius.image },
   compactSwipeShell: { borderRadius: radius.image },
@@ -1076,12 +1078,12 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   },
   compactRowContent: { flexDirection: "row", alignItems: "center", gap: 10 },
   historyBadge: {
-    width: 62, height: 62, borderRadius: 14, overflow: "hidden", backgroundColor: colors.menuLocaleFill,
+    width: 56, height: 70, borderRadius: 5, overflow: "hidden", backgroundColor: colors.menuLocaleFill,
     alignItems: "center", justifyContent: "center",
   },
-  historyPhoto: { width: 62, height: 62 },
+  historyPhoto: { width: 56, height: 70 },
   historyBadgeText: { color: colors.accentStrong, fontFamily: fonts.mono, fontSize: 11 },
-  compactOrderName: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.text, paddingTop: 1 },
+  compactOrderName: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.text, paddingTop: 1 },
   compactSummary: { fontFamily: fonts.body, fontSize: 14, color: colors.muted, marginTop: 2 },
   compactChevron: { color: colors.muted, fontFamily: fonts.body, fontSize: 20 },
   rewardIntro: {
