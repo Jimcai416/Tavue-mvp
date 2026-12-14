@@ -54,7 +54,7 @@ import { useThemeStyles } from "../appearance";
 import { saveOrderFromCart } from "../lib/orders";
 import type { TranslationProgress } from "../lib/menuTranslationBatches";
 import {
-  getInstalledMenuTranslationStatus, hasInstalledMenuTranslation, prepareInstalledMenuTranslation,
+  getInstalledMenuTranslationStatus, hasInstalledMenuTranslation, prepareInstalledMenuTranslation, previewEnglishNames,
 } from "../lib/installedMenuTranslation";
 import { offlineMenuLanguageCopy } from "../lib/offlineMenuLanguageCopy";
 import { cuisineTitle, polishMenuCopy } from "../lib/savedMenuCopy";
@@ -143,6 +143,31 @@ export default function ResultsScreen({
   const compactScan = result.details_pending === true;
   const printedSource = compactScan ? printedSourceLanguage(result.menu_language) ?? "" : savedLanguage;
   const [baseNotes, setBaseNotes] = useState<{ dishes: Dish[]; values: Map<number, string> } | null>(null);
+  const [localNames, setLocalNames] = useState<Map<Dish, string> | null>(null);
+  // Recover English-only rows for Chinese readers without another cloud scan.
+  // Bind translations to original objects, including duplicate steak names.
+  useEffect(() => {
+    setLocalNames(null);
+    if (!languageReady || choice !== savedLanguage || !hasInstalledMenuTranslation ||
+        !choice.startsWith("Chinese (") || printedSourceLanguage(result.menu_language) !== "English") return;
+    const missing = result.dishes.filter(dish => !reviewedName(dish.original_name, choice) &&
+      (!dish.translated_name?.trim() || dish.translated_name.trim() === dish.original_name.trim()));
+    if (!missing.length) return;
+    const controller = new AbortController();
+    const recovered = new Map<Dish, string>();
+    void (async () => {
+      for (let i = 0; i < missing.length; i += 16) {
+        const batch = missing.slice(i, i + 16);
+        const labels = await previewEnglishNames(batch.map(d => d.original_name), choice, controller.signal);
+        if (controller.signal.aborted || !labels) return;
+        labels.forEach((label, j) => {
+          if (/[一-鿿]/u.test(label)) recovered.set(batch[j], label);
+        });
+        if (recovered.size) setLocalNames(new Map(recovered));
+      }
+    })().catch(() => { /* Keep original titles when the device translator is offline. */ });
+    return () => controller.abort();
+  }, [languageReady, result.dishes, result.menu_language, choice, savedLanguage]);
   const languageLabels = menuLanguageCopy(getUiLanguage());
   const offlineCopy = offlineMenuLanguageCopy(getUiLanguage());
   const cloudAvailable = !!process.env.EXPO_PUBLIC_TAVUE_MENU_TRANSLATION_ORIGIN;
@@ -354,7 +379,7 @@ export default function ResultsScreen({
     result.dishes.forEach((dish, index) => {
       const candidate = copies?.[index];
       const copy = choice === ORIGINAL_MENU ? originalMenuCopy(dish) : candidate && polishMenuCopy(candidate, dish, choice);
-      const reviewed = reviewedName(dish.original_name, choice);
+      const reviewed = reviewedName(dish.original_name, choice) ?? (choice === savedLanguage ? localNames?.get(dish) : undefined);
       if (!copy) {
         const source = dish.category?.trim();
         const heading = polishMenuCopy(dish, dish, choice).category;
@@ -371,7 +396,7 @@ export default function ResultsScreen({
       dishes.set(dish, presentTranslatedCopy(dish, pickDishCopy(reviewed ? {...copy,translated_name:reviewed} : copy)));
     });
     return { displayDishes: dishes, displayGroups: groups };
-  }, [choice, savedLanguage, languageView, result.dishes, baseNotes]);
+  }, [choice, savedLanguage, languageView, result.dishes, baseNotes, localNames]);
 
   const presentedDish = (dish: Dish) => displayDishes.get(dish) ?? dish;
   const presentedGroup = (group: string) => displayGroups.get(group) ?? group;

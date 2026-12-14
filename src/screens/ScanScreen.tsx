@@ -755,7 +755,7 @@ export default function ScanScreen({
         <View style={useColumns && styles.scanColumn}>
         {ticketHome ? (
           <View style={[styles.tableHome, { paddingTop: short ? 0 : Math.min(39, heroMinHeight * 0.045) }]}>
-            <Image source={require("../../assets/brand/muffin-cover.png")} accessible={false}
+            <Image source={require("../../assets/brand/muffin.png")} accessible={false}
               style={{ alignSelf: "center", width: "100%", height: short ? 106 : Math.min(180, windowHeight * 0.19), marginBottom: short ? 8 : 18 }}
               resizeMode="contain" />
             <Pressable accessibilityRole="button" testID="home-target-language"

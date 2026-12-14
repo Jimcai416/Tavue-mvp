@@ -103,3 +103,74 @@ test('cancelled streams never publish pages or finalize', async () => {
   controller.abort();
   await assert.rejects(readScanStream(new Response(first),()=>assert.fail(),controller.signal), /Incomplete/);
 });
+
+import { watchPhotos, needsPhotoRefresh } from '../src/lib/photoRefresh.ts';
+import { emptyPhotoReason, retryPhoto } from '../worker/src/photo-retry.ts';
+const tick = () => new Promise(resolve => setImmediate(resolve));
+const waiting = {id:'test',images:['first',null], pending:1, unavailable:0};
+const ready = {...waiting, images:['first','second'], pending:0};
+test('photo queue recovers after three misses without reopening or losing prior images', async t => {
+  t.mock.timers.enable({apis:['setTimeout']});
+  const frames = [];
+  let reads = 0;
+  const watcher = watchPhotos(waiting,2,async()=> ++reads <= 3 ? null : {...ready,images:[null,'second']}, v=>frames.push(v));
+  await tick();
+  for (const ms of [3000,6000,12000]) { t.mock.timers.tick(ms); await tick(); }
+  assert.equal(frames.length,1);
+  assert.deepEqual(frames[0].images,ready.images);
+  watcher.resume();
+  assert.equal(reads,4);
+  watcher.stop();
+});
+test('Last Menu rechecks settled missing assets once and preserves row order', async t => {
+  t.mock.timers.enable({apis:['setTimeout']});
+  const partial = {...waiting, pending:0, unavailable:1};
+  let reads = 0;
+  const frames = [];
+  const watcher = watchPhotos(partial,2,async()=> ++reads === 1 ? partial : ready, v=>frames.push(v));
+  await tick();
+  t.mock.timers.tick(90000);
+  assert.equal(reads,1);
+  watcher.resume();
+  await tick();
+  assert.deepEqual(frames.at(-1).images, ready.images);
+  assert.equal(needsPhotoRefresh(ready),false);
+  watcher.stop();
+});
+test('stale response after switching menu is ignored', async () => {
+  let resolve;
+  const frames = [];
+  const watcher = watchPhotos(waiting,2,()=>new Promise(r=>{resolve=r}),v=>frames.push(v));
+  watcher.stop();
+  resolve(ready);
+  await tick();
+  assert.equal(frames.length,0);
+});
+test('hung photo status aborts and retries without user action', async t => {
+  t.mock.timers.enable({apis:['setTimeout']});
+  let calls=0;
+  const frames=[];
+  const watcher=watchPhotos(waiting,2,async(_,signal)=>++calls===1 ?
+    new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(new Error('timeout')))) : ready, v=>frames.push(v));
+  t.mock.timers.tick(12000);
+  await tick();
+  t.mock.timers.tick(3000);
+  await tick();
+  assert.deepEqual(frames[0].images, ready.images);
+  watcher.stop();
+});
+test('photo retry distinguishes transient failures and provider blocks', () => {
+  assert.equal(retryPhoto(emptyPhotoReason(undefined,'STOP')), true);
+  assert.equal(retryPhoto(emptyPhotoReason({blockReason:'SAFETY'},'STOP')), false);
+  assert.equal(retryPhoto(emptyPhotoReason(undefined,'SAFETY')), false);
+  assert.equal(retryPhoto('gemini_http_403'), false);
+  assert.equal(retryPhoto('gemini_http_408'), true);
+});
+test('dessert preview and four steak rows retain independent labels', () => {
+  const names = ['Lemon and Yoghurt Pavlova','Blackcurrant Whipped Cheesecake','Porterhouse','Chateaubriand','LONGHORN FEAST Rib-eye (400g)','Porterhouse'];
+  const labels = quickLabels(names,[],language);
+  assert.equal(labels.length,6);
+  assert.ok(labels.every(v=>/[一-鿿]/u.test(v)));
+  assert.equal(labels[2], labels[5]);
+  assert.equal(quickLabels(['Porterhouse for two'],[],language)[0],'');
+});
