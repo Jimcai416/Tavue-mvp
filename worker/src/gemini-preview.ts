@@ -343,7 +343,9 @@ export default {
       const scanReply = (payload: unknown) => scanTiming
         ? Response.json(payload, {
             headers: { ...cors, "cache-control": "no-store", "server-timing": scanTiming,
-              "access-control-expose-headers": "Server-Timing" },
+              ...(upstream.headers.has("X-Tavue-Scan-Mode")
+                ? { "X-Tavue-Scan-Mode": upstream.headers.get("X-Tavue-Scan-Mode")! } : {}),
+              "access-control-expose-headers": "Server-Timing, X-Tavue-Scan-Mode" },
           })
         : json(payload);
       const attachPhotos = async (result: ScanResult) => {

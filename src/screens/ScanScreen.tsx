@@ -2,7 +2,7 @@ import { menuPrice } from "../lib/currency";
 import Paper from "../components/Paper";
 import type { PagePreview } from "../lib/scanStream";
 import { scanDiagnostics } from "../lib/api";
-import { likelyEnglish, previewTitle, quickLabels } from "../lib/earlyMenu";
+import { combinePreview, likelyEnglish, previewTitle, quickLabels } from "../lib/earlyMenu";
 import { previewEnglishNames } from "../lib/installedMenuTranslation";
 import { accuratePreview, warmDetailCrops, readPreviewPage } from "../lib/compactScanCrops";
 import { previewNames } from "../lib/scanPreview";
@@ -465,6 +465,9 @@ export default function ScanScreen({
     let translatedCount = 0, ocrLines = 0, previewCount = 0, retried = false;
     const partialPages = new Map<number,PagePreview[]>();
     let firstRemoteMs: number | undefined;
+    let localPreview: PagePreview[] = [];
+    let deviceReason = "no titles";
+    let cachedCount = 0;
     const previewController = new AbortController();
     const ticker = setInterval(() => {
       setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000));
@@ -503,7 +506,8 @@ export default function ScanScreen({
               const local = quickLabels(early,history,requestedLanguage);
               firstPreviewMs = Date.now()-startedAt;
               if (local.some(Boolean)) firstLabelMs = firstPreviewMs;
-              setPreview(early.map((name,i)=>({name,label:local[i]})));
+              localPreview = early.map((name,i)=>({name,label:local[i]}));
+              setPreview(localPreview);
             }
           }
           if (!active() || !names.size) return;
@@ -515,14 +519,19 @@ export default function ScanScreen({
             previewCount = list.length;
             firstPreviewMs ??= Date.now() - startedAt;
             if (labels.some(Boolean)) firstLabelMs ??= Date.now() - startedAt;
-            setPreview(list.map((name, i) => ({ name, label: labels[i] })));
+            localPreview = list.map((name, i) => ({ name, label: labels[i] }));
+            setPreview(localPreview);
           };
           const cached = quickLabels(list, history, requestedLanguage);
           cached.forEach((label,i) => { labels[i] = label; });
           publish();
-          if (!likelyEnglish(list) || requestedLanguage === "English") return;
+          cachedCount = translatedCount;
+          if (cachedCount === list.length) { deviceReason = "all cached"; return; }
+          if (requestedLanguage === "English") { deviceReason = "English target"; return; }
+          if (!likelyEnglish(list)) { deviceReason = "source uncertain"; return; }
+          deviceReason = "pending";
           const missing = list.flatMap((_, i) => labels[i] ? [] : [i]);
-          const local = await previewEnglishNames(missing.map(i => list[i]), requestedLanguage, previewController.signal);
+          const local = await previewEnglishNames(missing.map(i => list[i]), requestedLanguage, previewController.signal, reason => { deviceReason = reason; });
           if (!local || !active()) return;
           missing.forEach((i, n) => { if (list[i] !== local[n]) labels[i] = local[n]; });
           publish();
@@ -549,7 +558,8 @@ export default function ScanScreen({
           firstRemoteMs ??= Date.now()-startedAt;
           firstPreviewMs ??= firstRemoteMs;
           partialPages.set(index,rows);
-          const ordered = [0,1].flatMap(i=>partialPages.get(i) ?? []);
+          const ordered = preparedPages.length === 1 ? combinePreview(localPreview, rows)
+            : [0,1].flatMap(i=>partialPages.get(i) ?? []);
           previewCount = ordered.length;
           translatedCount = ordered.filter(r=>r.label && r.label!==r.name).length;
           if (translatedCount) firstLabelMs ??= Date.now() - startedAt;
@@ -562,8 +572,9 @@ export default function ScanScreen({
         const sec = (ms: number) => (ms / 1000).toFixed(1) + " s";
         timing.unshift("Total · " + sec(Date.now() - startedAt));
         timing.push("OCR · " + ocrLines + (retried ? " (retry)" : "") + " · Preview · " + previewCount + " · Translated · " + translatedCount);
+        if (ticketHome) timing.push("Cache · " + cachedCount + " · Device · " + deviceReason);
         if (phaseStarted.request) timing.push("Before upload · " + sec(phaseStarted.request - startedAt));
-        if (firstRemoteMs !== undefined) timing.push("First server page · " + sec(firstRemoteMs));
+        if (firstRemoteMs !== undefined) timing.push("First server preview · " + sec(firstRemoteMs));
         if (firstPreviewMs !== undefined) timing.push("Preview · " + sec(firstPreviewMs));
         if (firstLabelMs !== undefined) timing.push("First translation · " + sec(firstLabelMs));
       }

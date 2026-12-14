@@ -174,3 +174,66 @@ test('dessert preview and four steak rows retain independent labels', () => {
   assert.equal(labels[2], labels[5]);
   assert.equal(quickLabels(['Porterhouse for two'],[],language)[0],'');
 });
+
+import { combinePreview } from '../src/lib/earlyMenu.ts';
+import scanner from '../worker/src/index.js';
+import { readCompactProgress } from '../worker/src/scan-progress.mjs';
+test('111 preview has offline Chinese copy without history or installed packs', () => {
+  const names=['Old spot belly ribs','Potted beef & bacon','Fillet carpaccio','Roasted bone marrow',
+    'Charcoal chicken Ana Mari','Dover sole','Charcoal-roasted hake','Winslade Wellington (v)',
+    'Cast-iron fillet steak','SEASONAL SET MENU'];
+  assert.ok(likelyEnglish(names));
+  assert.ok(quickLabels(names,[],language).every(title=>/[一-鿿]/u.test(title)));
+  assert.deepEqual(quickLabels(['Dover sole with sauce'],[],language),['']);
+});
+test('server titles preserve prior hints and duplicate variants', () => {
+  const hints=[{name:'Porterhouse',label:'牛排'},{name:'Soup',label:'汤'}];
+  const remote=[{name:'Porterhouse',label:'红屋牛排'},{name:'Porterhouse',label:'红屋牛排'}];
+  assert.deepEqual(combinePreview(hints,remote),[...remote,hints[1]]);
+});
+const sse = data => 'data: '+JSON.stringify(data)+'\r\n\r\n';
+const delta = text => sse({type:'content_block_delta',delta:{type:'text_delta',text}});
+const end = sse({type:'message_delta',delta:{stop_reason:'end_turn'},usage:{output_tokens:900}})+sse({type:'message_stop'});
+const fixture = {l:'English',c:'GBP',s:[{o:'Starters',t:'前菜',r:Array.from({length:62},(_,i)=>({
+  o:'Test "A" {soup} '+i,t:'汤'+i,p:String(i+1),a:[{o:'Extra',t:'加料',p:'1'}],f:[],d:[],n:'',m:[]
+}))}]};
+test('single page streams translated rows before completion and saves all 62 in one inference', async t => {
+  let push;
+  const stream = new ReadableStream({start(controller){ push=controller; }});
+  const requests=[];
+  t.mock.method(globalThis,'fetch',async(_,init)=>{
+    requests.push(JSON.parse(init.body));
+    return new Response(stream,{headers:{'content-type':'text/event-stream'}});
+  });
+  const saved=[];
+  const reply=await scanner.fetch(new Request('https://example.invalid/scan',{
+    method:'POST',headers:{accept:'application/x-ndjson','x-tavue-client':'offline_fixture_123'},
+    body:JSON.stringify({images:[{base64:'QUJD',mediaType:'image/jpeg'}],targetLanguage:language,
+      scanSessionId:'scan-test123456-12345',scanResultMode:'compact-first-v1',menuDietaryVersion:1})
+  }),{SCAN_TEXT_FIRST:'true',SCAN_TEXT_FIRST_ONLY:'true',ANTHROPIC_API_KEY:'fixture',
+    SCAN_BURST_LIMITER:{limit:async()=>({success:true})},
+    SCAN_LIMITS:{get:async()=>null,put:async(k,v)=>{if(v.startsWith('{')) saved.push(JSON.parse(v));}}});
+  assert.equal(reply.status,200);
+  assert.match(reply.headers.get('content-type'),/ndjson/);
+  const json=JSON.stringify(fixture);
+  const boundary=json.indexOf('},{',json.indexOf('"m":'))+1;
+  const previews=[];
+  const completed=readScanStream(reply,(_,rows)=>previews.push(rows));
+  const enc=new TextEncoder();
+  for(const b of enc.encode(delta(json.slice(0,boundary)))) push.enqueue(Uint8Array.of(b));
+  await tick();
+  assert.equal(previews[0]?.[0].label,'汤0');
+  assert.equal(saved.length,0);
+  push.enqueue(enc.encode(delta(json.slice(boundary))+end));
+  push.close();
+  const result=await completed;
+  assert.equal(requests.length,1);
+  assert.equal(requests[0].stream,true);
+  assert.equal(previews.at(-1).length,12);
+  assert.equal(saved[0].dishes.length,62);
+  assert.equal((await result.json()).dishes[61].price,'62');
+});
+test('interrupted model output cannot finalize a partial menu', async()=>{
+  for (const data of [delta(JSON.stringify(fixture)),sse({type:'error'}),delta('{}')+end.replace('end_turn','max_tokens')])
+    await assert.rejects(readCompactProgress(new Response(data).body,()=>{}));
+});

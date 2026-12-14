@@ -100,8 +100,32 @@ export function quickLabels(names: string[], history: SavedScan[], target: strin
   return names.map(name => {
     const id = normalizeName(name);
     const fixed = reviewedName(name, target);
-    return fixed ?? seen.get(id) ?? "";
+    const pair = previewTerms.get(id);
+    const offline = target === "Chinese (Simplified)" ? pair?.[0] : target === "Chinese (Traditional)" ? pair?.[1] : undefined;
+    return fixed ?? offline ?? seen.get(id) ?? "";
   });
+}
+
+// Offline preview only. Never replace the final menu, evidence or prices.
+const previewTerms = new Map<string, [string, string]>([
+  ["old spot belly ribs", ["老斑点猪腹肋排","老斑點豬腹肋排"]],
+  ["potted beef & bacon", ["罐封牛肉配培根","罐封牛肉配培根"]],
+  ["fillet carpaccio", ["生切菲力薄片","生切菲力薄片"]],
+  ["roasted bone marrow", ["烤骨髓","烤骨髓"]],
+  ["charcoal chicken ana mari", ["安娜玛丽炭烤鸡","安娜瑪麗炭烤雞"]],
+  ["dover sole", ["多佛鳎鱼","多佛鰨魚"]],
+  ["charcoal-roasted hake", ["炭烤无须鳕","炭烤無鬚鱈"]],
+  ["winslade wellington (v)", ["温斯莱德惠灵顿酥皮卷（素）","溫斯萊德威靈頓酥皮卷（素）"]],
+  ["cast-iron fillet steak", ["铸铁锅煎菲力牛排","鑄鐵鍋煎菲力牛排"]],
+  ["seasonal set menu", ["时令套餐","時令套餐"]],
+]);
+
+export function combinePreview(
+  local: {name:string; label:string}[], remote: {name:string; label:string; price?:string}[]
+) {
+  const keys = new Set(remote.map(row => normalizeName(row.name)));
+  return [...remote, ...local.filter(row => !keys.has(normalizeName(row.name)))
+    .sort((a,b) => Number(!!b.label) - Number(!!a.label))].slice(0,12);
 }
 
 // Only request installed English translation when several distinct English

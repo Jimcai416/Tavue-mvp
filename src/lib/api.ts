@@ -252,7 +252,7 @@ async function requestScan(
   onProgress?.("request");
   const sentAt = Date.now();
   const send = async (): Promise<Response> => {
-    if (!onPage || !token || !isTextFirst || pages.length !== 2 || Platform.OS !== "ios") return fetch(scanUrl,request);
+    if (!onPage || !token || !isTextFirst || (pages.length !== 1 && pages.length !== 2) || Platform.OS !== "ios") return fetch(scanUrl,request);
     const native = require("expo/fetch") as typeof import("expo/fetch");
     const reply = await native.fetch(scanUrl,{method:"POST",signal,body:request.body as string,
       redirect:"error",headers:{...baseHeaders,Authorization:"Bearer "+token,Accept:"application/x-ndjson"}});
