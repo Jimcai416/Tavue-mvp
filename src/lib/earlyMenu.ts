@@ -4,6 +4,15 @@ import type { SavedScan } from "./history";
 // price, ingredient, allergen, category or order line on a newly scanned menu.
 const key = (s: string) => s.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
 const reviewed = new Map<string, [string, string]>([
+  ["sticky toffee pudding", ["太妃糖布丁","太妃糖布丁"]],
+  ["peanut butter shortbread", ["花生酱黄油酥饼","花生醬奶油酥餅"]],
+  ["hot chocolate tart", ["热巧克力挞","熱巧克力塔"]],
+  ["sticky toffee sundae", ["太妃糖圣代","太妃糖聖代"]],
+  ["mince pies", ["英式果干馅饼","英式果乾餡餅"]],
+  ["artisan british cheeses", ["英式手工奶酪","英式手工起司"]],
+  ["chocolate mousse", ["巧克力慕斯","巧克力慕斯"]],
+  ["apple crumble", ["苹果酥粒烤布丁","蘋果酥粒烤布丁"]],
+  ["bread and butter pudding", ["黄油面包布丁","奶油麵包布丁"]],
   ["marinated olives", ["腌橄榄","醃橄欖"]],
   ["wildfarmed focaccia", ["Wildfarmed 佛卡夏面包","Wildfarmed 佛卡夏麵包"]],
   ["focaccia", ["佛卡夏面包","佛卡夏麵包"]],
@@ -46,7 +55,9 @@ const reviewed = new Map<string, [string, string]>([
   ["steamed rice", ["米饭","白飯"]],
 ]);
 
-const normalizeName = (name: string) => key(name).replace(/[’‘]/g, "'").replace(/[.·…]+$/, "").trim();
+// Strip menu dot leaders and tilde separators only in lookup keys.
+const trimPrice = (name: string) => name.replace(/\s*[~～]\s*(?:[£€$]?\s*\d+(?:[.,]\d{1,2})?)?\s*$/u,"").trim();
+const normalizeName = (name: string) => key(trimPrice(name)).replace(/[’‘]/g, "'").replace(/[.·…]+$/, "").trim();
 export function reviewedName(name: string, target: string) {
   if (!name) return undefined;
   const pair = reviewed.get(normalizeName(name));
@@ -56,6 +67,7 @@ export function reviewedName(name: string, target: string) {
 // OCR may concatenate the title and its italic note. Use the longest known
 // prefix only for previews, never to rewrite a final name with extra words.
 export function previewTitle(text: string) {
+  text = trimPrice(text);
   const norm = normalizeName(text);
   let best = "";
   for (const entry of reviewed.keys()) {
@@ -65,20 +77,20 @@ export function previewTitle(text: string) {
 }
 
 export function quickLabels(names: string[], history: SavedScan[], target: string) {
-  const wanted = new Set(names.map(key));
+  const wanted = new Set(names.map(normalizeName));
   const seen = new Map<string, string | null>();
   for (const scan of history.slice(0, 20)) {
     if (scan?.language !== target || !Array.isArray(scan.result?.dishes)) continue;
     for (const dish of scan.result.dishes) {
       if (typeof dish?.original_name !== "string" || typeof dish.translated_name !== "string") continue;
-      const id = key(dish.original_name);
+      const id = normalizeName(dish.original_name);
       const label = dish.translated_name.trim();
       if (!wanted.has(id) || !label || key(label) === id || label.length > 90 || /[0-9£€$¥₩]/.test(label)) continue;
       seen.set(id, seen.has(id) && seen.get(id) !== label ? null : label);
     }
   }
   return names.map(name => {
-    const id = key(name);
+    const id = normalizeName(name);
     const fixed = reviewedName(name, target);
     return fixed ?? seen.get(id) ?? "";
   });
@@ -87,6 +99,6 @@ export function quickLabels(names: string[], history: SavedScan[], target: strin
 // Only request installed English translation when several distinct English
 // menu terms agree. Unsupported or uncertain menus keep their printed names.
 export function likelyEnglish(names: string[]) {
-  const hits = names.join(" ").toLowerCase().match(/\b(?:marinated|whipped|toasts|wild|grilled|roasted|roast|chicken|beef|pork|steak|duck|salad|fish|fried|rice|cheese|garlic|mushroom|steamed|bread|soup|potatoes|chips|noodles|prawns|vegetables|lamb|spicy|smoked|with)\b/g);
+  const hits = names.join(" ").toLowerCase().match(/\b(?:puddings?|sticky|toffee|peanut|butter|shortbread|hot|chocolate|tart|sundae|cheeses|marinated|whipped|toasts|wild|grilled|roasted|roast|chicken|beef|pork|steak|duck|salad|fish|fried|rice|cheese|garlic|mushroom|steamed|bread|soup|potatoes|chips|noodles|prawns|vegetables|lamb|spicy|smoked|with)\b/g);
   return new Set(hits).size >= 3;
 }

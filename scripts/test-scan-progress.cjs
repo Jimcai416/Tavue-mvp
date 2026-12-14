@@ -69,7 +69,7 @@ function load(file, imports, extra = {}) {
       "react-native": { Platform: { OS: "ios" } },
       "expo-file-system/legacy": {},
       "./identity": { getClientId: async () => "test-client" },
-      "./accountAuth": { accountConfigured: true, currentAccountSession: async () => token ? { access_token: token } : null },
+      "./accountAuth": { accountConfigured: true, currentAccountSession: async () => typeof token === "function" ? token() : token ? { access_token: token } : null },
       "./history": {},
       "../config": { API_CLIENT_HEADER: "x-tavue-client" },
       "./photoPreview": { photoPreviewOrigin: accounts ? "https://tavue-scan-account-photo-beta.jimcai416.workers.dev" : photoBeta, PHOTO_PROCESSING_CONSENT_KEY: "test" },
@@ -78,7 +78,7 @@ function load(file, imports, extra = {}) {
       EXPO_PUBLIC_APP_ENV:"testflight-accounts", EXPO_PUBLIC_TAVUE_SCAN_TEXT_FIRST:"1",
       EXPO_PUBLIC_TAVUE_INTERNAL_SCAN_ORIGIN:stage,
       EXPO_PUBLIC_TAVUE_FAST_SCAN_ACCOUNTS: accounts ? "1" : "0",
-    }}, setTimeout: () => 0, setInterval: () => 0,
+    }}, setTimeout: fn => { fn(); return 0; }, setInterval: () => 0,
     fetch(url, request) {
       calls.push({url, body: JSON.parse(request.body), headers: request.headers});
       const reply = replies.shift();
@@ -122,19 +122,35 @@ function load(file, imports, extra = {}) {
       "Server-Timing":"parse;dur=7280, reference;dur=45","X-Tavue-Scan-Mode":"compact-first-v1"
     }})],consent,true,"session",[]);
     const result = await fast.api.scanMenuPages([page]);
-    assert.deepEqual([...fast.api.scanDiagnostics.get(result)],["compact-first-v1","Server parse · 7.3 s"]);
+    const timing = fast.api.scanDiagnostics.get(result);
+    assert.equal(timing[0],"compact-first-v1");
+    assert.match(timing[1],/^Pages · 1 · Request/);
+    assert.equal(timing[2],"Server parse · 7.3 s");
     assert.equal(fast.calls.length,1);
     assert.equal(fast.calls[0].body.scanResultMode,"compact-first-v1");
     assert.equal(fast.calls[0].body.menuDetailCrops,undefined);
     assert.equal(fast.calls[0].headers.Authorization,"Bearer session");
     assert.deepEqual(fast.calls[0].body.images,[page]);
-    for (const [pages,token] of [[[page],undefined],[[page,page],"session"]]) {
+    const multi = mockScan([good],consent,true,"session",[]);
+    await multi.api.scanMenuPages([page,page]);
+    assert.equal(multi.calls[0].body.images.length,2);
+    assert.equal(multi.calls[0].headers.Authorization,"Bearer session");
+    assert.equal(multi.calls[0].body.scanResultMode,"compact-first-v1");
+    for (const [pages,token] of [[[page],undefined],[[page,page],undefined]]) {
       const normal = mockScan([good],consent,true,token,[]);
       await normal.api.scanMenuPages(pages);
       assert.equal(normal.calls[0].url,(consent ? photoLegacy : prod)+"/scan");
       assert.equal(normal.calls[0].headers.Authorization,undefined);
     }
   }
+  let reads = 0;
+  const recovered = mockScan([good],false,true,()=> {
+    if (++reads === 1) throw new Error("session temporarily unavailable");
+    return {access_token:"renewed"};
+  },[]);
+  await recovered.api.scanMenuPages([page]);
+  assert.equal(recovered.calls.length,1);
+  assert.equal(recovered.calls[0].headers.Authorization,"Bearer renewed");
   const guest = mockScan([good], true, true);
   await guest.api.scanMenuPages([page]);
   assert.deepEqual(guest.calls.map(c=>c.url), [photoLegacy+"/scan"]);

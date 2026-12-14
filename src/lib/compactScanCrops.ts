@@ -61,6 +61,15 @@ async function createCrops(page: CompactScanLocalPage, signal?: AbortSignal) {
   return attachments;
 }
 
+// Start optional crops during local review, sharing only this page object.
+// The upload still has its own timeout and cancellation.
+const prepared = new WeakMap<CompactScanLocalPage, Promise<CompactScanCropAttachment[]>>();
+export function warmDetailCrops(page: CompactScanLocalPage) {
+  if (!compactScanEnabled || Platform.OS !== "ios" || prepared.has(page) ||
+      !page.uri.startsWith("file://") || Math.min(page.width,page.height)<320 || Math.max(page.width,page.height)>1900) return;
+  prepared.set(page, createCrops(page).catch(() => []));
+}
+
 export async function compactScanCrops(pages: CompactScanLocalPage[] | undefined, signal?: AbortSignal) {
   // Start with the measured case: one normalized photo on an iPhone. Other
   // inputs keep the established full-image scanner and never wait for crops.
@@ -71,7 +80,7 @@ export async function compactScanCrops(pages: CompactScanLocalPage[] | undefined
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      createCrops(page,signal).catch((): CompactScanCropAttachment[] => []),
+      prepared.get(page) ?? createCrops(page,signal).catch((): CompactScanCropAttachment[] => []),
       new Promise<CompactScanCropAttachment[]>(resolve => { timer = setTimeout(() => resolve([]), 1700); }),
     ]);
   } finally {

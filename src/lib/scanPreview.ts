@@ -8,6 +8,14 @@ const price = new RegExp('^' + amount.source + '$', 'u');
 
 // Display only. Never create order lines, prices or dietary information from OCR.
 export function previewNames(lines: (CropLocatorLine & {confidence?: number})[]) {
+  // With repeated price separators we can distinguish dish titles from
+  // section headings and unpriced ingredient lines even when digits are lost.
+  const separated = lines.flatMap(line => {
+    if ((line.confidence ?? 0) < .55 || typeof line.text !== "string") return [];
+    const hit = line.text.trim().match(/^(.{3,72}?)\s+[~～]\s*(?:[£€$]?\s*\d+(?:[.,]\d{1,2})?)?$/u);
+    return hit && /\p{L}/u.test(hit[1]) && !/[@+]|https?:/i.test(hit[1]) ? [hit[1].trim()] : [];
+  });
+  if (new Set(separated).size >= 2) return [...new Set(separated)].slice(0,12);
   const names = new Set<string>();
   // Bare prices need layout evidence: dot leaders, or at least three
   // distinct rows ending in the same numeric column. Never use these

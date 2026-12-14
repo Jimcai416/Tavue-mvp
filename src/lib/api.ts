@@ -206,10 +206,23 @@ async function requestScan(
     getClientId(), photoPreviewOrigin && AsyncStorage.getItem(PHOTO_PROCESSING_CONSENT_KEY),
   ]);
   // Detail crops are optional. Plain price columns often need none.
-  const wholePage = FAST_SCAN_ACCOUNTS && Platform.OS === "ios" && pages.length === 1;
+  // The authenticated worker accepts the same 1–8 full pages as standard.
+  // Only the optional crop planner is limited to a single image.
+  const wholePage = FAST_SCAN_ACCOUNTS && Platform.OS === "ios" && pages.length >= 1 && pages.length <= 8;
   const qualified = TEXT_FIRST_SCAN && compactScanEnabled && (verificationCrops.length > 0 || wholePage);
-  const token = FAST_SCAN_ACCOUNTS && qualified && accountConfigured
-    ? (await currentAccountSession().catch(() => null))?.access_token : undefined;
+  let token: string | undefined;
+  let reason = !qualified ? "mode unavailable" : !accountConfigured ? "account unavailable" : "no session";
+  if (FAST_SCAN_ACCOUNTS && qualified && accountConfigured) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      throwIfScanAborted(signal);
+      try {
+        token = (await currentAccountSession())?.access_token;
+        if (token) break;
+        reason = "no session";
+      } catch { reason = "session read failed"; }
+      if (!attempt) await new Promise(resolve => setTimeout(resolve, 180));
+    }
+  }
   // A bad release flag must fall back to ordinary scanning, never send an
   // account token to an unrecognized production photo origin.
   const useLegacy = (compactScanEnabled && !qualified) || (FAST_SCAN_ACCOUNTS && !token)
@@ -234,6 +247,7 @@ async function requestScan(
 
   throwIfScanAborted(signal);
   onProgress?.("request");
+  const sentAt = Date.now();
   let res: Response;
   try {
     res = await fetch(scanUrl, request);
@@ -249,7 +263,7 @@ async function requestScan(
 
   const failureBody = async (response: Response) => response.ok ? null
     : await response.json().catch(() => null) as { error?: string; code?: string } | null;
-  let route = isTextFirst ? "fast" : "standard";
+  let route = isTextFirst ? "fast" : "standard · " + reason;
   let failure = await failureBody(res);
   if (isTextFirst && (res.status === 404 || res.status === 410 ||
       (res.status === 429 && failure?.code === "staging_model_budget") ||
@@ -257,7 +271,7 @@ async function requestScan(
     // Switch once from the experiment to the ordinary scanner. Both routes
     // keep their own abuse controls; this never retries inference in the beta.
     throwIfScanAborted(signal);
-    route = "standard (fallback)";
+    route = "standard · " + (res.status === 429 ? "fast quota" : res.status === 404 || res.status === 410 ? "endpoint unavailable" : failure?.code === "fast_scan_sign_in" ? "session rejected" : "auth unavailable");
     const legacy = photoConsent === "accepted" ? LEGACY_PHOTO_PREVIEW : API_URL;
     res = await fetch(legacy + "/scan", { ...request, headers: baseHeaders, body: JSON.stringify(payload) });
     failure = await failureBody(res);
@@ -293,6 +307,7 @@ async function requestScan(
     const parse = /\bparse;dur=(\d+)/.exec(res.headers?.get?.("Server-Timing") ?? "");
     scanDiagnostics.set(data, [
       mode && /^[a-z0-9-]{1,36}$/.test(mode) ? mode : route,
+      "Pages · " + pages.length + " · Request · " + ((Date.now() - sentAt)/1000).toFixed(1) + " s",
       ...(parse ? ["Server parse · " + (Number(parse[1]) / 1000).toFixed(1) + " s"] : []),
     ]);
   }

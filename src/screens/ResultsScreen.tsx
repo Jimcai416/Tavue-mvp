@@ -377,6 +377,8 @@ export default function ResultsScreen({
     return copy ? { ...line, dish: { ...line.dish, translated_name: copy.translated_name } } : line;
   }), [order, displayDishes]);
   const timing = scanDiagnostics.get(result);
+  const mode = timing?.find(line => /^(?:fast$|standard|compact-|text-first)/.test(line));
+  const routeLabel = mode?.startsWith("standard") ? "Standard" : mode === "compact-fallback" ? "Retry" : mode ? "Fast" : "";
   const compact = Platform.OS === "ios";
   const headerHeight = compact ? 58 : RESULTS_HEADER_HEIGHT;
   const [category, setCategory] = useState<string | null>(null);
@@ -522,7 +524,7 @@ export default function ResultsScreen({
                 onPress={() => Alert.alert("Tavue · Scan", timing.join("\n"))}
                 style={{minHeight:44,justifyContent:"center",paddingHorizontal:10}}>
                 <Text style={styles.timingText}>
-                  {timing.find(line => line.startsWith("Total · "))?.slice(8) || "Scan"} ›
+                  {routeLabel ? routeLabel + " · " : ""}{timing.find(line => line.startsWith("Total · "))?.slice(8) || "Scan"} ›
                 </Text>
               </Pressable>}
               {!nativeFilter && <Pressable testID="tavue.results.filter" accessibilityRole="button" accessibilityState={{ expanded: filterOpen }}

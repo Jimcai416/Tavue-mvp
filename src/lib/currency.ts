@@ -56,6 +56,7 @@ export function menuPrice(value: string | null | undefined, currency?: string | 
   }
   const symbol = getCurrencySymbol(code);
   const prefix = symbol + (/^[A-Z]{3}$/.test(symbol) || code === "AED" ? " " : "");
+  if (/^\d+(?:[.,]\d{1,2})?\s+(?:for\s+\d+|per\s+[a-z]+)$/i.test(raw)) return prefix + raw;
   const parts = raw.split(/\s*[/／]\s*/);
   const amounts = parts.map(p => p.startsWith(symbol) ? p.slice(symbol.length).trim() : p);
   if (amounts.every(p => /^\d+(?:[.,]\d+)*$/.test(p))) {

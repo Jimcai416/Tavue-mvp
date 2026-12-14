@@ -1,7 +1,7 @@
 import { scanDiagnostics } from "../lib/api";
 import { likelyEnglish, previewTitle, quickLabels } from "../lib/earlyMenu";
 import { previewEnglishNames } from "../lib/installedMenuTranslation";
-import { accuratePreview, readPreviewPage } from "../lib/compactScanCrops";
+import { accuratePreview, warmDetailCrops, readPreviewPage } from "../lib/compactScanCrops";
 import { previewNames } from "../lib/scanPreview";
 import MuffinPage from "../components/MuffinPage";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -402,7 +402,13 @@ export default function ScanScreen({
         }
         // Start Vision while the user reviews the first page. Its WeakMap
         // entry is shared with the crop planner, including after page removal.
-        void warm.get(assets[0])?.then(photo => photo && readPreviewPage(localPage(photo))).catch(() => {});
+        const single = assets.length === 1;
+        void warm.get(assets[0])?.then(photo => {
+          if (!photo) return;
+          const page = localPage(photo);
+          if (single) warmDetailCrops(page);
+          return readPreviewPage(page);
+        }).catch(() => {});
         const review = await reviewPages(assets, fromCamera);
         assets = review.pages;
         if (review.action === "cancel") return;
@@ -453,7 +459,7 @@ export default function ScanScreen({
     const phaseStarted: Partial<Record<ScanProgressPhase, number>> = { prepare: startedAt };
     let firstPreviewMs: number | undefined;
     let firstLabelMs: number | undefined;
-    let ocrLines = 0, previewCount = 0, retried = false;
+    let translatedCount = 0, ocrLines = 0, previewCount = 0, retried = false;
     const previewController = new AbortController();
     const ticker = setInterval(() => {
       setElapsedSeconds(Math.floor((Date.now() - startedAt) / 1000));
@@ -493,6 +499,7 @@ export default function ScanScreen({
           const labels = list.map(() => "");
           const publish = () => {
             if (!active()) return;
+            translatedCount = labels.filter(Boolean).length;
             previewCount = list.length;
             firstPreviewMs ??= Date.now() - startedAt;
             if (labels.some(Boolean)) firstLabelMs ??= Date.now() - startedAt;
@@ -531,7 +538,7 @@ export default function ScanScreen({
       if (timing) {
         const sec = (ms: number) => (ms / 1000).toFixed(1) + " s";
         timing.unshift("Total · " + sec(Date.now() - startedAt));
-        timing.push("OCR · " + ocrLines + (retried ? " (retry)" : "") + " · Preview · " + previewCount);
+        timing.push("OCR · " + ocrLines + (retried ? " (retry)" : "") + " · Preview · " + previewCount + " · Translated · " + translatedCount);
         if (phaseStarted.request) timing.push("Before upload · " + sec(phaseStarted.request - startedAt));
         if (firstPreviewMs !== undefined) timing.push("Preview · " + sec(firstPreviewMs));
         if (firstLabelMs !== undefined) timing.push("First translation · " + sec(firstLabelMs));
