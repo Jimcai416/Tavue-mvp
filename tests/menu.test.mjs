@@ -237,3 +237,78 @@ test('interrupted model output cannot finalize a partial menu', async()=>{
   for (const data of [delta(JSON.stringify(fixture)),sse({type:'error'}),delta('{}')+end.replace('end_turn','max_tokens')])
     await assert.rejects(readCompactProgress(new Response(data).body,()=>{}));
 });
+
+import { expandLiveMenu, expandCompactScan } from '../worker/src/scan-compact.mjs';
+test('live single-page scan enters with one dish and appends all 62 before final response', async t => {
+  const sparse=fixture.s[0].r.map(({o,t,p,n})=>({o,t,p,n}));
+  sparse[0]={...sparse[0],o:'Roast "A" {rib}',t:'烤肋排',p:'14/100g',n:'pepper sauce',
+    a:[{o:'Extra',t:'加料',p:'1'}],m:['(G)'],f:['gluten'],d:['meat']};
+  sparse[1]={...sparse[1],o:'T-bone',t:'T-bone',p:'15/100g'};
+  const input={l:'English',c:'GBP',s:[
+    {o:'Heading {one}',t:'前菜',r:sparse.slice(0,31)},
+    {o:'Mains',t:'主菜',r:sparse.slice(31)}
+  ]};
+  const wire=JSON.stringify(input);
+  const full=JSON.stringify({...input,s:input.s.map(s=>({...s,r:s.r.map(row=>({a:[],f:[],d:[],m:[],...row}))}))});
+  assert.deepEqual(expandCompactScan(expandLiveMenu(input),'GBP'),expandCompactScan(JSON.parse(full),'GBP'));
+  assert.ok(wire.length < full.length);
+  t.diagnostic('Compact fixture bytes: '+Buffer.byteLength(full)+' -> '+Buffer.byteLength(wire));
+  let feed;
+  const model=new ReadableStream({start(c){feed=c;}});
+  const calls=[], saved=[];
+  t.mock.method(globalThis,'fetch',async(_,init)=>{
+    calls.push(JSON.parse(init.body));
+    return new Response(model,{headers:{'content-type':'text/event-stream'}});
+  });
+  const response=await scanner.fetch(new Request('https://example.invalid/scan',{
+    method:'POST',headers:{accept:'application/x-ndjson','x-tavue-live':'rows-v1','x-tavue-client':'offline_fixture_123'},
+    body:JSON.stringify({images:[{base64:'QUJD',mediaType:'image/jpeg'}],targetLanguage:language,
+      scanSessionId:'scan-live123456-12345',scanResultMode:'compact-first-v1',menuDietaryVersion:1})
+  }),{SCAN_TEXT_FIRST:'true',SCAN_TEXT_FIRST_ONLY:'true',ANTHROPIC_API_KEY:'fixture',
+    SCAN_BURST_LIMITER:{limit:async()=>({success:true})},
+    SCAN_LIMITS:{get:async()=>null,put:async(k,v)=>{if(v.startsWith('{'))saved.push(JSON.parse(v));}}});
+  const frames=[];
+  const finished=readScanStream(response,(_,__,menu)=>frames.push(menu));
+  const split=wire.indexOf(JSON.stringify(sparse[1]))-1;
+  const enc=new TextEncoder();
+  feed.enqueue(enc.encode(delta(wire.slice(0,split))));
+  await tick();
+  assert.equal(frames.length,1);
+  const first=frames[0].dishes[0];
+  assert.equal(first.price,'14/100g');
+  assert.equal(first.category,'前菜');
+  assert.equal(first.printed_note,'pepper sauce');
+  assert.equal(first.menu_addons[0].price,'1');
+  assert.equal(frames[0].currency,'GBP');
+  assert.equal(saved.length,0);
+  feed.enqueue(enc.encode(delta(wire.slice(split))));
+  await tick();
+  assert.deepEqual(frames.map(m=>m.dishes.length),Array.from({length:62},(_,i)=>i+1));
+  assert.equal(frames[61].dishes[31].category,'主菜');
+  assert.equal(saved.length,0);
+  feed.enqueue(enc.encode(end));feed.close();
+  const result=await finished;
+  assert.equal(result.headers.get('X-Tavue-Scan-Mode'),'compact-live-v1');
+  assert.equal(calls.length,1);
+  assert.equal(saved.length,1);
+  assert.deepEqual((await result.json()).dishes,frames[61].dishes);
+});
+
+import { updateLiveMenu } from '../src/lib/liveMenu.ts';
+test('live navigation ignores other tabs and never dismisses a finalized menu',()=>{
+  const cancel = ()=>{};
+  const one = page('14'), two = {...one,dishes:[...one.dishes,...page('16').dishes]};
+  const first = updateLiveMenu({name:'scan'},one,language,cancel);
+  assert.equal(first.name,'results');
+  assert.equal(first.live.language,language);
+  assert.equal(first.savedScan,undefined);
+  const next=updateLiveMenu(first,two,language,cancel);
+  assert.equal(next.result.dishes.length,2);
+  assert.equal(updateLiveMenu(next,one,language,cancel),next);
+  assert.equal(updateLiveMenu(next,null,language,()=>{}),next);
+  assert.deepEqual(updateLiveMenu(next,null,language,cancel),{name:'scan'});
+  for (const current of [{name:'profile'}, {name:'orderHistory'}, {name:'results',result:two,savedScan:{id:'saved',language}}]){
+    assert.equal(updateLiveMenu(current,one,language,cancel),current);
+    assert.equal(updateLiveMenu(current,null,language,cancel),current);
+  }
+});

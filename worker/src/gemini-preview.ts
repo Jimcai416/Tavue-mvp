@@ -319,6 +319,7 @@ export default {
           /^https:\/\/[a-f0-9]{8}-dishlens-api\.jimcai416\.workers\.dev\/scan$/.test(env.SCAN_UPSTREAM ?? "");
       if (authorization && env.FORWARD_FAST_SCAN_AUTH === "true" && allowedAuthUpstream) {
         scanHeaders.set("authorization", authorization);
+        if (request.headers.get("x-tavue-live") === "rows-v1") scanHeaders.set("x-tavue-live","rows-v1");
         if (request.headers.get("accept") === "application/x-ndjson") scanHeaders.set("accept","application/x-ndjson");
       }
       const scanRequest = {

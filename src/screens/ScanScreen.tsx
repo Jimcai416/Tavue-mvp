@@ -160,7 +160,7 @@ function HomeActionIcon({ album }: { album?: boolean }) {
 let ticketIntroShown = false;
 
 export default function ScanScreen({
-  onResult,
+  onResult, onLiveMenu,
   onBusyChange, onRunningChange,
   onOpenHistory,
   drawerOpen,
@@ -169,6 +169,7 @@ export default function ScanScreen({
   onDrawerChange,
   onTabBarCompactChange,
 }: {
+  onLiveMenu?: (result: ScanResult | null, language: string, cancel: () => void) => void;
   onResult: (result: ScanResult, savedScan?: SavedScan, offerFastScan?: boolean) => void;
   onRunningChange?: (value: boolean) => void;
   onBusyChange?: (busy: boolean) => void;
@@ -465,6 +466,9 @@ export default function ScanScreen({
     let translatedCount = 0, ocrLines = 0, previewCount = 0, retried = false;
     const partialPages = new Map<number,PagePreview[]>();
     let firstRemoteMs: number | undefined;
+    let firstDishMs: number | undefined;
+    let liveCount = 0;
+    const cancelLive = () => controller.abort();
     let localPreview: PagePreview[] = [];
     let deviceReason = "no titles";
     let cachedCount = 0;
@@ -552,8 +556,16 @@ export default function ScanScreen({
           setScanPhase(phase);
         },
         localPages,
-        (index, rows) => {
-          if (controller.signal.aborted || requestRef.current !== controller || !rows.length) return;
+        (index, rows, live) => {
+          if (controller.signal.aborted || requestRef.current !== controller) return;
+          if (live) {
+            previewController.abort();
+            firstDishMs ??= Date.now() - startedAt;
+            liveCount = live.dishes.length;
+            onLiveMenu?.(live, requestedLanguage, cancelLive);
+            return;
+          }
+          if (!rows.length) return;
           previewController.abort();
           firstRemoteMs ??= Date.now()-startedAt;
           firstPreviewMs ??= firstRemoteMs;
@@ -567,11 +579,13 @@ export default function ScanScreen({
         },
       );
 
+      if (controller.signal.aborted || requestRef.current !== controller) return;
       const timing = scanDiagnostics.get(result);
       if (timing) {
         const sec = (ms: number) => (ms / 1000).toFixed(1) + " s";
         timing.unshift("Total · " + sec(Date.now() - startedAt));
         timing.push("OCR · " + ocrLines + (retried ? " (retry)" : "") + " · Preview · " + previewCount + " · Translated · " + translatedCount);
+        if (firstDishMs !== undefined) timing.push("First dish · " + sec(firstDishMs) + " · Live " + liveCount + " · Final " + result.dishes.length);
         if (ticketHome) timing.push("Cache · " + cachedCount + " · Device · " + deviceReason);
         if (phaseStarted.request) timing.push("Before upload · " + sec(phaseStarted.request - startedAt));
         if (firstRemoteMs !== undefined) timing.push("First server preview · " + sec(firstRemoteMs));
@@ -616,6 +630,7 @@ export default function ScanScreen({
           finishMs: finishStart === undefined ? null : stop - finishStart,
         });
       }
+      if (liveCount) onLiveMenu?.(null, requestedLanguage, cancelLive);
       requestRef.current = null;
       onRunningChange?.(false);
       setPreview([]);

@@ -8,6 +8,16 @@ const dish = record({ o: text, t: text, p: text, a: array(addon), f: array(text)
 const section = record({ o: text, t: text, r: array(dish) });
 
 export const COMPACT_SCAN_SCHEMA = record({ l: text, c: text, s: array(section) });
+// Only the live protocol uses sparse arrays. Keep printed notes mandatory.
+const liveDish = { ...dish, required: ["o","t","p","n"] };
+export const LIVE_SCAN_SCHEMA = record({ l: text, c: text, s: array(record({ o:text, t:text, r:array(liveDish) })) });
+export function expandLiveRow(row) {
+  return { a:[], f:[], d:[], m:[], ...row };
+}
+export function expandLiveMenu(input) {
+  return { ...input, s:input.s.map(section => ({ ...section, r:section.r.map(expandLiveRow) })) };
+}
+
 export const COMPACT_SCAN_MODE = "compact-first-v1";
 export const COMPACT_CROPS_MODE = "compact-first-crops-v1";
 

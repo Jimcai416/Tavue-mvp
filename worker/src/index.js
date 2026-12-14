@@ -1,4 +1,5 @@
 import { mergeScanPages, COMPACT_SCAN_MODE, COMPACT_CROPS_MODE, COMPACT_SCAN_SCHEMA, compactPrompt, expandCompactScan, sanitizeCompactCrops } from "./scan-compact.mjs";
+import { LIVE_SCAN_SCHEMA, expandLiveMenu, expandLiveRow } from "./scan-compact.mjs";
 import { readCompactProgress } from "./scan-progress.mjs";
 import { menuDietaryRules, menuDietarySchema, sanitizeMenuDietary } from "./menu-dietary.mjs";
 
@@ -468,6 +469,7 @@ async function scan(request, env, clientId, cors) {
   // same model response for provisional titles and the complete menu.
   const progressive = compactRequested && textFirst && images.length === 1 &&
     request.headers.get("accept") === "application/x-ndjson";
+  const live = progressive && request.headers.get("x-tavue-live") === "rows-v1";
   const parallel = compactRequested && textFirst && images.length === 2 &&
     !verificationCrops.length && env.SCAN_PARALLEL === true &&
     request.headers.get("accept") === "application/x-ndjson";
@@ -516,7 +518,13 @@ async function scan(request, env, clientId, cors) {
           compactRequested,
           telemetry,
           verificationCrops,
-          progressive ? rows => emit({type:"page",index:0,rows}) : undefined
+          progressive ? rows => emit({type:"page",index:0,rows}) : undefined,
+          live ? (header, section, row, index) => {
+            const partial = expandCompactScan({...header,s:[{...section,r:[expandLiveRow(row)]}]},currency);
+            const dish = partial.dishes[0];
+            sanitizeMenuDietary(dish, dietaryMenu);
+            emit({type:"dish",index,dish,currency:partial.currency,language:partial.menu_language});
+          } : undefined
         );
       }
     } catch (firstError) {
@@ -601,7 +609,7 @@ async function scan(request, env, clientId, cors) {
     const headers = textFirstAvailable(env)
       ? {
         ...scanTimingHeaders(cors, { parse: parseMs, reference: photoMs, recovery: Date.now() - recoveryStartedAt }),
-        "X-Tavue-Scan-Mode": parsed.details_pending ? (parallel ? "compact-parallel-v1" : progressive ? "compact-stream-v1" : compactMode) : compactRequested ? "compact-fallback" : TEXT_FIRST_MODE,
+        "X-Tavue-Scan-Mode": parsed.details_pending ? (parallel ? "compact-parallel-v1" : live ? "compact-live-v1" : progressive ? "compact-stream-v1" : compactMode) : compactRequested ? "compact-fallback" : TEXT_FIRST_MODE,
         ...(Number.isFinite(telemetry.outputTokens) ? { "X-Tavue-Model-Output-Tokens": String(telemetry.outputTokens) } : {}),
       }
       : scanTimingHeaders(cors, { parse: parseMs, reference: photoMs, recovery: Date.now() - recoveryStartedAt });
@@ -652,7 +660,8 @@ async function parseMenu(
   compact = false,
   telemetry = {},
   verificationCrops = [],
-  onTitles
+  onTitles,
+  onRow
 ) {
   if (env.SCAN_MODEL_BUDGET && !(await env.SCAN_MODEL_BUDGET.reserve())) {
     throw new Error("staging_model_budget");
@@ -668,8 +677,9 @@ async function parseMenu(
       model: env.MODEL || DEFAULT_MODEL,
       max_tokens: MAX_TOKENS,
       ...(onTitles ? {stream: true} : {}),
-      system: compact ? compactPrompt(lang, verificationCrops.length > 0) : systemPrompt(lang, targetCurrency, dietaryMenu, env.SCAN_TEXT_FIRST_ONLY === "true"),
-      ...(compact ? { output_config: { format: { type: "json_schema", schema: COMPACT_SCAN_SCHEMA } } } : {}),
+      system: compact ? compactPrompt(lang, verificationCrops.length > 0) +
+        (onRow ? " For this response omit a, f, d and m ONLY when empty. Include every printed modifier, marker, dietary and allergen clue as specified. Keep n even when empty." : "") : systemPrompt(lang, targetCurrency, dietaryMenu, env.SCAN_TEXT_FIRST_ONLY === "true"),
+      ...(compact ? { output_config: { format: { type: "json_schema", schema: onRow ? LIVE_SCAN_SCHEMA : COMPACT_SCAN_SCHEMA } } } : {}),
       messages: [
         {
           role: "user",
@@ -699,7 +709,7 @@ async function parseMenu(
   }
 
   const data = onTitles && res.headers.get("content-type")?.includes("text/event-stream")
-    ? await readCompactProgress(res.body, onTitles) : await res.json();
+    ? await readCompactProgress(res.body, onTitles, onRow) : await res.json();
   if (Number.isFinite(data.usage?.output_tokens)) {
     telemetry.outputTokens = (telemetry.outputTokens || 0) + data.usage.output_tokens;
   }
@@ -710,7 +720,8 @@ async function parseMenu(
 
   if (compact) {
     if (data.stop_reason !== "end_turn") throw new Error("invalid_compact_scan");
-    return expandCompactScan(JSON.parse(text), targetCurrency);
+    const input = JSON.parse(text);
+    return expandCompactScan(onRow ? expandLiveMenu(input) : input, targetCurrency);
   }
 
   // Strip accidental code fences, then parse.

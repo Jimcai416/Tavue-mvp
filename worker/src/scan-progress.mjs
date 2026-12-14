@@ -1,6 +1,14 @@
 // Extract only closed dish objects at root -> section -> row depth.
 // The authoritative response is parsed independently after message_stop.
-export async function readCompactProgress(body, publish) {
+export async function readCompactProgress(body, publish, onRow) {
+  let sectionStart = -1, header, section, sequence = 0;
+  // Structured output orders the root and section metadata before their arrays.
+  // Parse only the closed prefixes. Never try to finish an incomplete dish.
+  function prefix(from, to, key) {
+    const value = JSON.parse(text.slice(from,to) + "]}");
+    if (!Array.isArray(value[key])) throw new Error("invalid_progress_header");
+    return value;
+  }
   if (!body) throw new Error("missing_model_stream");
   const reader = body.getReader();
   const decoder = new TextDecoder();
@@ -11,7 +19,7 @@ export async function readCompactProgress(body, publish) {
     const offset = text.length;
     text += part;
     if (text.length > 2000000) throw new Error("oversized_model_stream");
-    for (let i = offset; i < text.length && rows.length < 12; i++) {
+    for (let i = offset; i < text.length && (onRow ? sequence < 160 : rows.length < 12); i++) {
       const ch = text[i];
       if (quoted) {
         if (escaped) escaped = false;
@@ -19,10 +27,22 @@ export async function readCompactProgress(body, publish) {
         else if (ch === '"') quoted = false;
       } else if (ch === '"') quoted = true;
       else if (ch === "{") {
-        if (++depth === 3) start = i;
+        if (++depth === 2 && onRow) {
+          if (!header) header = prefix(0,i,"s");
+          sectionStart = i;
+          section = undefined;
+        }
+        if (depth === 3) {
+          start = i;
+          if (onRow && !section) section = prefix(sectionStart,i,"r");
+        }
       } else if (ch === "}" && --depth === 2 && start >= 0) {
         const row = JSON.parse(text.slice(start, i + 1));
         start = -1;
+        if (onRow) {
+          onRow(header, section, row, sequence++);
+          continue;
+        }
         if (!Array.isArray(row.a) || ![row.o,row.t].every(v =>
           typeof v === "string" && v.trim() && v.length <= 250)) continue;
         if (row.o.trim().toLowerCase() === row.t.trim().toLowerCase()) continue;

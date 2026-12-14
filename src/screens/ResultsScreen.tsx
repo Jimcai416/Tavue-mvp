@@ -92,7 +92,7 @@ function showDietFit(dish: Dish, profile: FoodProfile) {
 }
 
 export default function ResultsScreen({
-  result,
+  result, live,
   savedScan,
   filterRequest = 0,
   offerFastScan = false,
@@ -101,6 +101,7 @@ export default function ResultsScreen({
   onPresentServer,
 }: {
   result: ScanResult;
+  live?: { language: string; cancel: () => void };
   savedScan?: { id: string; language: string };
   filterRequest?: number;
   offerFastScan?: boolean;
@@ -138,7 +139,7 @@ export default function ResultsScreen({
   const [languageTiming, setLanguageTiming] = useState<{ route: "iphone" | "cloud"; seconds: string; fallbackReason?: "missing_languages" | "unsupported" | "timed_out" | "engine_failure" } | null>(null);
   const translationAbort = React.useRef<AbortController | null>(null);
   const savedId = savedScan?.id;
-  const savedLanguage = savedScan?.language || "English";
+  const savedLanguage = savedScan?.language || live?.language || "English";
   const choice = languageView?.choice || savedLanguage;
   const compactScan = result.details_pending === true;
   const printedSource = compactScan ? printedSourceLanguage(result.menu_language) ?? "" : savedLanguage;
@@ -410,6 +411,9 @@ export default function ResultsScreen({
   const compact = Platform.OS === "ios";
   const headerHeight = compact ? 58 : RESULTS_HEADER_HEIGHT;
   const [category, setCategory] = useState<string | null>(null);
+  useEffect(() => {
+    if (!live && category && !result.dishes.some(d => d.category?.trim() === category)) setCategory(null);
+  }, [live, category, result.dishes]);
   const [foodProfile, setFoodProfile] = useState<FoodProfile>(EMPTY_FOOD_PROFILE);
   const savedOrderId = React.useRef<string | null>(null);
   const scrollY = React.useRef(new Animated.Value(0)).current;
@@ -533,7 +537,7 @@ export default function ResultsScreen({
       <Animated.SectionList<Dish[]>
         sections={sections}
         extraData={incomingNames ?? displayDishes}
-        keyExtractor={(row) => dishKey(row[0])}
+        keyExtractor={(row, index) => index + "-" + dishKey(row[0])}
         stickySectionHeadersEnabled={false}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
@@ -552,7 +556,14 @@ export default function ResultsScreen({
         }}
         ListHeaderComponent={
           <View>
-            {compact ? <View style={styles.compactMeta}>
+            {live ? <View testID="tavue.menu.live" style={styles.compactMeta}>
+              <ActivityIndicator size="small" />
+              <Text style={[styles.compactMetaText, {marginHorizontal: 10}]}>{t("readingMenu")}…</Text>
+              <Pressable accessibilityRole="button" onPress={live.cancel} hitSlop={10}
+                style={{minHeight:44,justifyContent:"center"}}>
+                <Text style={styles.compactFilterLabel}>{t("cancelScan")}</Text>
+              </Pressable>
+            </View> : compact ? <View style={styles.compactMeta}>
               <Pressable style={{flex:1,minHeight:44,justifyContent:"center"}} disabled={!!result.currency}
                 accessibilityRole={result.currency ? "text" : "button"} onPress={selectCurrency}>
               <Text style={[styles.compactMetaText,{flex:0}]}
@@ -692,16 +703,19 @@ export default function ResultsScreen({
         )}
         renderItem={({ item: row }) => (
           <View style={{ flexDirection: "row" }}>
-            {row.map(item => (
-              <View key={dishKey(item)} style={{ width: `${100 / columns}%` }}>
+            {row.map((item, position) => (
+              <View key={position + "-" + dishKey(item)} style={{ width: `${100 / columns}%` }}>
                 <DishCard menuCurrency={sourceCurrency} dish={presentedDish(item)} interimName={incomingNames?.get(item)} photoDish={item} originalOnly={choice === ORIGINAL_MENU} personalRisk={riskFlags(item, foodProfile).length > 0} dietFit={showDietFit(item, foodProfile)}
-                  onPress={() => { void track("dish_detail_opened", { source: "card" }); setSelected(item); prioritizePhoto(item); }}
-                  onAdd={() => addToOrder(item, "card")}
+                  onPress={live ? undefined : () => { void track("dish_detail_opened", { source: "card" }); setSelected(item); prioritizePhoto(item); }}
+                  onAdd={live ? undefined : () => addToOrder(item, "card")}
                   convertedPrice={showConverted ? convertedPriceForDish(item) : null} qty={qtyOf(item)} />
               </View>
             ))}
           </View>
         )}
+        ListFooterComponent={live ? <View style={{paddingVertical:16}}>
+          <ActivityIndicator size="small" />
+        </View> : null}
         ListEmptyComponent={
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>
