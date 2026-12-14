@@ -1,4 +1,5 @@
 import { requireOptionalNativeModule } from "expo";
+import { previewLabels } from "./earlyMenu";
 import { Platform } from "react-native";
 import type { Dish } from "../types";
 import { applyInstalledMenuCopy, installedMenuLocales, planInstalledMenuCopy } from "./installedMenuCopy";
@@ -91,15 +92,26 @@ export async function tryInstalledMenuTranslation(dishes: Dish[], from: string, 
 
 // Names only, using the existing installed-only bridge. A preview must never
 // start a language download, cloud request or a second scan.
-export async function previewEnglishNames(names: string[], target: string, signal: AbortSignal) {
+export async function previewEnglishNames(names: string[], target: string, signal: AbortSignal, report?: (reason: string) => void) {
   const bridge = nativeBridge();
   const pair = getPair("English", target);
-  if (!bridge || !pair || !names.length || signal.aborted) return null;
+  if (!bridge || !pair || !names.length || signal.aborted) {
+    report?.(!bridge ? "bridge unavailable" : !pair ? "unsupported pair" : "skipped");
+    return null;
+  }
   const result = await boundedNativeCall(() => bridge.translateInstalled(pair[0], pair[1], names), signal);
-  if (signal.aborted || result.kind !== "value") return null;
+  if (signal.aborted || result.kind !== "value") {
+    report?.(signal.aborted ? "cancelled" : result.kind);
+    return null;
+  }
+  if (result.value && typeof result.value === "object") {
+    if ("missing_languages" in result.value) { report?.("pack missing"); return null; }
+    if ("unsupported" in result.value) { report?.("unsupported pair"); return null; }
+  }
   const value = result.value as { translated?: unknown };
   const labels = Array.isArray(value) ? value : value?.translated;
-  if (!Array.isArray(labels) || labels.length !== names.length ||
-    !labels.every(label => typeof label === "string" && !!label.trim() && label.length <= 100 && !/[0-9£€$¥₩]/.test(label))) return null;
-  return labels as string[];
+  const checked = previewLabels(labels, names.length);
+  report?.(!checked ? "invalid response" :
+    checked.some((s,i) => s && s !== names[i]) ? "translated" : "unchanged");
+  return checked;
 }

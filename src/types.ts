@@ -70,6 +70,6 @@ export interface PhotoJob extends PhotoJobStatus {
 
 export type Screen =
   | { name: "scan" }
-  | { name: "results"; result: ScanResult; savedScan?: { id: string; language: string }; offerFastScan?: boolean }
+  | { name: "results"; result: ScanResult; live?: { language: string; cancel: () => void }; savedScan?: { id: string; language: string }; offerFastScan?: boolean }
   | { name: "orderHistory" }
   | { name: "profile" };

@@ -1,3 +1,4 @@
+import { emptyPhotoReason, retryPhoto } from "./photo-retry";
 import { DurableObject } from "cloudflare:workers";
 import { normalizeDishName } from "../../shared/dishPhotos";
 import { menuPhotoNames, photoCandidates, type Candidate } from "./photo-candidates";
@@ -73,10 +74,12 @@ async function generate(env: Env, dish: Candidate) {
     throw new Error(`gemini_http_${response.status}`);
   }
   const data = await response.json() as {
-    candidates?: { content?: { parts?: { thought?: boolean; inlineData?: { mimeType: string; data: string } }[] } }[];
+    promptFeedback?: { blockReason?: string };
+    candidates?: { finishReason?: string; content?: { parts?: { thought?: boolean; inlineData?: { mimeType: string; data: string } }[] } }[];
   };
   const image = data.candidates?.[0]?.content?.parts?.find((part) => !part.thought && part.inlineData)?.inlineData;
-  if (!image?.data || !/^image\/(jpeg|png|webp)$/.test(image.mimeType) ||
+  if (!image?.data) throw new Error(emptyPhotoReason(data.promptFeedback, data.candidates?.[0]?.finishReason));
+  if (!/^image\/(jpeg|png|webp)$/.test(image.mimeType) ||
       image.data.length > Math.ceil(MAX_IMAGE_BYTES / 3) * 4) throw new Error("gemini_image_unavailable");
   return { mime: image.mimeType, bytes: Uint8Array.from(atob(image.data), (byte) => byte.charCodeAt(0)).buffer };
 }
@@ -269,7 +272,7 @@ export class PhotoQueue extends DurableObject<Env> {
     } catch (error) {
       const reason = error instanceof Error && /^gemini_[a-z_0-9]+$/.test(error.message) ? error.message : "image_request_failed";
       this.storage.transactionSync(() => {
-        const canRetry = /^(image_request_failed|gemini_http_(429|5\d\d))$/.test(reason);
+        const canRetry = retryPhoto(reason);
         const retry = canRetry && this.sql.exec("INSERT OR IGNORE INTO photo_attempt_retries VALUES (?) RETURNING key", key).toArray().length;
         console.warn(JSON.stringify({ event: "preview_image_failed", reason, retry: Boolean(retry) }));
         if (retry) this.sql.exec("UPDATE photos SET status = 'queued', created = ?, started = NULL WHERE key = ?", Date.now() + 5_000, key);
@@ -316,6 +319,7 @@ export default {
           /^https:\/\/[a-f0-9]{8}-dishlens-api\.jimcai416\.workers\.dev\/scan$/.test(env.SCAN_UPSTREAM ?? "");
       if (authorization && env.FORWARD_FAST_SCAN_AUTH === "true" && allowedAuthUpstream) {
         scanHeaders.set("authorization", authorization);
+        if (request.headers.get("x-tavue-live") === "rows-v1") scanHeaders.set("x-tavue-live","rows-v1");
         if (request.headers.get("accept") === "application/x-ndjson") scanHeaders.set("accept","application/x-ndjson");
       }
       const scanRequest = {
@@ -336,11 +340,13 @@ export default {
           ...cors, "content-type": "application/json", "cache-control": "no-store",
         } });
       }
-      const scanTiming = env.SCAN_UPSTREAM ? upstream.headers.get("Server-Timing") : null;
+      const scanTiming = upstream.headers.get("Server-Timing");
       const scanReply = (payload: unknown) => scanTiming
         ? Response.json(payload, {
             headers: { ...cors, "cache-control": "no-store", "server-timing": scanTiming,
-              "access-control-expose-headers": "Server-Timing" },
+              ...(upstream.headers.has("X-Tavue-Scan-Mode")
+                ? { "X-Tavue-Scan-Mode": upstream.headers.get("X-Tavue-Scan-Mode")! } : {}),
+              "access-control-expose-headers": "Server-Timing, X-Tavue-Scan-Mode" },
           })
         : json(payload);
       const attachPhotos = async (result: ScanResult) => {

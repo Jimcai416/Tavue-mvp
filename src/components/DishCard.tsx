@@ -92,7 +92,11 @@ export default function DishCard({
   const title = printedTitle(dish.original_name,dish.price);
   const photoLabel = photoState === "queued" ? t("dishPhotoQueued")
     : photoState === "running" ? t("dishPhotoGenerating")
-    : photoState === "failed" || photoState === "limit" || photoState === "ready" || photoState === "unavailable" ? t("dishPhotoUnready") : null;
+    : photoState === "failed" ? t("dishPhotoFailed")
+    : photoState === "limit" ? t("dishPhotoLimit")
+    : photoState === "waiting" ? t("dishPhotoWaiting")
+    : photoState === "ready" ? t("dishPhotoDownloadFailed")
+    : photoState === "unavailable" ? t("dishPhotoUnready") : null;
 
 
   return (

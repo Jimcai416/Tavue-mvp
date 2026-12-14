@@ -1,3 +1,4 @@
+import { serverTimingLines } from "./scanTiming";
 import type { PageListener } from "./scanStream";
 import { productionAccountChannel, productionFastScanOrigin, productionFastPhotoOrigin, testAccountChannel } from "./accountChannel";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -251,10 +252,10 @@ async function requestScan(
   onProgress?.("request");
   const sentAt = Date.now();
   const send = async (): Promise<Response> => {
-    if (!onPage || !token || !isTextFirst || pages.length !== 2 || Platform.OS !== "ios") return fetch(scanUrl,request);
+    if (!onPage || !token || !isTextFirst || (pages.length !== 1 && pages.length !== 2) || Platform.OS !== "ios") return fetch(scanUrl,request);
     const native = require("expo/fetch") as typeof import("expo/fetch");
     const reply = await native.fetch(scanUrl,{method:"POST",signal,body:request.body as string,
-      redirect:"error",headers:{...baseHeaders,Authorization:"Bearer "+token,Accept:"application/x-ndjson"}});
+      redirect:"error",headers:{...baseHeaders,Authorization:"Bearer "+token,Accept:"application/x-ndjson",...(pages.length === 1 ? {"X-Tavue-Live":"rows-v1"} : {})}});
     const response = reply as unknown as Response;
     if (!reply.ok || !reply.headers.get("content-type")?.startsWith("application/x-ndjson")) return response;
     const {readScanStream} = require("./scanStream") as typeof import("./scanStream");
@@ -316,11 +317,10 @@ async function requestScan(
   }
   if (FAST_SCAN_ACCOUNTS) {
     const mode = res.headers?.get?.("X-Tavue-Scan-Mode");
-    const parse = /\bparse;dur=(\d+)/.exec(res.headers?.get?.("Server-Timing") ?? "");
     scanDiagnostics.set(data, [
       mode && /^[a-z0-9-]{1,36}$/.test(mode) ? mode : route,
       "Pages · " + pages.length + " · Request · " + ((Date.now() - sentAt)/1000).toFixed(1) + " s",
-      ...(parse ? ["Server parse · " + (Number(parse[1]) / 1000).toFixed(1) + " s"] : []),
+      ...serverTimingLines(res.headers?.get?.("Server-Timing")),
     ]);
   }
   return data;

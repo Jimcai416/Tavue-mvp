@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useCallback, useEffect, useMemo, useState } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { watchPhotos, downloadDelays } from "../lib/photoRefresh";
+import { AppState, Image, StyleSheet, Text, View } from "react-native";
 import type { ImageProps, ImageResizeMode, ImageSourcePropType, StyleProp, ViewStyle } from "react-native";
 import type { Dish, DishPhotoState, PhotoJob } from "../types";
 import { fonts } from "../theme";
@@ -36,7 +37,7 @@ const photos = new Map<string, ImageSourcePropType>([
   ["filet de boeuf sauce au poivre", require("../../assets/generated-dishes/fr-filet-boeuf-poivre.jpg")],
   ["filet de boeuf aux morilles", require("../../assets/generated-dishes/fr-filet-boeuf-morilles.jpg")],
 ]);
-type DisplayPhotoState = DishPhotoState | "unavailable";
+type DisplayPhotoState = DishPhotoState | "unavailable" | "waiting";
 
 const GeneratedPhotoContext = createContext<{
   french: boolean;
@@ -73,18 +74,19 @@ export function GeneratedDishPhotoProvider({ dishes, job, children }: React.Prop
 }>) {
   const [latest, setLatest] = useState<PhotoJob>();
   const french = useMemo(() => hasFrenchIllustrations(dishes), [dishes]);
-  const status = latest && latest.id === job?.id ? latest : job?.pending ? recentJobs.get(job.id) ?? job : job;
+  const status = latest && latest.id === job?.id ? latest : job ? recentJobs.get(job.id) ?? job : undefined;
   const assets = status?.images;
   const states = useMemo(() => {
     const result = new Map<Dish, DisplayPhotoState>();
     const values = status?.states;
     if (values?.length === dishes.length) {
       dishes.forEach((dish, index) => result.set(dish, values[index]));
-    } else if (status && status.pending === 0 && status.images.length === dishes.length) {
+    } else if (status && status.images.length === dishes.length) {
       // The established photo queue exposes only aggregate counts. Once it
       // settles, a blank slot has no image; don't guess a per-dish failure reason.
       dishes.forEach((dish, index) => {
         if (status.images[index]) result.set(dish, "ready");
+        else if (status.pending) result.set(dish, "waiting");
         else if (status.unavailable > 0) result.set(dish, "unavailable");
       });
     }
@@ -102,40 +104,20 @@ export function GeneratedDishPhotoProvider({ dishes, job, children }: React.Prop
   }, [assets, dishes]);
 
   useEffect(() => {
-    if (!job?.pending || recentJobs.get(job.id)?.pending === 0) return;
-    const { id } = job;
-    const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout>;
-    let failures = 0;
-    let delay = 1_500;
-    let previousPending = job.pending;
-    async function poll() {
-      try {
-        const status = await getPhotoJobStatus(id, controller.signal);
-        if (controller.signal.aborted) return;
-        if (!status) {
-          if (failures < 2) throw new Error("Photo job not yet available");
-          setLatest({ ...job!, pending: 0, states: undefined, unavailable: job!.images.filter(v => !v).length });
-          return;
-        }
-        if (status.images.length !== dishes.length) throw new Error("Unexpected photo count");
-        const snapshot = { id, ...status };
-        remember(snapshot);
-        setLatest(snapshot);
-        if (!status.pending) return;
-        failures = 0;
-        delay = status.pending === previousPending ? Math.min(delay + 500, 5_000) : 1_500;
-        previousPending = status.pending;
-      } catch {
-        failures += 1;
-        delay = Math.min(1_500 * 2 ** failures, 20_000);
-      }
-      if (!controller.signal.aborted) timer = setTimeout(poll, delay);
-    }
-    void poll();
+    if (!job) return;
+    const cached = recentJobs.get(job.id);
+    const initial = job.pending ? cached ?? job : job;
+    setLatest(initial);
+    const watcher = watchPhotos(initial, dishes.length, getPhotoJobStatus, snapshot => {
+      remember(snapshot);
+      setLatest(snapshot);
+    });
+    const subscription = AppState.addEventListener("change", state => {
+      if (state === "active") watcher.resume();
+    });
     return () => {
-      controller.abort();
-      clearTimeout(timer);
+      subscription.remove();
+      watcher.stop();
     };
   }, [job, dishes.length]);
 
@@ -154,6 +136,14 @@ export function useDishImage(dish: Dish | null) {
   const { french, previews } = useContext(GeneratedPhotoContext);
   const [failedApprovedId, setFailedApprovedId] = useState<string>();
   const [failedGenerated, setFailedGenerated] = useState<ImageSourcePropType | string>();
+  const remote = dish ? previews.get(dish) : undefined;
+  useEffect(() => {
+    if (!remote || failedGenerated !== remote) return;
+    const subscription = AppState.addEventListener("change", state => {
+      if (state === "active") setFailedGenerated(undefined);
+    });
+    return () => subscription.remove();
+  }, [remote, failedGenerated]);
   if (!dish) return null;
   const name = frenchIllustrationName(dish);
   if (french && name === "soupe du jour") return null;
@@ -169,7 +159,7 @@ export function useDishImage(dish: Dish | null) {
     return { source: generatedSource, generated: true, attribution: null,
       onError: () => setFailedGenerated(generatedSource) };
   }
-  const uri = previews.get(dish);
+  const uri = remote;
   if (uri && failedGenerated !== uri) {
     return { source: { uri }, generated: true, attribution: null, onError: () => setFailedGenerated(uri) };
   }
@@ -198,15 +188,16 @@ function RetryImage({source, generated, style, resizeMode, onError, onLoad}: Rea
   useEffect(() => clearRetry, []);
   function failed() {
     if (timer.current !== null) return;
-    if (typeof source === "number" || attempt >= 2) { onError(); return; }
+    if (typeof source === "number" || attempt >= downloadDelays.length) { onError(); return; }
     timer.current = setTimeout(() => {
       timer.current = null;
       setAttempt(n => n + 1);
-    }, attempt === 0 ? 900 : 3000);
+    }, downloadDelays[attempt]);
   }
   return (
     <View style={[styles.frame, style]}>
-      <Image key={attempt} source={source} style={styles.image} resizeMode={resizeMode} onError={failed}
+      <Image key={attempt} source={attempt && typeof source === "object" && "uri" in source
+        ? { ...source, cache: "reload" } : source} style={styles.image} resizeMode={resizeMode} onError={failed}
         onLoad={event => { clearRetry(); onLoad?.(event); }}
         accessibilityLabel={generated ? "AI-generated dish illustration by Gemini" : undefined} />
       {generated && <Text style={styles.badge} accessible={false}>AI</Text>}

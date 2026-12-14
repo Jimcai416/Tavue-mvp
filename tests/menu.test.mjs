@@ -1,0 +1,314 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { previewNames } from '../src/lib/scanPreview.ts';
+import { previewTitle, quickLabels, likelyEnglish } from '../src/lib/earlyMenu.ts';
+import { readScanStream } from '../src/lib/scanStream.ts';
+import { mergeScanPages } from '../worker/src/scan-compact.mjs';
+import worker from '../worker/src/menu-translation.mjs';
+
+const language = 'Chinese (Simplified)';
+for (const menu of [
+  ['Roast Duck Curry', 'Roast Duck Noodles'],
+  ['Chicken Wings with Garlic', 'Chicken Wings with BBQ Sauce'],
+]) {
+  test('retain all variants of ' + menu[0], () => {
+    for (const suffix of [' ~ £12', ' £12.50']) {
+      const rows = previewNames(menu.map((text, i) => ({text: text + suffix, x: .1, y: .1 + i * .1, confidence: .99})));
+      const titles = [...new Set(rows.map(previewTitle))];
+      assert.deepEqual(titles, menu);
+      assert.deepEqual(quickLabels(titles, [], language), ['', '']);
+    }
+  });
+}
+
+test('English seafood menu qualifies for installed translation without a history hit', () => {
+  const names = ['Lobster Bisque', 'Crab Cakes', 'Seared Scallops'];
+  assert.equal(likelyEnglish(names), true);
+  assert.deepEqual(quickLabels(names, [], language), ['', '', '']);
+});
+test('ambiguous menus stay in the original language', () => {
+  for (const names of [['Crab'], ['Bisque de homard', 'Soupe de poisson'], ['红烧肉', '炒饭'], ['Salad', 'Salad']])
+    assert.equal(likelyEnglish(names), false);
+});
+test('reviewed labels and prices remain separate', () => {
+  assert.deepEqual(quickLabels(['Sticky Toffee Pudding ~ £7', 'Fish and Chips'], [], language), ['太妃糖布丁', '炸鱼薯条']);
+});
+test('ignore conflicting history', () => {
+  const history = ['汤', '浓汤'].map(translated_name => ({language, result:{dishes:[{original_name:'Soup', translated_name}]}}));
+  assert.deepEqual(quickLabels(['Soup'], history, language), ['']);
+});
+
+const source = {id:0, original_name:'Soup', category:'Starter', description:'Hot soup', worth_it:'Good value', ingredients:['potato']};
+const translated = {id:0, translated_name:'汤', category:'前菜', description:'热汤', worth_it:'实惠', ingredients:['土豆']};
+async function translate(fields, input = source) {
+  const request = new Request('https://example.invalid/translate-menu', {
+    method:'POST', headers:{'X-Tavue-Client':'fixture01'}, body:JSON.stringify({language, rows:[input]})
+  });
+  return worker.fetch(request, {
+    AI:{run:async()=>({response:{rows:[{...translated,...fields}]}})},
+    TRANSLATION_LIMITER:{limit:async()=>({success:true})},
+    TRANSLATION_BUDGET:{getByName:()=>({reserve:async()=>true})}
+  });
+}
+for (const fields of [{category:' '}, {description:null}, {worth_it:''}, {ingredients:['']}, {ingredients:[]}, {id:1}]) {
+  test('reject incomplete translation ' + JSON.stringify(fields), async () => {
+    const res = await translate(fields);
+    assert.equal(res.status, 502);
+    assert.equal((await res.json()).rows, undefined);
+  });
+}
+test('complete translation succeeds', async () => {
+  assert.deepEqual(await (await translate({})).json(), {rows:[translated]});
+});
+test('missing source fields stay optional', async () => {
+  const res = await translate({ingredients:[]}, {id:0, original_name:'Soup'});
+  assert.deepEqual((await res.json()).rows[0], {id:0,translated_name:'汤',category:null,description:'',worth_it:null,ingredients:[]});
+});
+
+const page = price => ({menu_language:'English',currency:'GBP',dishes:[{original_name:'Soup',price,menu_addons:[]}]});
+test('overlap is deduplicated only with matching evidence', () => {
+  assert.equal(mergeScanPages([page('5'),page('5')]).dishes.length,1);
+  assert.throws(()=>mergeScanPages([page('5'),page('6')]),/page_evidence_conflict/);
+});
+const first = JSON.stringify({type:'page',index:0,rows:[['Soup','汤',null]]})+'\n';
+test('one-byte UTF-8 chunks preserve Chinese preview and final result', async () => {
+  const body = first + JSON.stringify({type:'result', status:200, body:page('5')})+'\n';
+  const stream = new ReadableStream({start(c) {
+    for (const byte of new TextEncoder().encode(body)) c.enqueue(Uint8Array.of(byte));
+    c.close();
+  }});
+  const labels = [];
+  const result = await readScanStream(new Response(stream), (_,rows)=>labels.push(rows[0].label));
+  assert.deepEqual(labels,['汤']);
+  assert.deepEqual(await result.json(),page('5'));
+});
+test('partial stream cannot become a saved menu', async () => {
+  await assert.rejects(readScanStream(new Response(first),()=>{}), /Incomplete/);
+});
+
+import { previewLabels } from '../src/lib/earlyMenu.ts';
+import { serverTimingLines } from '../src/lib/scanTiming.ts';
+test('installed preview keeps valid translations in place', () => {
+  assert.deepEqual(previewLabels(['汤','£12',null,' 蛋糕 '],4), ['汤','','','蛋糕']);
+  assert.equal(previewLabels(['汤'],2), null);
+});
+test('timing fields keep zero and omit unrelated data', () => {
+  assert.deepEqual(serverTimingLines('reference;dur=1250, parse;dur=9020, recovery;dur=0, other;dur=333'),
+    ['Server parse · 9.0 s','Photo lookup · 1.3 s','Recovery save · 0.0 s']);
+  assert.deepEqual(serverTimingLines(null), []);
+  assert.deepEqual(serverTimingLines('parse;dur=oops, recovery;dur=-10'), []);
+});
+test('cancelled streams never publish pages or finalize', async () => {
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(readScanStream(new Response(first),()=>assert.fail(),controller.signal), /Incomplete/);
+});
+
+import { watchPhotos, needsPhotoRefresh } from '../src/lib/photoRefresh.ts';
+import { emptyPhotoReason, retryPhoto } from '../worker/src/photo-retry.ts';
+const tick = () => new Promise(resolve => setImmediate(resolve));
+const waiting = {id:'test',images:['first',null], pending:1, unavailable:0};
+const ready = {...waiting, images:['first','second'], pending:0};
+test('photo queue recovers after three misses without reopening or losing prior images', async t => {
+  t.mock.timers.enable({apis:['setTimeout']});
+  const frames = [];
+  let reads = 0;
+  const watcher = watchPhotos(waiting,2,async()=> ++reads <= 3 ? null : {...ready,images:[null,'second']}, v=>frames.push(v));
+  await tick();
+  for (const ms of [3000,6000,12000]) { t.mock.timers.tick(ms); await tick(); }
+  assert.equal(frames.length,1);
+  assert.deepEqual(frames[0].images,ready.images);
+  watcher.resume();
+  assert.equal(reads,4);
+  watcher.stop();
+});
+test('Last Menu rechecks settled missing assets once and preserves row order', async t => {
+  t.mock.timers.enable({apis:['setTimeout']});
+  const partial = {...waiting, pending:0, unavailable:1};
+  let reads = 0;
+  const frames = [];
+  const watcher = watchPhotos(partial,2,async()=> ++reads === 1 ? partial : ready, v=>frames.push(v));
+  await tick();
+  t.mock.timers.tick(90000);
+  assert.equal(reads,1);
+  watcher.resume();
+  await tick();
+  assert.deepEqual(frames.at(-1).images, ready.images);
+  assert.equal(needsPhotoRefresh(ready),false);
+  watcher.stop();
+});
+test('stale response after switching menu is ignored', async () => {
+  let resolve;
+  const frames = [];
+  const watcher = watchPhotos(waiting,2,()=>new Promise(r=>{resolve=r}),v=>frames.push(v));
+  watcher.stop();
+  resolve(ready);
+  await tick();
+  assert.equal(frames.length,0);
+});
+test('hung photo status aborts and retries without user action', async t => {
+  t.mock.timers.enable({apis:['setTimeout']});
+  let calls=0;
+  const frames=[];
+  const watcher=watchPhotos(waiting,2,async(_,signal)=>++calls===1 ?
+    new Promise((_,reject)=>signal.addEventListener('abort',()=>reject(new Error('timeout')))) : ready, v=>frames.push(v));
+  t.mock.timers.tick(12000);
+  await tick();
+  t.mock.timers.tick(3000);
+  await tick();
+  assert.deepEqual(frames[0].images, ready.images);
+  watcher.stop();
+});
+test('photo retry distinguishes transient failures and provider blocks', () => {
+  assert.equal(retryPhoto(emptyPhotoReason(undefined,'STOP')), true);
+  assert.equal(retryPhoto(emptyPhotoReason({blockReason:'SAFETY'},'STOP')), false);
+  assert.equal(retryPhoto(emptyPhotoReason(undefined,'SAFETY')), false);
+  assert.equal(retryPhoto('gemini_http_403'), false);
+  assert.equal(retryPhoto('gemini_http_408'), true);
+});
+test('dessert preview and four steak rows retain independent labels', () => {
+  const names = ['Lemon and Yoghurt Pavlova','Blackcurrant Whipped Cheesecake','Porterhouse','Chateaubriand','LONGHORN FEAST Rib-eye (400g)','Porterhouse'];
+  const labels = quickLabels(names,[],language);
+  assert.equal(labels.length,6);
+  assert.ok(labels.every(v=>/[一-鿿]/u.test(v)));
+  assert.equal(labels[2], labels[5]);
+  assert.equal(quickLabels(['Porterhouse for two'],[],language)[0],'');
+});
+
+import { combinePreview } from '../src/lib/earlyMenu.ts';
+import scanner from '../worker/src/index.js';
+import { readCompactProgress } from '../worker/src/scan-progress.mjs';
+test('111 preview has offline Chinese copy without history or installed packs', () => {
+  const names=['Old spot belly ribs','Potted beef & bacon','Fillet carpaccio','Roasted bone marrow',
+    'Charcoal chicken Ana Mari','Dover sole','Charcoal-roasted hake','Winslade Wellington (v)',
+    'Cast-iron fillet steak','SEASONAL SET MENU'];
+  assert.ok(likelyEnglish(names));
+  assert.ok(quickLabels(names,[],language).every(title=>/[一-鿿]/u.test(title)));
+  assert.deepEqual(quickLabels(['Dover sole with sauce'],[],language),['']);
+});
+test('server titles preserve prior hints and duplicate variants', () => {
+  const hints=[{name:'Porterhouse',label:'牛排'},{name:'Soup',label:'汤'}];
+  const remote=[{name:'Porterhouse',label:'红屋牛排'},{name:'Porterhouse',label:'红屋牛排'}];
+  assert.deepEqual(combinePreview(hints,remote),[...remote,hints[1]]);
+});
+const sse = data => 'data: '+JSON.stringify(data)+'\r\n\r\n';
+const delta = text => sse({type:'content_block_delta',delta:{type:'text_delta',text}});
+const end = sse({type:'message_delta',delta:{stop_reason:'end_turn'},usage:{output_tokens:900}})+sse({type:'message_stop'});
+const fixture = {l:'English',c:'GBP',s:[{o:'Starters',t:'前菜',r:Array.from({length:62},(_,i)=>({
+  o:'Test "A" {soup} '+i,t:'汤'+i,p:String(i+1),a:[{o:'Extra',t:'加料',p:'1'}],f:[],d:[],n:'',m:[]
+}))}]};
+test('single page streams translated rows before completion and saves all 62 in one inference', async t => {
+  let push;
+  const stream = new ReadableStream({start(controller){ push=controller; }});
+  const requests=[];
+  t.mock.method(globalThis,'fetch',async(_,init)=>{
+    requests.push(JSON.parse(init.body));
+    return new Response(stream,{headers:{'content-type':'text/event-stream'}});
+  });
+  const saved=[];
+  const reply=await scanner.fetch(new Request('https://example.invalid/scan',{
+    method:'POST',headers:{accept:'application/x-ndjson','x-tavue-client':'offline_fixture_123'},
+    body:JSON.stringify({images:[{base64:'QUJD',mediaType:'image/jpeg'}],targetLanguage:language,
+      scanSessionId:'scan-test123456-12345',scanResultMode:'compact-first-v1',menuDietaryVersion:1})
+  }),{SCAN_TEXT_FIRST:'true',SCAN_TEXT_FIRST_ONLY:'true',ANTHROPIC_API_KEY:'fixture',
+    SCAN_BURST_LIMITER:{limit:async()=>({success:true})},
+    SCAN_LIMITS:{get:async()=>null,put:async(k,v)=>{if(v.startsWith('{')) saved.push(JSON.parse(v));}}});
+  assert.equal(reply.status,200);
+  assert.match(reply.headers.get('content-type'),/ndjson/);
+  const json=JSON.stringify(fixture);
+  const boundary=json.indexOf('},{',json.indexOf('"m":'))+1;
+  const previews=[];
+  const completed=readScanStream(reply,(_,rows)=>previews.push(rows));
+  const enc=new TextEncoder();
+  for(const b of enc.encode(delta(json.slice(0,boundary)))) push.enqueue(Uint8Array.of(b));
+  await tick();
+  assert.equal(previews[0]?.[0].label,'汤0');
+  assert.equal(saved.length,0);
+  push.enqueue(enc.encode(delta(json.slice(boundary))+end));
+  push.close();
+  const result=await completed;
+  assert.equal(requests.length,1);
+  assert.equal(requests[0].stream,true);
+  assert.equal(previews.at(-1).length,12);
+  assert.equal(saved[0].dishes.length,62);
+  assert.equal((await result.json()).dishes[61].price,'62');
+});
+test('interrupted model output cannot finalize a partial menu', async()=>{
+  for (const data of [delta(JSON.stringify(fixture)),sse({type:'error'}),delta('{}')+end.replace('end_turn','max_tokens')])
+    await assert.rejects(readCompactProgress(new Response(data).body,()=>{}));
+});
+
+import { expandLiveMenu, expandCompactScan } from '../worker/src/scan-compact.mjs';
+test('live single-page scan enters with one dish and appends all 62 before final response', async t => {
+  const sparse=fixture.s[0].r.map(({o,t,p,n})=>({o,t,p,n}));
+  sparse[0]={...sparse[0],o:'Roast "A" {rib}',t:'烤肋排',p:'14/100g',n:'pepper sauce',
+    a:[{o:'Extra',t:'加料',p:'1'}],m:['(G)'],f:['gluten'],d:['meat']};
+  sparse[1]={...sparse[1],o:'T-bone',t:'T-bone',p:'15/100g'};
+  const input={l:'English',c:'GBP',s:[
+    {o:'Heading {one}',t:'前菜',r:sparse.slice(0,31)},
+    {o:'Mains',t:'主菜',r:sparse.slice(31)}
+  ]};
+  const wire=JSON.stringify(input);
+  const full=JSON.stringify({...input,s:input.s.map(s=>({...s,r:s.r.map(row=>({a:[],f:[],d:[],m:[],...row}))}))});
+  assert.deepEqual(expandCompactScan(expandLiveMenu(input),'GBP'),expandCompactScan(JSON.parse(full),'GBP'));
+  assert.ok(wire.length < full.length);
+  t.diagnostic('Compact fixture bytes: '+Buffer.byteLength(full)+' -> '+Buffer.byteLength(wire));
+  let feed;
+  const model=new ReadableStream({start(c){feed=c;}});
+  const calls=[], saved=[];
+  t.mock.method(globalThis,'fetch',async(_,init)=>{
+    calls.push(JSON.parse(init.body));
+    return new Response(model,{headers:{'content-type':'text/event-stream'}});
+  });
+  const response=await scanner.fetch(new Request('https://example.invalid/scan',{
+    method:'POST',headers:{accept:'application/x-ndjson','x-tavue-live':'rows-v1','x-tavue-client':'offline_fixture_123'},
+    body:JSON.stringify({images:[{base64:'QUJD',mediaType:'image/jpeg'}],targetLanguage:language,
+      scanSessionId:'scan-live123456-12345',scanResultMode:'compact-first-v1',menuDietaryVersion:1})
+  }),{SCAN_TEXT_FIRST:'true',SCAN_TEXT_FIRST_ONLY:'true',ANTHROPIC_API_KEY:'fixture',
+    SCAN_BURST_LIMITER:{limit:async()=>({success:true})},
+    SCAN_LIMITS:{get:async()=>null,put:async(k,v)=>{if(v.startsWith('{'))saved.push(JSON.parse(v));}}});
+  const frames=[];
+  const finished=readScanStream(response,(_,__,menu)=>frames.push(menu));
+  const split=wire.indexOf(JSON.stringify(sparse[1]))-1;
+  const enc=new TextEncoder();
+  feed.enqueue(enc.encode(delta(wire.slice(0,split))));
+  await tick();
+  assert.equal(frames.length,1);
+  const first=frames[0].dishes[0];
+  assert.equal(first.price,'14/100g');
+  assert.equal(first.category,'前菜');
+  assert.equal(first.printed_note,'pepper sauce');
+  assert.equal(first.menu_addons[0].price,'1');
+  assert.equal(frames[0].currency,'GBP');
+  assert.equal(saved.length,0);
+  feed.enqueue(enc.encode(delta(wire.slice(split))));
+  await tick();
+  assert.deepEqual(frames.map(m=>m.dishes.length),Array.from({length:62},(_,i)=>i+1));
+  assert.equal(frames[61].dishes[31].category,'主菜');
+  assert.equal(saved.length,0);
+  feed.enqueue(enc.encode(end));feed.close();
+  const result=await finished;
+  assert.equal(result.headers.get('X-Tavue-Scan-Mode'),'compact-live-v1');
+  assert.equal(calls.length,1);
+  assert.equal(saved.length,1);
+  assert.deepEqual((await result.json()).dishes,frames[61].dishes);
+});
+
+import { updateLiveMenu } from '../src/lib/liveMenu.ts';
+test('live navigation ignores other tabs and never dismisses a finalized menu',()=>{
+  const cancel = ()=>{};
+  const one = page('14'), two = {...one,dishes:[...one.dishes,...page('16').dishes]};
+  const first = updateLiveMenu({name:'scan'},one,language,cancel);
+  assert.equal(first.name,'results');
+  assert.equal(first.live.language,language);
+  assert.equal(first.savedScan,undefined);
+  const next=updateLiveMenu(first,two,language,cancel);
+  assert.equal(next.result.dishes.length,2);
+  assert.equal(updateLiveMenu(next,one,language,cancel),next);
+  assert.equal(updateLiveMenu(next,null,language,()=>{}),next);
+  assert.deepEqual(updateLiveMenu(next,null,language,cancel),{name:'scan'});
+  for (const current of [{name:'profile'}, {name:'orderHistory'}, {name:'results',result:two,savedScan:{id:'saved',language}}]){
+    assert.equal(updateLiveMenu(current,one,language,cancel),current);
+    assert.equal(updateLiveMenu(current,null,language,cancel),current);
+  }
+});

@@ -1,3 +1,4 @@
+import { updateLiveMenu } from "./src/lib/liveMenu";
 import { drainQueuedScans, scanDiagnostics } from "./src/lib/api";
 import { initLanguage, refreshSystemLanguage } from "./src/lib/i18n";
 import React, { useEffect, useRef, useState } from "react";
@@ -145,6 +146,7 @@ function App() {
   };
 
   const showScan = () => {
+    if (screen.name === "results" && screen.live) screen.live.cancel();
     if (waiting) {
       setWaiting(null);
       setHistoryDetailOpen(false);
@@ -241,6 +243,11 @@ function App() {
             activeTab={screen.name === "results" ? "scan" : screen.name}
             scanSlot={(screen.name === "scan" || screen.name === "results" || running || scanBusy) && (
                 <ScanScreen
+                  onLiveMenu={(result, language, cancel) => {
+                    // Leave the scanner mounted underneath the native detail stack.
+                    // Never steal focus from Profile or History or replace a saved menu.
+                    setScreen(current => updateLiveMenu(current, result, language, cancel));
+                  }}
                   onResult={(result, saved, offer) => {
                     if (saved && (currentTab.current === "orderHistory" || currentTab.current === "profile")) {
                       setWaiting({ saved, offer: !!offer });
@@ -273,7 +280,7 @@ function App() {
             detail={screen.name === "results" ? (
               <GeneratedDishPhotoProvider dishes={screen.result.dishes} job={screen.result.photo_job}>
                 <ResultsScreen
-                  key={screen.savedScan?.id ?? "new-scan"}
+                  live={screen.live}
                   result={screen.result}
                   savedScan={screen.savedScan}
                   filterRequest={resultFilterRequest}

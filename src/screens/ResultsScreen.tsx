@@ -54,7 +54,7 @@ import { useThemeStyles } from "../appearance";
 import { saveOrderFromCart } from "../lib/orders";
 import type { TranslationProgress } from "../lib/menuTranslationBatches";
 import {
-  getInstalledMenuTranslationStatus, hasInstalledMenuTranslation, prepareInstalledMenuTranslation,
+  getInstalledMenuTranslationStatus, hasInstalledMenuTranslation, prepareInstalledMenuTranslation, previewEnglishNames,
 } from "../lib/installedMenuTranslation";
 import { offlineMenuLanguageCopy } from "../lib/offlineMenuLanguageCopy";
 import { cuisineTitle, polishMenuCopy } from "../lib/savedMenuCopy";
@@ -92,7 +92,7 @@ function showDietFit(dish: Dish, profile: FoodProfile) {
 }
 
 export default function ResultsScreen({
-  result,
+  result, live,
   savedScan,
   filterRequest = 0,
   offerFastScan = false,
@@ -101,6 +101,7 @@ export default function ResultsScreen({
   onPresentServer,
 }: {
   result: ScanResult;
+  live?: { language: string; cancel: () => void };
   savedScan?: { id: string; language: string };
   filterRequest?: number;
   offerFastScan?: boolean;
@@ -138,11 +139,36 @@ export default function ResultsScreen({
   const [languageTiming, setLanguageTiming] = useState<{ route: "iphone" | "cloud"; seconds: string; fallbackReason?: "missing_languages" | "unsupported" | "timed_out" | "engine_failure" } | null>(null);
   const translationAbort = React.useRef<AbortController | null>(null);
   const savedId = savedScan?.id;
-  const savedLanguage = savedScan?.language || "English";
+  const savedLanguage = savedScan?.language || live?.language || "English";
   const choice = languageView?.choice || savedLanguage;
   const compactScan = result.details_pending === true;
   const printedSource = compactScan ? printedSourceLanguage(result.menu_language) ?? "" : savedLanguage;
   const [baseNotes, setBaseNotes] = useState<{ dishes: Dish[]; values: Map<number, string> } | null>(null);
+  const [localNames, setLocalNames] = useState<Map<Dish, string> | null>(null);
+  // Recover English-only rows for Chinese readers without another cloud scan.
+  // Bind translations to original objects, including duplicate steak names.
+  useEffect(() => {
+    setLocalNames(null);
+    if (!languageReady || choice !== savedLanguage || !hasInstalledMenuTranslation ||
+        !choice.startsWith("Chinese (") || printedSourceLanguage(result.menu_language) !== "English") return;
+    const missing = result.dishes.filter(dish => !reviewedName(dish.original_name, choice) &&
+      (!dish.translated_name?.trim() || dish.translated_name.trim() === dish.original_name.trim()));
+    if (!missing.length) return;
+    const controller = new AbortController();
+    const recovered = new Map<Dish, string>();
+    void (async () => {
+      for (let i = 0; i < missing.length; i += 16) {
+        const batch = missing.slice(i, i + 16);
+        const labels = await previewEnglishNames(batch.map(d => d.original_name), choice, controller.signal);
+        if (controller.signal.aborted || !labels) return;
+        labels.forEach((label, j) => {
+          if (/[一-鿿]/u.test(label)) recovered.set(batch[j], label);
+        });
+        if (recovered.size) setLocalNames(new Map(recovered));
+      }
+    })().catch(() => { /* Keep original titles when the device translator is offline. */ });
+    return () => controller.abort();
+  }, [languageReady, result.dishes, result.menu_language, choice, savedLanguage]);
   const languageLabels = menuLanguageCopy(getUiLanguage());
   const offlineCopy = offlineMenuLanguageCopy(getUiLanguage());
   const cloudAvailable = !!process.env.EXPO_PUBLIC_TAVUE_MENU_TRANSLATION_ORIGIN;
@@ -354,7 +380,7 @@ export default function ResultsScreen({
     result.dishes.forEach((dish, index) => {
       const candidate = copies?.[index];
       const copy = choice === ORIGINAL_MENU ? originalMenuCopy(dish) : candidate && polishMenuCopy(candidate, dish, choice);
-      const reviewed = reviewedName(dish.original_name, choice);
+      const reviewed = reviewedName(dish.original_name, choice) ?? (choice === savedLanguage ? localNames?.get(dish) : undefined);
       if (!copy) {
         const source = dish.category?.trim();
         const heading = polishMenuCopy(dish, dish, choice).category;
@@ -371,7 +397,7 @@ export default function ResultsScreen({
       dishes.set(dish, presentTranslatedCopy(dish, pickDishCopy(reviewed ? {...copy,translated_name:reviewed} : copy)));
     });
     return { displayDishes: dishes, displayGroups: groups };
-  }, [choice, savedLanguage, languageView, result.dishes, baseNotes]);
+  }, [choice, savedLanguage, languageView, result.dishes, baseNotes, localNames]);
 
   const presentedDish = (dish: Dish) => displayDishes.get(dish) ?? dish;
   const presentedGroup = (group: string) => displayGroups.get(group) ?? group;
@@ -385,6 +411,9 @@ export default function ResultsScreen({
   const compact = Platform.OS === "ios";
   const headerHeight = compact ? 58 : RESULTS_HEADER_HEIGHT;
   const [category, setCategory] = useState<string | null>(null);
+  useEffect(() => {
+    if (!live && category && !result.dishes.some(d => d.category?.trim() === category)) setCategory(null);
+  }, [live, category, result.dishes]);
   const [foodProfile, setFoodProfile] = useState<FoodProfile>(EMPTY_FOOD_PROFILE);
   const savedOrderId = React.useRef<string | null>(null);
   const scrollY = React.useRef(new Animated.Value(0)).current;
@@ -508,7 +537,7 @@ export default function ResultsScreen({
       <Animated.SectionList<Dish[]>
         sections={sections}
         extraData={incomingNames ?? displayDishes}
-        keyExtractor={(row) => dishKey(row[0])}
+        keyExtractor={(row, index) => index + "-" + dishKey(row[0])}
         stickySectionHeadersEnabled={false}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
@@ -527,7 +556,14 @@ export default function ResultsScreen({
         }}
         ListHeaderComponent={
           <View>
-            {compact ? <View style={styles.compactMeta}>
+            {live ? <View testID="tavue.menu.live" style={styles.compactMeta}>
+              <ActivityIndicator size="small" />
+              <Text style={[styles.compactMetaText, {marginHorizontal: 10}]}>{t("readingMenu")}…</Text>
+              <Pressable accessibilityRole="button" onPress={live.cancel} hitSlop={10}
+                style={{minHeight:44,justifyContent:"center"}}>
+                <Text style={styles.compactFilterLabel}>{t("cancelScan")}</Text>
+              </Pressable>
+            </View> : compact ? <View style={styles.compactMeta}>
               <Pressable style={{flex:1,minHeight:44,justifyContent:"center"}} disabled={!!result.currency}
                 accessibilityRole={result.currency ? "text" : "button"} onPress={selectCurrency}>
               <Text style={[styles.compactMetaText,{flex:0}]}
@@ -667,16 +703,19 @@ export default function ResultsScreen({
         )}
         renderItem={({ item: row }) => (
           <View style={{ flexDirection: "row" }}>
-            {row.map(item => (
-              <View key={dishKey(item)} style={{ width: `${100 / columns}%` }}>
+            {row.map((item, position) => (
+              <View key={position + "-" + dishKey(item)} style={{ width: `${100 / columns}%` }}>
                 <DishCard menuCurrency={sourceCurrency} dish={presentedDish(item)} interimName={incomingNames?.get(item)} photoDish={item} originalOnly={choice === ORIGINAL_MENU} personalRisk={riskFlags(item, foodProfile).length > 0} dietFit={showDietFit(item, foodProfile)}
-                  onPress={() => { void track("dish_detail_opened", { source: "card" }); setSelected(item); prioritizePhoto(item); }}
-                  onAdd={() => addToOrder(item, "card")}
+                  onPress={live ? undefined : () => { void track("dish_detail_opened", { source: "card" }); setSelected(item); prioritizePhoto(item); }}
+                  onAdd={live ? undefined : () => addToOrder(item, "card")}
                   convertedPrice={showConverted ? convertedPriceForDish(item) : null} qty={qtyOf(item)} />
               </View>
             ))}
           </View>
         )}
+        ListFooterComponent={live ? <View style={{paddingVertical:16}}>
+          <ActivityIndicator size="small" />
+        </View> : null}
         ListEmptyComponent={
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>

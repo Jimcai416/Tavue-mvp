@@ -1,5 +1,6 @@
+import type { ScanResult, Dish } from "../types";
 export type PagePreview = {name:string; label:string; price?:string};
-export type PageListener = (page:number, rows:PagePreview[])=>void;
+export type PageListener = (page:number, rows:PagePreview[], live?:ScanResult)=>void;
 
 // Split on bytes first so a Chinese character can straddle native chunks.
 // A preview can never be mistaken for a final menu on a truncated stream.
@@ -7,6 +8,7 @@ export async function readScanStream(response:Response, notify:PageListener, sig
   const reader = response.body?.getReader();
   if (!reader) throw new Error("Missing scan stream");
   const decoder = new TextDecoder();
+  const dishes: Dish[] = [];
   let pending = new Uint8Array(0);
   try {
     while (!signal?.aborted) {
@@ -25,6 +27,19 @@ export async function readScanStream(response:Response, notify:PageListener, sig
           return new Response(JSON.stringify(event.body),{status:event.status,headers:{
             "Server-Timing":event.timing || "", "X-Tavue-Scan-Mode":event.mode || ""
           }});
+        }
+        if (event.type === "dish") {
+          const d = event.dish;
+          if (dishes.length >= 160 || event.index !== dishes.length ||
+              !d || typeof d.original_name !== "string" || !d.original_name.trim() ||
+              typeof d.translated_name !== "string" || !d.translated_name.trim() ||
+              !(d.price === null || typeof d.price === "string") ||
+              !Array.isArray(d.flags) || typeof event.language !== "string" ||
+              !(event.currency === null || typeof event.currency === "string")) continue;
+          dishes.push(d);
+          notify(0, [], { dishes: dishes.slice(), cuisine: "", menu_language: event.language,
+            currency: event.currency, details_pending: true, page_count: 1 });
+          continue;
         }
         if (event.type==="page" && [0,1].includes(event.index) && Array.isArray(event.rows) &&
             event.rows.length<=160 && event.rows.every((r:unknown)=>Array.isArray(r) &&
