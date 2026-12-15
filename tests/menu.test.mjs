@@ -312,3 +312,10 @@ test('live navigation ignores other tabs and never dismisses a finalized menu',(
     assert.equal(updateLiveMenu(current,null,language,cancel),current);
   }
 });
+
+
+test('stream photo enqueue timing is independent of scanner lookup and rejects invalid durations', () => {
+  assert.deepEqual(serverTimingLines('parse;dur=23400, reference;dur=0, photoqueue;dur=800'),
+    ['Server parse · 23.4 s', 'Photo lookup · 0.0 s', 'Photo queue · 0.8 s']);
+  assert.deepEqual(serverTimingLines('photoqueue;dur=-10, photoqueue;dur=invalid'), []);
+});
