@@ -44,7 +44,7 @@ mkdir "$out/source"
 git archive HEAD | tar -x -C "$out/source"
 cd "$out/source"
 while IFS='=' read -r key value; do export "$key=$value"; done < <(node -e 'for (const [k,v] of Object.entries(require("./eas.json").build["muffin-20"].env)) console.log(k+"="+v)')
-[[ "$TAVUE_INTERNAL_VERSION" = 2.0.0 && "$EXPO_PUBLIC_APP_ENV" = production-accounts ]]
+[[ "$TAVUE_INTERNAL_VERSION" = 2.0.1 && "$EXPO_PUBLIC_APP_ENV" = production-accounts ]]
 node -e 'const a=require("./app.json");a.expo.ios.buildNumber=process.argv[1];require("fs").writeFileSync("app.json",JSON.stringify(a,null,2))' "$build"
 npm ci
 node_modules/.bin/expo prebuild -p ios --no-install
@@ -52,8 +52,8 @@ node_modules/.bin/expo prebuild -p ios --no-install
 if [[ -z "${SENTRY_AUTH_TOKEN:-}" ]]; then export SENTRY_DISABLE_AUTO_UPLOAD=true; fi
 xcodebuild -workspace ios/Tavue.xcworkspace -scheme Tavue -configuration Release -destination 'generic/platform=iOS' -allowProvisioningUpdates -archivePath "$out/Tavue.xcarchive" archive
 app="$out/Tavue.xcarchive/Products/Applications/Tavue.app"
-for plist in "$app/Info.plist" "$app"/AppClips/*.app/Info.plist; do
-  [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = 2.0.0 ]]
+for plist in "$app/Info.plist" "$app"/AppClips/*.app/Info.plist "$app"/PlugIns/*.appex/Info.plist; do
+  [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = 2.0.1 ]]
   [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = "$build" ]]
 done
 cat >"$out/ExportOptions.plist" <<'PLIST'

@@ -26,23 +26,24 @@ export async function getHistory(): Promise<SavedScan[]> {
   }
 }
 
-export function createSavedScan(result: ScanResult, language: string): SavedScan {
+export function createSavedScan(result: ScanResult, language: string, id?: string): SavedScan {
   const now = Date.now();
-  return { id: String(now), date: new Date(now).toISOString(), language, result };
+  return { id: id ?? String(now), date: new Date(now).toISOString(), language, result };
 }
 
 export async function saveScan(result: ScanResult, language: string): Promise<void> {
   return persistSavedScan(createSavedScan(result, language));
 }
 
-export async function persistSavedScan(scan: SavedScan): Promise<void> {
-  try {
-    const list = await getHistory();
+let writeHistory = Promise.resolve();
+export function persistSavedScan(scan: SavedScan, strict = false): Promise<void> {
+  const next = writeHistory.then(async () => {
+    const list = (await getHistory()).filter(item => item.id !== scan.id);
     list.unshift(scan);
     await AsyncStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX_SAVED)));
-  } catch {
-    // History is a convenience — never block a scan on it.
-  }
+  });
+  writeHistory = next.catch(() => {});
+  return strict ? next : writeHistory;
 }
 
 export async function clearHistory(): Promise<void> {
