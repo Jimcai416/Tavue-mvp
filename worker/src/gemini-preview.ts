@@ -1,3 +1,4 @@
+import { attachPhotoJob } from "./photo-dispatch";
 import { emptyPhotoReason, retryPhoto } from "./photo-retry";
 import { DurableObject } from "cloudflare:workers";
 import { normalizeDishName } from "../../shared/dishPhotos";
@@ -379,21 +380,24 @@ export default {
           try {
             const candidates = photoCandidates(result);
             const names = menuPhotoNames(result);
-            if ((scanHeaders.has("authorization") || !env.SCAN_UPSTREAM) && request.headers.get("x-tavue-photos") === "async-v1") {
-              const pending = candidates.filter(Boolean).length;
-              if (!pending) return result;
+            const pending = candidates.filter(Boolean).length;
+            if (!pending) return result;
+            const asyncRequested = request.headers.get("x-tavue-photos") === "async-v1";
+            const deferred = async () => {
               const id = await digest(JSON.stringify(["async-v1", client, names, candidates]));
               const work = queue.enqueueDeferred(client, candidates, names, id)
                 .catch(() => { console.warn("photo_queue_unavailable"); return null; });
               ctx.waitUntil(work.then(() => {}));
               // Return cached images on a quick hit. Never hold the menu behind a slow queue.
               const ready = await Promise.race([work, new Promise<undefined>(resolve => setTimeout(resolve, 180))]);
-              if (ready === null) return result;
-              return { ...result, photo_job: { id, ...(ready ?? {
+              if (ready === null) return null;
+              return { id, ...(ready ?? {
                 images: Array(result.dishes.length).fill(null), pending, unavailable: 0,
-              }) } };
-            }
-            const job = await queue.enqueue(client, candidates, names);
+              }) };
+            };
+            const bound = !!env.SCAN_UPSTREAM || env.USE_BOUND_PHOTO_QUEUE === "true";
+            const job = await attachPhotoJob(bound,
+              () => queue.enqueue(client, candidates, names), asyncRequested ? deferred : undefined);
             if (job) return { ...result, photo_job: job };
           } catch {
             console.warn(JSON.stringify({ event: "preview_image_queue_unavailable" }));
@@ -415,6 +419,10 @@ export default {
               if (frame.type === "result" && frame.status === 200) {
                 const beforePhotos = Date.now();
                 frame.body = await attachPhotos(frame.body);
+                const job = frame.body.photo_job;
+                console.info(JSON.stringify({event:"scan_photo_dispatch", items:frame.body.dishes?.length,
+                  attached:!!job, available:job?.images?.filter(Boolean).length, pending:job?.pending,
+                  unavailable:job?.unavailable}));
                 const duration = Math.max(0, Date.now() - beforePhotos);
                 frame.timing = [frame.timing, "photoqueue;dur=" + duration].filter(Boolean).join(", ");
               }

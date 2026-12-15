@@ -475,3 +475,24 @@ test('cancel stops resume and clears subscriptions',async()=>{
   await assert.rejects(result,{name:'AbortError'});
   assert.equal(released,1);
 });
+
+import { attachPhotoJob } from '../worker/src/photo-dispatch.ts';
+test('55 dishes on a separately deployed queue use the registered job and skip unsupported alias RPC', async () => {
+  const job = {id:'a'.repeat(64),images:Array.from({length:55},(_,i)=>i===3?'asset':null),pending:54};
+  let calls=0, aliases=0;
+  const result = await attachPhotoJob(true,async()=>{calls++;return job;},async()=>{
+    aliases++;throw new Error('unsupported RPC');
+  });
+  assert.equal(calls,1);
+  assert.equal(aliases,0);
+  assert.deepEqual(result,job);
+  assert.equal(result.images[3],'asset');
+});
+test('local photo enqueue recovers null and rejected dispatch without rerunning the scanner',async()=>{
+  for(const deferred of [async()=>null,async()=>{throw new Error('offline');}]) {
+    const result=await attachPhotoJob(false,async()=>({id:'registered'}),deferred);
+    assert.equal(result.id,'registered');
+  }
+  const result=await attachPhotoJob(false,async()=>assert.fail(),async()=>({id:'alias'}));
+  assert.equal(result.id,'alias');
+});
