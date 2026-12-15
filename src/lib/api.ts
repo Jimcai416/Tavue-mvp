@@ -251,7 +251,13 @@ async function requestScan(
   throwIfScanAborted(signal);
   onProgress?.("request");
   const sentAt = Date.now();
+  // Elapsed from the original request, including any failed transport attempt.
+  const milestones: string[] = [];
+  const elapsed = (ms: number) => (ms / 1000).toFixed(1) + " s";
+  let attempt = 0;
   const send = async (): Promise<Response> => {
+    attempt++;
+    const stream: { lastDishAt?: number } = {};
     if (!onPage || !token || !isTextFirst || (pages.length !== 1 && pages.length !== 2) || Platform.OS !== "ios") return fetch(scanUrl,request);
     const native = require("expo/fetch") as typeof import("expo/fetch");
     const reply = await native.fetch(scanUrl,{method:"POST",signal,body:request.body as string,
@@ -259,13 +265,24 @@ async function requestScan(
     const response = reply as unknown as Response;
     if (!reply.ok || !reply.headers.get("content-type")?.startsWith("application/x-ndjson")) return response;
     const {readScanStream} = require("./scanStream") as typeof import("./scanStream");
-    return readScanStream(response,onPage,signal);
+    milestones.push("Stream " + attempt + " headers · " + elapsed(Date.now() - sentAt));
+    const result = await readScanStream(response, (index, rows, live) => {
+      if (live) stream.lastDishAt = Date.now();
+      onPage(index, rows, live);
+    }, signal);
+    const { lastDishAt } = stream;
+    if (lastDishAt !== undefined) {
+      milestones.push("Last dish · " + elapsed(lastDishAt - sentAt) +
+        " · To final · " + elapsed(Date.now() - lastDishAt));
+    }
+    return result;
   };
   let res: Response;
   try {
     res = await send();
   } catch (error: any) {
     if (error?.name === "AbortError" || signal?.aborted) throw error;
+    milestones.push("Transport retry after · " + elapsed(Date.now() - sentAt));
     // A weak connection can drop after the Worker already accepted the scan.
     // Retrying the same idempotent session recovers the completed result without
     // consuming another scan.
@@ -320,6 +337,7 @@ async function requestScan(
     scanDiagnostics.set(data, [
       mode && /^[a-z0-9-]{1,36}$/.test(mode) ? mode : route,
       "Pages · " + pages.length + " · Request · " + ((Date.now() - sentAt)/1000).toFixed(1) + " s",
+      ...milestones,
       ...serverTimingLines(res.headers?.get?.("Server-Timing")),
     ]);
   }

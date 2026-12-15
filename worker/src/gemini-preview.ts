@@ -371,7 +371,12 @@ export default {
             for (const line of lines) {
               if (!line) continue;
               const frame = JSON.parse(line);
-              if (frame.type === "result" && frame.status === 200) frame.body = await attachPhotos(frame.body);
+              if (frame.type === "result" && frame.status === 200) {
+                const beforePhotos = Date.now();
+                frame.body = await attachPhotos(frame.body);
+                const duration = Math.max(0, Date.now() - beforePhotos);
+                frame.timing = [frame.timing, "photoqueue;dur=" + duration].filter(Boolean).join(", ");
+              }
               controller.enqueue(encoder.encode(JSON.stringify(frame)+"\n"));
             }
           }
