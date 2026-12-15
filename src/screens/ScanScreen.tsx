@@ -25,7 +25,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
-import { ScanError, onScanRecovered, scanMenuPages, type ScanProgressPhase } from "../lib/api";
+import { completedScans, dismissRecovery, type Recovery, ScanError, onScanRecovered, scanMenuPages, type ScanProgressPhase } from "../lib/api";
 import { prepareMenuImage } from "../lib/imagePreprocessing";
 import { useFastScanAllowance } from "../lib/fastScanAllowance";
 import { useReducedMotion } from "../lib/useReducedMotion";
@@ -203,6 +203,7 @@ export default function ScanScreen({
     ? (allowance.bonusRemaining ? t("fastScanBonusRemaining").replace("{count}", String(allowance.bonusRemaining)) : t("fastScanDepleted")) : allowance ? t("fastScanRemaining").replace("{count}", String(allowance.remaining)) : null;
   const [privacy, setPrivacy] = useState<{body: string; resolve: (allow: boolean) => void} | null>(null);
   const [failedScan, setFailedScan] = useState<{message: string; camera: boolean; queuedId?: string} | null>(null);
+  const [recovery, setRecovery] = useState<Recovery>();
   const [busy, setBusy] = useState(false);
   const [scanPhase, setScanPhase] = useState<ScanProgressPhase>("prepare");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -285,8 +286,9 @@ export default function ScanScreen({
     return () => { active = false; };
   }, [finishDietaryHint, ticketHome]);
 
-  useEffect(() => onScanRecovered(id => {
-    setFailedScan(current => current?.queuedId === id ? null : current);
+  useEffect(() => onScanRecovered(event => {
+    setRecovery(event);
+    setFailedScan(current => current?.queuedId === event.id ? null : current);
     void getHistory().then(setHistory);
   }), []);
   useEffect(() => {
@@ -593,8 +595,10 @@ export default function ScanScreen({
         if (firstLabelMs !== undefined) timing.push("First translation · " + sec(firstLabelMs));
       }
       if (ticketHome) finishDietaryHint();
-      const saved = createSavedScan(result, requestedLanguage);
-      void persistSavedScan(saved).then(getHistory).then(setHistory);
+      const persisted = completedScans.get(result);
+      const saved = persisted ?? createSavedScan(result, requestedLanguage);
+      if (persisted) void getHistory().then(setHistory);
+      else void persistSavedScan(saved).then(getHistory).then(setHistory);
       void track("scan_completed", {
         source,
         durationMs: Date.now() - startedAt,
@@ -650,6 +654,25 @@ export default function ScanScreen({
       primary={[t("privacyContinue"), () => finish(true)]}
       extra={[t("privacyViewPolicy"), () => void Linking.openURL(privacyPolicyUrl).catch(() => {})]}
       secondary={[t("privacyCancel"), () => finish(false)]} />;
+  }
+  if (!busy && !failedScan && recovery) {
+    const close = (cancel = false) => {
+      void dismissRecovery(recovery.id, cancel);
+      setRecovery(undefined);
+    };
+    const saved = recovery.saved;
+    const zh = getUiLanguage().startsWith("Chinese");
+    if (saved) return <MuffinPage art="dinner"
+      title={zh ? "菜单已就绪" : "Your menu is ready"}
+      body={zh ? "已保存到历史记录" : "Saved to your history"}
+      primary={[zh ? "查看菜单" : "Open menu", () => { close(); onResult(saved.result, saved); }]}
+      secondary={[t("done"), () => close()]} />;
+    if (recovery.phase === "failed") return <MuffinPage art="read" title={t("scanErrTitle")}
+      body={zh ? "未能恢复这次扫描，请重新扫描。" : "This scan could not be recovered. Please scan again."}
+      primary={[t("done"), () => close()]} />;
+    return <MuffinPage art="read" title={zh ? "正在恢复菜单" : "Restoring your menu"}
+      body={zh ? "可以切换到其他 App，完成后菜单会存入历史记录。" : "You can switch apps. Your menu will be saved to history."}
+      primary={[t("done"), () => close()]} secondary={[t("cancelScan"), () => close(true)]} />;
   }
   if (failedScan?.queuedId) return <MuffinPage art="read" title={t("scanQueued")}
     primary={[t("done"), () => setFailedScan(null)]} />;

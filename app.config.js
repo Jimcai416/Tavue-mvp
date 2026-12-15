@@ -16,7 +16,7 @@ if (releaseWithAccounts) {
   const requiredFlags = ["EXPO_PUBLIC_TAVUE_EMAIL_AUTH", "EXPO_PUBLIC_TAVUE_NATIVE_GOOGLE",
     "EXPO_PUBLIC_TAVUE_CLOUD_PROFILE", "EXPO_PUBLIC_TAVUE_FAST_SCAN_ACCOUNTS",
     "EXPO_PUBLIC_TAVUE_FAST_SCAN_ALLOWANCE_UI", "EXPO_PUBLIC_TAVUE_SCAN_TEXT_FIRST", "EXPO_PUBLIC_TAVUE_COMPACT_SCAN"];
-  const muffinBeta = betaVersion === "2.0.0" && process.env.TAVUE_MUFFIN_BETA === "1";
+  const muffinBeta = ["2.0.0", "2.0.1"].includes(betaVersion) && process.env.TAVUE_MUFFIN_BETA === "1";
   if ((!muffinBeta && betaVersion !== "1.3.1") ||
       (process.env.EXPO_PUBLIC_TAVUE_MENU_TRANSLATION_ORIGIN &&
        process.env.EXPO_PUBLIC_TAVUE_MENU_TRANSLATION_ORIGIN !== "https://tavue-menu-translation.jimcai416.workers.dev") ||
@@ -77,6 +77,10 @@ function withClipConfiguration(config) {
     const clip = project.rootObject.props.targets.find(
       (target) => target.props.name === "TavueClip"
     );
+    const widget = project.rootObject.props.targets.find(target => target.props.name === "TavueScanActivity");
+    if (!widget) throw new Error("TavueScanActivity target was not generated");
+    widget.setBuildSetting("MARKETING_VERSION", config.version);
+    widget.setBuildSetting("CURRENT_PROJECT_VERSION", IOSConfig.Version.getBuildNumber(config));
     if (!clip) throw new Error("TavueClip target was not generated");
 
     // EAS writes the remote build number to both plists after prebuild.
@@ -100,7 +104,8 @@ function withClipConfiguration(config) {
 module.exports = {
   expo: {
     ...appJson.expo,
-    ...(betaVersion === "2.0.0" && process.env.TAVUE_MUFFIN_BETA === "1" ? {
+    ios: { ...appJson.expo.ios, infoPlist: { ...appJson.expo.ios.infoPlist, NSSupportsLiveActivities: true } },
+    ...(["2.0.0", "2.0.1"].includes(betaVersion) && process.env.TAVUE_MUFFIN_BETA === "1" ? {
       icon: "./assets/brand/muffin-icon.png",
       splash: { ...appJson.expo.splash, image: "./assets/brand/muffin-icon.png", backgroundColor: "#FFF8E9" },
     } : {}),

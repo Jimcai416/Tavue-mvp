@@ -25,6 +25,8 @@ export async function readScanStream(response:Response, notify:PageListener, sig
         start=i+1;
         if (event.type==="result" && Number.isInteger(event.status) && event.body) {
           return new Response(JSON.stringify(event.body),{status:event.status,headers:{
+            ...(typeof event.model === "string" && /^claude-[a-z0-9-]{3,60}$/.test(event.model)
+              ? {"X-Tavue-Model":event.model} : {}),
             "Server-Timing":event.timing || "", "X-Tavue-Scan-Mode":event.mode || ""
           }});
         }

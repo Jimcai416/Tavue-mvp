@@ -1,14 +1,17 @@
+import { scanActivity } from "./scanActivity";
 import { serverTimingLines } from "./scanTiming";
 import type { PageListener } from "./scanStream";
 import { productionAccountChannel, productionFastScanOrigin, productionFastPhotoOrigin, testAccountChannel } from "./accountChannel";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import * as FileSystem from "expo-file-system/legacy";
 import { ScanResult } from "../types";
 import { CurrencyCode } from "./currency";
 import { getClientId } from "./identity";
 import { accountConfigured, currentAccountSession } from "./accountAuth";
-import { saveScan } from "./history";
+import { createSavedScan, persistSavedScan, type SavedScan } from "./history";
+import { randomUUID } from "expo-crypto";
+import { followScan } from "./followScan";
 import { API_CLIENT_HEADER } from "../config";
 import { PHOTO_PROCESSING_CONSENT_KEY, photoPreviewOrigin } from "./photoPreview";
 import { compactScanCrops, compactScanEnabled, type CompactScanCropAttachment, type CompactScanLocalPage } from "./compactScanCrops";
@@ -66,7 +69,9 @@ type QueuedScanPage = {
   mediaType: string;
 };
 
+type RemoteScan = { fast: boolean; photos: boolean; account?: string; submittedAt: number };
 type QueuedScanJob = {
+  remote?: RemoteScan;
   id: string;
   sessionId: string;
   createdAt: string;
@@ -81,7 +86,7 @@ const activeJobs = new Set<string>();
 let drainInFlight = false;
 
 function createSessionId(): string {
-  return `scan-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  return "scan-" + randomUUID();
 }
 
 async function getQueue(): Promise<QueuedScanJob[]> {
@@ -195,6 +200,27 @@ function isRetryable(error: unknown): boolean {
   return typeof error.status === "number" && error.status >= 500;
 }
 
+function subscribeActive(wake: () => void) {
+  const sub = AppState.addEventListener("change", state => { if (state === "active") wake(); });
+  return () => sub.remove();
+}
+
+// Persist route flags only. Never trust a stored URL with a bearer token.
+async function statusRequest(id: string, remote: RemoteScan, signal: AbortSignal) {
+  const headers: Record<string,string> = { [API_CLIENT_HEADER]: await getClientId(), "X-Tavue-Session": id };
+  if (remote.fast) {
+    if (!PRODUCTION_SCAN_READY || !accountConfigured) throw new Error("Account unavailable");
+    const session = await currentAccountSession();
+    if (!session || session.user.id !== remote.account) throw new Error("Account changed");
+    headers.Authorization = "Bearer " + session.access_token;
+  }
+  const photos = remote.photos && await AsyncStorage.getItem(PHOTO_PROCESSING_CONSENT_KEY) === "accepted";
+  const origin = remote.fast ? (photos ? productionFastPhotoOrigin : productionFastScanOrigin)
+    : (photos ? LEGACY_PHOTO_PREVIEW : API_URL);
+  if (photos) headers["X-Tavue-Photos"] = "async-v1";
+  return fetch(origin + "/scan/status", { method: "GET", headers, signal, redirect:"error" });
+}
+
 async function requestScan(
   pages: ScanPage[],
   targetLanguage: string,
@@ -213,13 +239,16 @@ async function requestScan(
   // Only the optional crop planner is limited to a single image.
   const wholePage = FAST_SCAN_ACCOUNTS && Platform.OS === "ios" && pages.length >= 1 && pages.length <= 8;
   const qualified = TEXT_FIRST_SCAN && compactScanEnabled && (verificationCrops.length > 0 || wholePage);
+  let account: string | undefined;
   let token: string | undefined;
   let reason = !qualified ? "mode unavailable" : !accountConfigured ? "account unavailable" : "no session";
   if (FAST_SCAN_ACCOUNTS && qualified && accountConfigured) {
     for (let attempt = 0; attempt < 2; attempt++) {
       throwIfScanAborted(signal);
       try {
-        token = (await currentAccountSession())?.access_token;
+        const session = await currentAccountSession();
+        account = session?.user.id;
+        token = session?.access_token;
         if (token) break;
         reason = "no session";
       } catch { reason = "session read failed"; }
@@ -237,11 +266,29 @@ async function requestScan(
   const isTextFirst = TEXT_FIRST_SCAN && !useLegacy
     && (scanOrigin === INTERNAL_SCAN_ORIGIN || scanOrigin === TEXT_FIRST_PHOTO_PREVIEW);
   const payload = { images: pages, targetLanguage, targetCurrency, scanSessionId, menuDietaryVersion: 1 };
-  const baseHeaders = { "Content-Type": "application/json", [API_CLIENT_HEADER]: clientId };
+  const useJobs = Platform.OS !== "web" && !testAccountChannel && (!isTextFirst || (PRODUCTION_SCAN_READY && !!account));
+  const remote: RemoteScan = { fast: isTextFirst && !!token, account,
+    photos: photoConsent === "accepted", submittedAt: Date.now() };
+  const baseHeaders = { "Content-Type": "application/json", [API_CLIENT_HEADER]: clientId,
+    ...(useJobs ? {"X-Tavue-Jobs":"v1", "X-Tavue-Photos":"async-v1"} : {}) };
+  if (useJobs) {
+    // Persist the lookup capability before dispatch even on a device where
+    // the compressed image could not be written. Never persist an access token.
+    await editQueue(queue => {
+      const current = queue.find(job => job.id === scanSessionId);
+      const ticket: QueuedScanJob = current ?? {
+        id: scanSessionId, sessionId: scanSessionId, createdAt: new Date().toISOString(),
+        targetLanguage, targetCurrency, pages: [], attemptCount: 0, nextAttemptAt: Date.now()
+      };
+      return [...queue.filter(job => job.id !== scanSessionId), {...ticket, remote}];
+    });
+  }
+  const transfer = new AbortController();
+  const stopTransfer = () => transfer.abort();
   const request: RequestInit = {
     method: "POST",
     headers: isTextFirst && token ? { ...baseHeaders, Authorization: "Bearer " + token } : baseHeaders,
-    signal,
+    signal: transfer.signal, redirect: "error",
     body: JSON.stringify({ ...payload, ...(isTextFirst
       ? qualified ? { scanResultMode: "compact-first-v1", menuDetailCrops: verificationCrops.length ? verificationCrops : undefined }
         : { scanResultMode: "text-first-v1" }
@@ -250,26 +297,29 @@ async function requestScan(
 
   throwIfScanAborted(signal);
   onProgress?.("request");
+  if (onPage) scanActivity(scanSessionId, "start", 0, targetLanguage.startsWith("Chinese"));
   const sentAt = Date.now();
-  // Elapsed from the original request, including any failed transport attempt.
+  // Timings include the original upload and any read-only status checks.
   const milestones: string[] = [];
   const elapsed = (ms: number) => (ms / 1000).toFixed(1) + " s";
-  let attempt = 0;
   const send = async (): Promise<Response> => {
-    attempt++;
     const stream: { lastDishAt?: number } = {};
     if (!onPage || !token || !isTextFirst || (pages.length !== 1 && pages.length !== 2) || Platform.OS !== "ios") return fetch(scanUrl,request);
     const native = require("expo/fetch") as typeof import("expo/fetch");
-    const reply = await native.fetch(scanUrl,{method:"POST",signal,body:request.body as string,
+    const reply = await native.fetch(scanUrl,{method:"POST",signal:transfer.signal,body:request.body as string,
       redirect:"error",headers:{...baseHeaders,Authorization:"Bearer "+token,Accept:"application/x-ndjson",...(pages.length === 1 ? {"X-Tavue-Live":"rows-v1"} : {})}});
     const response = reply as unknown as Response;
     if (!reply.ok || !reply.headers.get("content-type")?.startsWith("application/x-ndjson")) return response;
     const {readScanStream} = require("./scanStream") as typeof import("./scanStream");
-    milestones.push("Stream " + attempt + " headers · " + elapsed(Date.now() - sentAt));
+    milestones.push("Stream headers · " + elapsed(Date.now() - sentAt));
     const result = await readScanStream(response, (index, rows, live) => {
-      if (live) stream.lastDishAt = Date.now();
+      if (transfer.signal.aborted) return;
+      if (live) {
+        stream.lastDishAt = Date.now();
+        scanActivity(scanSessionId, "progress", live.dishes.length);
+      }
       onPage(index, rows, live);
-    }, signal);
+    }, transfer.signal);
     const { lastDishAt } = stream;
     if (lastDishAt !== undefined) {
       milestones.push("Last dish · " + elapsed(lastDishAt - sentAt) +
@@ -277,25 +327,33 @@ async function requestScan(
     }
     return result;
   };
+  async function trackRequest(upload: () => Promise<Response>) {
+    if (!useJobs) return upload();
+    let checks = 0;
+    const response = await followScan(upload, probe => {
+      checks++;
+      return statusRequest(scanSessionId, remote, probe);
+    }, subscribeActive, signal);
+    if (checks) milestones.push("Status checks · " + checks);
+    return response;
+  }
+  signal?.addEventListener("abort", stopTransfer);
   let res: Response;
   try {
-    res = await send();
-  } catch (error: any) {
-    if (error?.name === "AbortError" || signal?.aborted) throw error;
-    milestones.push("Transport retry after · " + elapsed(Date.now() - sentAt));
-    // A weak connection can drop after the Worker already accepted the scan.
-    // Retrying the same idempotent session recovers the completed result without
-    // consuming another scan.
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    throwIfScanAborted(signal);
-    res = await send();
+    res = await trackRequest(send);
+    if (res.headers.get("X-Tavue-Scan-Mode") === "fast-recovered") stopTransfer();
+  } catch (error) {
+    stopTransfer();
+    throw error;
+  } finally {
+    signal?.removeEventListener("abort", stopTransfer);
   }
 
   const failureBody = async (response: Response) => response.ok ? null
     : await response.json().catch(() => null) as { error?: string; code?: string } | null;
   let route = isTextFirst ? "fast" : "standard · " + reason;
   let failure = await failureBody(res);
-  if (isTextFirst && (res.status === 404 || res.status === 410 ||
+  if (isTextFirst && ((!useJobs && (res.status === 404 || res.status === 410)) ||
       (res.status === 429 && failure?.code === "staging_model_budget") ||
       (FAST_SCAN_ACCOUNTS && (failure?.code === "fast_scan_sign_in" || failure?.code === "fast_scan_auth_unavailable")))) {
     // Switch once from the experiment to the ordinary scanner. Both routes
@@ -303,13 +361,17 @@ async function requestScan(
     throwIfScanAborted(signal);
     route = "standard · " + (res.status === 429 ? "fast quota" : res.status === 404 || res.status === 410 ? "endpoint unavailable" : failure?.code === "fast_scan_sign_in" ? "session rejected" : "auth unavailable");
     const legacy = photoConsent === "accepted" ? LEGACY_PHOTO_PREVIEW : API_URL;
-    res = await fetch(legacy + "/scan", { ...request, headers: baseHeaders, body: JSON.stringify(payload) });
+    remote.fast = false;
+    if (useJobs) await updateQueuedJob(scanSessionId, job => ({...job, remote}));
+    res = await trackRequest(() => fetch(legacy + "/scan", { ...request, signal, headers: baseHeaders, body: JSON.stringify(payload) }));
     failure = await failureBody(res);
   }
 
   if (!res.ok) {
+    stopTransfer();
     const code = failure?.code || ("http_" + res.status);
     const message =
+      code === "scan_expired" || code === "scan_unknown" ? "The scan could not be recovered. Please start a new scan." :
       res.status === 429
         ? code === "burst_limit"
           ? "Too many scans at once. Wait a minute and try again."
@@ -323,6 +385,9 @@ async function requestScan(
   }
 
   throwIfScanAborted(signal);
+  if (remote.account && (await currentAccountSession())?.user.id !== remote.account) {
+    throw new ScanError("Sign back in to resume your scan", "scan_retry_pending", 409);
+  }
   onProgress?.("finish");
   const data = (await res.json()) as ScanResult;
   throwIfScanAborted(signal);
@@ -334,9 +399,11 @@ async function requestScan(
   }
   if (FAST_SCAN_ACCOUNTS) {
     const mode = res.headers?.get?.("X-Tavue-Scan-Mode");
+    const model = res.headers?.get?.("X-Tavue-Model");
     scanDiagnostics.set(data, [
       mode && /^[a-z0-9-]{1,36}$/.test(mode) ? mode : route,
       "Pages · " + pages.length + " · Request · " + ((Date.now() - sentAt)/1000).toFixed(1) + " s",
+      ...(model && /^claude-[a-z0-9-]{3,60}$/.test(model) ? ["Model · " + model] : []),
       ...milestones,
       ...serverTimingLines(res.headers?.get?.("Server-Timing")),
     ]);
@@ -347,72 +414,99 @@ async function requestScan(
 // Kept in memory only. No account IDs or menu text.
 export const scanDiagnostics = new WeakMap<ScanResult, string[]>();
 
-async function processQueuedJob(
-  job: QueuedScanJob,
-  saveCompletedResult: boolean
-): Promise<ScanResult> {
+export type Recovery = {id: string; phase: "waiting" | "ready" | "failed"; saved?: SavedScan};
+const recoveredListeners = new Set<(event: Recovery) => void>();
+let lastRecovery: Recovery | undefined;
+function publishRecovery(event: Recovery) {
+  lastRecovery = event;
+  recoveredListeners.forEach(listener => listener(event));
+}
+export function onScanRecovered(listener: (event: Recovery) => void) {
+  recoveredListeners.add(listener);
+  if (lastRecovery) listener(lastRecovery);
+  return () => { recoveredListeners.delete(listener); };
+}
+const recovering = new Map<string, AbortController>();
+export async function dismissRecovery(id: string, cancel = false) {
+  if (lastRecovery?.id === id) lastRecovery = undefined;
+  if (cancel) {
+    scanActivity(id, "stop");
+    recovering.get(id)?.abort();
+    await removeQueuedJob(id);
+  }
+}
+
+async function processQueuedJob(job: QueuedScanJob) {
+  if (activeJobs.has(job.id)) return;
   activeJobs.add(job.id);
+  const controller = new AbortController();
+  recovering.set(job.id, controller);
   try {
-    const pages = await readQueuedPages(job);
-    const result = await requestScan(
-      pages,
-      job.targetLanguage,
-      job.targetCurrency,
-      job.sessionId
-    );
-    if (saveCompletedResult) {
-      await saveScan(result, job.targetLanguage);
+    if (Date.now() - Date.parse(job.createdAt) > 20 * 60_000 && job.remote) {
+      throw new ScanError("Scan expired", "scan_expired", 410);
     }
+    if (job.remote?.account) {
+      const session = accountConfigured ? await currentAccountSession() : null;
+      if (!session || session.user.id !== job.remote.account) {
+        return;
+      }
+    }
+    if (controller.signal.aborted) return;
+    publishRecovery({id:job.id, phase:"waiting"});
+    let result: ScanResult;
+    if (job.remote) {
+      const remote = job.remote;
+      const response = await followScan(undefined, probe => statusRequest(job.sessionId, remote, probe),
+        subscribeActive, controller.signal);
+      if (!response.ok) throw new ScanError("Unable to restore menu", "scan_failed", response.status);
+      result = await response.json() as ScanResult;
+    } else {
+      // Legacy entries and scans interrupted before dispatch have no server ticket.
+      result = await requestScan(await readQueuedPages(job), job.targetLanguage, job.targetCurrency, job.sessionId, controller.signal);
+    }
+    if (controller.signal.aborted) return;
+    if (job.remote?.account && (await currentAccountSession())?.user.id !== job.remote.account) return;
+    const saved = createSavedScan(result, job.targetLanguage, job.id);
+    await persistSavedScan(saved, true);
     await removeQueuedJob(job.id);
-    return result;
+    scanActivity(job.id, "ready", result.dishes.length);
+    if (!controller.signal.aborted) publishRecovery({id:job.id, phase:"ready", saved});
   } catch (error) {
-    if (isRetryable(error)) {
-      await updateQueuedJob(job.id, (current) => {
-        const attemptCount = current.attemptCount + 1;
-        return {
-          ...current,
-          attemptCount,
-          nextAttemptAt: Date.now() + retryDelay(attemptCount),
-        };
-      });
+    if (controller.signal.aborted) return;
+    if (isRetryable(error) && Date.now() - Date.parse(job.createdAt) < 20 * 60_000) {
+      await updateQueuedJob(job.id, current => ({...current, attemptCount:current.attemptCount+1,
+        nextAttemptAt:Date.now()+Math.min(30000,retryDelay(current.attemptCount))}));
     } else {
       await removeQueuedJob(job.id);
+      scanActivity(job.id, "stop");
+      publishRecovery({id:job.id, phase:"failed"});
     }
-    throw error;
   } finally {
+    recovering.delete(job.id);
     activeJobs.delete(job.id);
   }
 }
 
-const recoveredListeners = new Set<(id: string) => void>();
-export function onScanRecovered(listener: (id: string) => void) {
-  recoveredListeners.add(listener);
-  return () => { recoveredListeners.delete(listener); };
-}
-
-export async function drainQueuedScans(): Promise<void> {
-  if (Platform.OS === "web" || drainInFlight) return;
+export async function drainQueuedScans(force = false): Promise<void> {
+  if (Platform.OS === "web" || drainInFlight || AppState.currentState === "background") return;
   drainInFlight = true;
   try {
+    await queueWrite;
     const queue = await getQueue();
-    const now = Date.now();
     for (const job of queue) {
-      if (activeJobs.has(job.id) || job.nextAttemptAt > now) continue;
-      await processQueuedJob(job, true).then(() => {
-        recoveredListeners.forEach(listener => listener(job.id));
-      }).catch(() => {});
+      if (activeJobs.has(job.id) || (!force && job.nextAttemptAt > Date.now())) continue;
+      void processQueuedJob(job).catch(() => {});
     }
-  } finally {
-    drainInFlight = false;
-  }
+  } finally { drainInFlight = false; }
 }
 
 if (Platform.OS !== "web") {
-  // Timers pause naturally when React Native is suspended. On foreground/resume
-  // they continue, so queued scans recover without requiring a network library.
-  setTimeout(() => void drainQueuedScans(), 1_500);
+  scanActivity("", "cleanup");
+  setTimeout(() => void drainQueuedScans(true), 500);
   setInterval(() => void drainQueuedScans(), RETRY_INTERVAL_MS);
 }
+
+export const completedScans = new WeakMap<ScanResult, SavedScan>();
 
 export async function scanMenuPages(
   pages: ScanPage[],
@@ -440,14 +534,10 @@ export async function scanMenuPages(
   // A resume timer can run between writing the queue entry and finishing OCR.
   activeJobs.add(scanSessionId);
   try {
-    const [job, verificationCrops] = await Promise.all([
+    const [, verificationCrops] = await Promise.all([
       persistQueuedScan(pages, targetLanguage, targetCurrency, scanSessionId),
       TEXT_FIRST_SCAN ? compactScanCrops(localPages, signal) : Promise.resolve([]),
     ]);
-
-    if (!job) {
-      return requestScan(pages, targetLanguage, targetCurrency, scanSessionId, signal, onProgress, verificationCrops, onPage);
-    }
 
     try {
       const result = await requestScan(
@@ -459,31 +549,38 @@ export async function scanMenuPages(
         onProgress,
         verificationCrops, onPage
       );
-      await removeQueuedJob(job.id);
+      const saved = createSavedScan(result, targetLanguage, scanSessionId);
+      await persistSavedScan(saved, true);
+      completedScans.set(result, saved);
+      scanActivity(scanSessionId, "ready", result.dishes.length);
+      await removeQueuedJob(scanSessionId);
       return result;
     } catch (error: any) {
-      if (error?.name === "AbortError" || signal?.aborted) {
+      if (signal?.aborted || (error?.name === "AbortError" && !signal)) {
         // Cancel means the user intentionally stopped this foreground scan. Do not
         // resurrect it later from the retry queue.
-        await removeQueuedJob(job.id);
+        await removeQueuedJob(scanSessionId);
         throw error;
       }
 
-      if (isRetryable(error)) {
-        await updateQueuedJob(job.id, (current) => ({
+      if (isRetryable(error) && (await getQueue()).some(item => item.id === scanSessionId)) {
+        await updateQueuedJob(scanSessionId, (current) => ({
           ...current,
           attemptCount: 1,
-          nextAttemptAt: Date.now() + retryDelay(1),
+          nextAttemptAt: Date.now() + 1000,
         }));
         throw new ScanError(
           "Menu saved. The connection is weak, so Tavue will continue automatically when it can reach the server.",
-          "scan_queued", undefined, job.id
+          "scan_queued", undefined, scanSessionId
         );
       }
 
-      await removeQueuedJob(job.id);
+      await removeQueuedJob(scanSessionId);
       throw error;
     }
+  } catch (error) {
+    if (!(error instanceof ScanError && error.queuedId)) scanActivity(scanSessionId, "stop");
+    throw error;
   } finally {
     activeJobs.delete(scanSessionId);
   }

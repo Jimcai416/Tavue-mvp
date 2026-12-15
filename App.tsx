@@ -43,7 +43,7 @@ function App() {
   useEffect(() => {
     void initLanguage();
     const sub = AppState.addEventListener("change", state => {
-      if (state === "active") { refreshSystemLanguage(); void drainQueuedScans(); }
+      if (state === "active") { refreshSystemLanguage(); void drainQueuedScans(true); }
     });
     return () => sub.remove();
   }, []);

@@ -316,6 +316,183 @@ test('live navigation ignores other tabs and never dismisses a finalized menu',(
 
 test('stream photo enqueue timing is independent of scanner lookup and rejects invalid durations', () => {
   assert.deepEqual(serverTimingLines('parse;dur=23400, reference;dur=0, photoqueue;dur=800'),
-    ['Server parse · 23.4 s', 'Photo lookup · 0.0 s', 'Photo queue · 0.8 s']);
+    ['Server parse · 23.4 s', 'Photo lookup · 0.0 s', 'Photo wait · 0.8 s']);
   assert.deepEqual(serverTimingLines('photoqueue;dur=-10, photoqueue;dur=invalid'), []);
+});
+
+import { DatabaseSync } from 'node:sqlite';
+import { ScanCoordinator } from '../worker/src/scan-account-stage-entry.mjs';
+import { StandardScanCoordinator } from '../worker/src/index.js';
+import { followScan } from '../src/lib/followScan.ts';
+
+// Real SQLite with the minimal Durable Object cursor/alarm interface, no network.
+function localStorageFixture() {
+  const db = new DatabaseSync(':memory:');
+  const work = [];
+  return {
+    storage: {
+      sql: {exec(query,...params) {
+        const rows = db.prepare(query).all(...params);
+        return {toArray:()=>rows};
+      }},
+      setAlarm: async () => {},
+    },
+    waitUntil(promise) {work.push(promise);},
+    wait: () => Promise.all(work),
+    db
+  };
+}
+const sid='scan-12345678-1234-4abc-a123-123456789abc';
+function taskRequest({owner=true, status=false, session=sid}={}) {
+  const headers={'x-tavue-client':'offline_fixture_123','x-scan-owner':owner?'1':'0',
+    'x-tavue-session':session, 'x-tavue-live':'rows-v1',accept:'application/x-ndjson'};
+  return status ? new Request('https://example.invalid/scan/status',{headers})
+    : new Request('https://example.invalid/scan',{method:'POST',headers,body:JSON.stringify({
+      images:[{base64:'QUJD',mediaType:'image/jpeg'}],targetLanguage:language,
+      scanSessionId:session,scanResultMode:'compact-first-v1',menuDietaryVersion:1
+    })});
+}
+function accountFixture(ctx, overrides={}) {
+  let reservations=0;
+  const state = {get:async()=>null,reserveForScan:async()=>{reservations++;return 'granted';}};
+  const runner=new ScanCoordinator(ctx,{SCAN_ACCOUNT_STATE:{getByName:()=>state},
+    SCAN_ACCOUNT_RATE:{limit:async()=>({success:true})},ANTHROPIC_API_KEY:'fixture',MODEL:'claude-haiku-5-5',...overrides});
+  return {runner,reservations:()=>reservations};
+}
+
+for (const owner of [true,false]) test('disconnect before final save, resume 63 rows once, owner='+owner,async t=>{
+  const ctx=localStorageFixture();
+  const {runner,reservations}=accountFixture(ctx);
+  let feed, calls=0;
+  const mock=new ReadableStream({start(c){feed=c;}});
+  t.mock.method(globalThis,'fetch',async (_,init)=>{
+    calls++;
+    const params=JSON.parse(init.body);
+    assert.equal(params.model,'claude-haiku-5-5');
+    assert.equal(params.output_config.effort,'low');
+    assert.equal(params.output_config.format.type,'json_schema');
+    return new Response(mock,{headers:{'content-type':'text/event-stream'}});
+  });
+  const r=await runner.fetch(taskRequest({owner}));
+  const reader=r.body.getReader();
+  const input=structuredClone(fixture);
+  input.s[0].r.push({...input.s[0].r[0],o:'Last dish',t:'最后一道菜'});
+  const enc=new TextEncoder();
+  feed.enqueue(enc.encode(delta(JSON.stringify(input))));
+  for(let i=0;i<63;i++) assert.equal(JSON.parse(new TextDecoder().decode((await reader.read()).value)).index,i);
+  await reader.cancel();
+  assert.equal((await runner.fetch(taskRequest({owner}))).status,409);
+  assert.equal((await runner.fetch(taskRequest({status:true}))).status,202);
+  feed.enqueue(enc.encode(end));feed.close();
+  await ctx.wait();
+  const back=await runner.fetch(taskRequest({status:true}));
+  assert.equal(back.status,200);
+  const confirmed=await back.json();
+  assert.equal(confirmed.dishes.length,63);
+  assert.equal(confirmed.dishes[62].translated_name,'最后一道菜');
+  assert.deepEqual(await (await runner.fetch(taskRequest({owner}))).json(),confirmed);
+  assert.equal(calls,1);
+  assert.equal(reservations(),owner?0:1);
+  const second=accountFixture(localStorageFixture()).runner;
+  assert.equal((await second.fetch(taskRequest({status:true}))).status,404);
+  assert.equal((await runner.fetch(taskRequest({status:true,session:"invalid"}))).status,400);
+  ctx.db.exec("UPDATE jobs SET deadline=0");
+  await runner.alarm();
+  assert.equal((await runner.fetch(taskRequest({status:true}))).status,410);
+  assert.equal(ctx.db.prepare("SELECT result FROM jobs").get().result,null);
+  assert.equal((await runner.fetch(taskRequest({owner}))).status,410);
+  assert.equal(calls,1);
+});
+
+test('concurrent session claims are atomic and failures do not repeat inference',async t=>{
+  const ctx=localStorageFixture();
+  const {runner}=accountFixture(ctx);
+  let calls=0;
+  t.mock.method(globalThis,'fetch',async()=>{calls++;throw new Error('offline');});
+  const two=await Promise.all([runner.fetch(taskRequest()),runner.fetch(taskRequest())]);
+  await ctx.wait();
+  assert.equal(calls,1);
+  assert.equal(two.filter(r=>r.status===200).length,1);
+  assert.equal((await runner.fetch(taskRequest({status:true}))).status,422);
+  assert.equal(calls,1);
+});
+
+test('model not available falls back to Haiku 4.5 with compatible settings only on denial',async t=>{
+  const {runner}=accountFixture(localStorageFixture());
+  const calls=[];
+  t.mock.method(globalThis,'fetch',async(_,init)=>{
+    const body=JSON.parse(init.body);
+    calls.push(body);
+    if (calls.length===1) return new Response(null,{status:404});
+    return new Response(delta(JSON.stringify(fixture))+end,{headers:{'content-type':'text/event-stream'}});
+  });
+  const data=await readScanStream(await runner.fetch(taskRequest()),()=>{});
+  assert.equal(data.headers.get("X-Tavue-Model"),"claude-haiku-4-5-20251001");
+  assert.equal((await data.json()).dishes.length,62);
+  assert.deepEqual(calls.map(c=>c.model),['claude-haiku-5-5','claude-haiku-4-5-20251001']);
+  assert.equal(calls[1].output_config.effort,undefined);
+});
+
+test('standard scan continues in the coordinator and replays without another request',async t=>{
+  const ctx=localStorageFixture();
+  const runner=new StandardScanCoordinator(ctx, {FEEDBACK:{get:async()=>null},
+    SCAN_BURST_LIMITER:{limit:async()=>({success:true})}, ANTHROPIC_API_KEY:'fixture'});
+  let calls=0;
+  t.mock.method(globalThis,'fetch',async()=>{
+    calls++;
+    return Response.json({content:[{type:'text',text:JSON.stringify({dishes:[{original_name:'Soup',translated_name:'汤',flags:[],ingredients:[]}]})}]});
+  });
+  const result=await runner.fetch(taskRequest());
+  assert.equal(result.status,200);
+  const recovered=await runner.fetch(taskRequest({status:true}));
+  assert.deepEqual(await recovered.json(),await result.json());
+  assert.equal(calls,1);
+});
+
+test('foreground resumes by lookup only, even with original connection suspended',async()=>{
+  let posts=0, reads=0, active, disposed=0;
+  const result=followScan(()=>{posts++;return new Promise(()=>{});},async()=>{
+    reads++;
+    return reads===1?new Response(null,{status:202}):Response.json({dishes:[{}]});
+  }, fn=>{active=fn;return ()=>disposed++;},undefined,1);
+  active();active();
+  assert.equal((await (await result).json()).dishes.length,1);
+  assert.deepEqual([posts,reads,disposed],[1,2,1]);
+});
+test('cold start and lost network only poll and never replay an image',async()=>{
+  let posts=0;
+  for(const upload of [undefined,async()=>{posts++;throw new Error('drop');}]) {
+    const result=await followScan(upload,async()=>Response.json({dishes:[{}]}),()=>()=>{},undefined,1);
+    assert.equal(result.status,200);
+  }
+  assert.equal(posts,1);
+});
+test('cancel stops resume and clears subscriptions',async()=>{
+  const ctl=new AbortController();
+  let released=0;
+  const result=followScan(undefined,()=>new Promise(()=>{}),()=>()=>released++,ctl.signal);
+  ctl.abort();
+  await assert.rejects(result,{name:'AbortError'});
+  assert.equal(released,1);
+});
+
+import { attachPhotoJob } from '../worker/src/photo-dispatch.ts';
+test('55 dishes on a separately deployed queue use the registered job and skip unsupported alias RPC', async () => {
+  const job = {id:'a'.repeat(64),images:Array.from({length:55},(_,i)=>i===3?'asset':null),pending:54};
+  let calls=0, aliases=0;
+  const result = await attachPhotoJob(true,async()=>{calls++;return job;},async()=>{
+    aliases++;throw new Error('unsupported RPC');
+  });
+  assert.equal(calls,1);
+  assert.equal(aliases,0);
+  assert.deepEqual(result,job);
+  assert.equal(result.images[3],'asset');
+});
+test('local photo enqueue recovers null and rejected dispatch without rerunning the scanner',async()=>{
+  for(const deferred of [async()=>null,async()=>{throw new Error('offline');}]) {
+    const result=await attachPhotoJob(false,async()=>({id:'registered'}),deferred);
+    assert.equal(result.id,'registered');
+  }
+  const result=await attachPhotoJob(false,async()=>assert.fail(),async()=>({id:'alias'}));
+  assert.equal(result.id,'alias');
 });
