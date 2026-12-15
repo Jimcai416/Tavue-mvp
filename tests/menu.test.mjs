@@ -289,6 +289,10 @@ test('live single-page scan enters with one dish and appends all 62 before final
   feed.enqueue(enc.encode(end));feed.close();
   const result=await finished;
   assert.equal(result.headers.get('X-Tavue-Scan-Mode'),'compact-live-v1');
+  const checkpoints = result.headers.get('Server-Timing');
+  const headersMs = Number(checkpoints.match(/modelheaders;dur=(\d+)/)[1]);
+  const firstMs = Number(checkpoints.match(/firstrow;dur=(\d+)/)[1]);
+  assert.ok(headersMs <= firstMs && firstMs <= Number(checkpoints.match(/parse;dur=(\d+)/)[1]));
   assert.equal(calls.length,1);
   assert.equal(saved.length,1);
   assert.deepEqual((await result.json()).dishes,frames[61].dishes);
@@ -495,4 +499,87 @@ test('local photo enqueue recovers null and rejected dispatch without rerunning 
   }
   const result=await attachPhotoJob(false,async()=>assert.fail(),async()=>({id:'alias'}));
   assert.equal(result.id,'alias');
+});
+
+import { formatPrintedPrice, parseMoney } from '../src/lib/printedPrice.ts';
+import { menuAudit } from '../src/lib/menuAudit.ts';
+import { compactPrompt } from '../worker/src/scan-compact.mjs';
+
+test('keep quantity pairs, unit denominators, unlabelled alternatives and market prices intact', () => {
+  const gbp = value => formatPrintedPrice(value, 'GBP', '£');
+  assert.equal(gbp('three 9 / six 17.5 / dozen 33'), 'three £9 / six £17.50 / dozen £33');
+  assert.equal(gbp('£8.5/100g'), '£8.50 / 100g');
+  assert.equal(gbp('6/9.5'), '£6 / £9.50');
+  assert.equal(gbp('Market price'), 'Market price');
+  assert.equal(gbp('3.5 per person'), '£3.50 per person');
+  assert.equal(gbp('€6.5 / €12'), '€6.5 / €12');
+  assert.equal(gbp('100g / 200g'), '100g / 200g');
+  assert.equal(formatPrintedPrice('9.5/100g', '', ''), 'Price 9.5 / 100g');
+  assert.equal(formatPrintedPrice('1,200', 'JPY', '¥'), '¥1,200');
+  assert.equal(parseMoney('€8,5'), 8.5);
+  assert.equal(parseMoney('$1,200'), 1200);
+});
+
+test('price column on the left of a three-column page supports fractional and unit prices in previews', () => {
+  const names = ['Roast roots', 'Herb salad', 'Grilled fish'];
+  const rows = names.flatMap((text,i) => [
+    {text,x:.04,y:.12+i*.05,width:.14,height:.02,confidence:.98},
+    {text:['8.5','11/13.5','9.5/100g'][i],x:.23,y:.12+i*.05,width:.07,height:.02,confidence:.98}
+  ]);
+  assert.deepEqual(previewNames(rows), names);
+  assert.deepEqual(previewNames(rows.slice(0,4)), []);
+});
+
+test('compact instructions distinguish shared sections, meal boxes and dish-specific extras', () => {
+  const prompt = compactPrompt('French');
+  assert.match(prompt,/shared EACH price/);
+  assert.match(prompt,/quantity\/price pairs/);
+  assert.match(prompt,/set meals even in footer boxes/);
+  assert.match(prompt,/dish-specific modifiers/);
+});
+
+test('dense synthetic menu keeps same-name rows by section and counts attached options separately', () => {
+  const sections = [4,2,11,9,4,4,5,9,14,2].map((size,i) => ({
+    o:'Section '+i, t:'Section '+i, r:Array.from({length:size},(_,j)=>({
+      o:'Choice '+j,t:'Choice '+j,p:i===6?'4':String(i+1),n:''
+    }))
+  }));
+  sections[1].r[0].p='three 9 / six 17 / dozen 32';
+  sections[3].r[0].p='7/100g';
+  sections[4].r[0].p='8/100g';
+  sections[7].r[0].a=[{o:'Add garnish',t:'Add garnish',p:'+1'}];
+  const {dishes}=expandCompactScan(expandLiveMenu({l:'en',c:'GBP',s:sections}),'GBP');
+  assert.equal(dishes.length,64);
+  assert.deepEqual(dishes.filter(d=>d.original_name==='Choice 0').slice(3,5).map(d=>d.price),['7/100g','8/100g']);
+  const view=menuAudit(dishes);
+  assert.match(view,/Rows · 64 · Attached options · 1/);
+  assert.match(view,/Unit prices · 2 · Multi-price · 1/);
+  assert.match(view,/Section 5 · 4\nSection 6 · 5/);
+  assert.match(view,/No job attached/);
+  assert.doesNotMatch(view,/Choice|garnish/);
+});
+
+test('menu audit separates queued, failed and available assets without revealing job identifiers', () => {
+  const job = {id:'private-token',images:['private-asset',null,null],pending:1,unavailable:1,states:['ready','queued','failed']};
+  const rows=[{},{},{}];
+  const view=menuAudit(rows,job);
+  assert.match(view,/Server images · 1 \/ 3/);
+  assert.match(view,/queued 1 · failed 1/);
+  assert.doesNotMatch(view,/private/);
+  assert.match(menuAudit(rows.slice(1),job),/mismatch/);
+});
+
+test('parse checkpoints are cumulative and omit malformed or unrelated values', () => {
+  assert.deepEqual(serverTimingLines('modelheaders;dur=2400, firstrow;dur=3400, secret;dur=10'),
+    ['Parse to model headers · 2.4 s','Parse to first row · 3.4 s']);
+  assert.deepEqual(serverTimingLines('modelheaders;dur=bad, firstrow;dur=-1'),[]);
+});
+
+import { mergePrintedNotes } from '../src/lib/printedMenuCopy.ts';
+test('out of order note batches preserve earlier translations and skip dishes with no note', () => {
+  const indices = [1,4,6];
+  const first = mergePrintedNotes(new Map(),indices,2,[{printed_note_translated:'柠檬'}]);
+  const next = mergePrintedNotes(first,indices,0,[{printed_note_translated:'葱'}, {printed_note_translated:' '}]);
+  assert.deepEqual([...first],[[6,'柠檬']]);
+  assert.deepEqual([...next],[[6,'柠檬'],[1,'葱']]);
 });

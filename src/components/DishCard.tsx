@@ -135,13 +135,16 @@ export default function DishCard({
           {!!convertedPrice && <Text style={styles.convertedPrice}>{convertedPrice}</Text>}
         </View>}
 
+        {!!dish.menu_addons?.length && !interimName && (
+          <Text style={styles.description}>{t("printedMenuAddons")} · {dish.menu_addons.length} ›</Text>
+        )}
         {personalRisk && (
           <View style={styles.riskBadge}>
             <Text style={styles.riskText}>{dietaryLabel(getUiLanguage(), "allergenWarning")}</Text>
           </View>
         )}
         {!!dish.printed_note && !personalRisk && !originalOnly && !interimName &&
-          <Text style={styles.description} numberOfLines={1}>{dish.printed_note_translated || dish.printed_note}</Text>}
+          <Text style={styles.description} numberOfLines={2}>{dish.printed_note_translated || dish.printed_note}</Text>}
         {dietFit && !personalRisk && (
           <Text style={[styles.dietNote, dietFit === "possible" && styles.dietPossible]}>
             {dietaryLabel(getUiLanguage(), dietFit)}
@@ -241,7 +244,7 @@ const createStyles = (colors: ThemeColors) => StyleSheet.create({
   originalName: { fontFamily: fonts.bodyBold, fontSize: 17, lineHeight: 23, color: colors.text },
   translatedName: { fontFamily: fonts.body, fontSize: 15, lineHeight: 19, color: colors.muted, marginTop: 3 },
   priceGroup: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", gap: 7, marginTop: 6 },
-  priceText: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.text, fontVariant: ["tabular-nums"] },
+  priceText: { flexShrink: 1, fontFamily: fonts.bodyBold, fontSize: 18, color: colors.text, fontVariant: ["tabular-nums"] },
   convertedPrice: { fontFamily: fonts.body, fontSize: 13, color: colors.muted },
   description: {
     fontFamily: fonts.body,

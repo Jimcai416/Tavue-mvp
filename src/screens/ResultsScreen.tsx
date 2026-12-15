@@ -23,7 +23,8 @@ import DishCard from "../components/DishCard";
 import DishDetailSheet from "../components/DishDetailSheet";
 import AccountSignInSheet from "../components/AccountSignInSheet";
 import DraggableSheet from "../components/DraggableSheet";
-import { usePendingDishPhotos, usePrioritizeDishPhoto } from "../components/GeneratedDishPhoto";
+import { menuAudit } from "../lib/menuAudit";
+import { useDishPhotoJob, usePrioritizeDishPhoto } from "../components/GeneratedDishPhoto";
 import GlassSurface, { EdgeGlass, scrollGlassOpacity } from "../components/GlassSurface";
 import OrderSheet from "../components/OrderSheet";
 import OrderCart, { OrderLine, orderTotals, originalOrderTotal, type ServerOrder } from "../components/OrderCart";
@@ -58,7 +59,7 @@ import {
 } from "../lib/installedMenuTranslation";
 import { offlineMenuLanguageCopy } from "../lib/offlineMenuLanguageCopy";
 import { cuisineTitle, polishMenuCopy } from "../lib/savedMenuCopy";
-import { presentTranslatedCopy, printedSourceLanguage } from "../lib/printedMenuCopy";
+import { mergePrintedNotes, presentTranslatedCopy, printedSourceLanguage } from "../lib/printedMenuCopy";
 import {
   canTranslateSavedMenu, menuLanguageCopy, originalMenuCopy, ORIGINAL_MENU, pickDishCopy,
   readSavedMenuLanguage, saveMenuLanguage, translateSavedMenu, type SavedLanguageView,
@@ -112,7 +113,8 @@ export default function ResultsScreen({
   const styles = useThemeStyles(createStyles);
   const t = useT();
   const reduceMotion = useReducedMotion();
-  const pendingPhotos = usePendingDishPhotos();
+  const photoJob = useDishPhotoJob();
+  const pendingPhotos = photoJob?.pending ?? 0;
   const insets = useSafeAreaInsets();
   const { contentWidth } = useAdaptiveLayout();
   const columns = contentWidth >= 700 ? 2 : 1;
@@ -218,11 +220,18 @@ export default function ResultsScreen({
       const stored = await readSavedMenuLanguage(key, notes.length, notes);
       if (controller.signal.aborted) return;
       const cached = stored?.translated[savedLanguage];
+      let partial = new Map<number, string>();
       const rows = cached ?? (await translateSavedMenu(
-        notes, printedSource, savedLanguage, controller.signal, undefined, { compact: true })).rows;
+        notes, printedSource, savedLanguage, controller.signal, undefined, {
+          compact: true,
+          onBatch(start, batch) {
+            if (controller.signal.aborted) return;
+            partial = mergePrintedNotes(partial, indices, start, batch);
+            setBaseNotes({ dishes: result.dishes, values: partial });
+          },
+        })).rows;
       if (controller.signal.aborted) return;
-      setBaseNotes({ dishes: result.dishes, values: new Map(rows.flatMap((row, index) =>
-        row.printed_note_translated ? [[indices[index], row.printed_note_translated] as const] : [])) });
+      setBaseNotes({ dishes: result.dishes, values: mergePrintedNotes(new Map(), indices, 0, rows) });
       if (!cached) void saveMenuLanguage(key, { choice: savedLanguage, translated: { [savedLanguage]: rows } }).catch(() => {});
     })().catch(() => { /* Keep clearly sourced original text if translation is unavailable. */ })
       .finally(() => clearTimeout(timer));
@@ -405,6 +414,7 @@ export default function ResultsScreen({
     const copy = displayDishes.get(line.dish);
     return copy ? { ...line, dish: { ...line.dish, translated_name: copy.translated_name } } : line;
   }), [order, displayDishes]);
+  const sourceLabel = printedSourceLanguage(result.menu_language) || result.menu_language || t("unknownLanguage");
   const timing = scanDiagnostics.get(result);
   const mode = timing?.find(line => /^(?:fast$|standard|compact-|text-first)/.test(line));
   const routeLabel = mode?.startsWith("standard") ? "Standard" : mode === "compact-fallback" ? "Retry" : mode ? "Fast" : "";
@@ -567,12 +577,15 @@ export default function ResultsScreen({
               <Pressable style={{flex:1,minHeight:44,justifyContent:"center"}} disabled={!!result.currency}
                 accessibilityRole={result.currency ? "text" : "button"} onPress={selectCurrency}>
               <Text style={[styles.compactMetaText,{flex:0}]}
-                accessibilityLabel={t("translatedFrom") + " " + (result.menu_language || t("unknownLanguage")) + ", " + t("pricesIn") + " " + currencyLabel}>
-                {[result.menu_language || t("unknownLanguage"), result.currency ? currencyLabel : (sourceCurrency || t("sourceCurrency"))+" ▾"].filter(Boolean).join(" · ")}
+                accessibilityLabel={t("translatedFrom") + " " + sourceLabel + ", " + t("pricesIn") + " " + currencyLabel}>
+                {[sourceLabel, result.currency ? currencyLabel : (sourceCurrency || t("sourceCurrency"))+" ▾"].filter(Boolean).join(" · ")}
               </Text>
               </Pressable>
               {timing && <Pressable testID="tavue.scan.timing" accessibilityRole="button"
-                onPress={() => Alert.alert("Tavue · Scan", timing.join("\n"))}
+                onPress={() => Alert.alert("Tavue · Scan", timing.join("\n"), [
+                  { text: "Menu & photos", onPress: () => Alert.alert("Tavue · Menu", menuAudit(result.dishes, photoJob)) },
+                  { text: "OK" },
+                ])}
                 style={{minHeight:44,justifyContent:"center",paddingHorizontal:10}}>
                 <Text style={styles.timingText}>
                   {routeLabel ? routeLabel + " · " : ""}{timing.find(line => line.startsWith("Total · "))?.slice(8) || "Scan"} ›
@@ -588,7 +601,7 @@ export default function ResultsScreen({
               <View style={styles.menuMetaBlock}>
                 <Text style={styles.menuMetaLabel}>{t("translatedFrom")}</Text>
                 <Text style={styles.menuMetaValue}>
-                  {result.menu_language || t("unknownLanguage")}
+                  {sourceLabel}
                   {sourceCurrency ? ` · ${sourceCurrency}` : ""}
                 </Text>
               </View>

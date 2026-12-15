@@ -568,6 +568,7 @@ async function scan(request, env, clientId, cors) {
             const partial = expandCompactScan({...header,s:[{...section,r:[expandLiveRow(row)]}]},currency);
             const dish = partial.dishes[0];
             sanitizeMenuDietary(dish, dietaryMenu);
+            if (index === 0) telemetry.firstRowMs = Math.max(0, Date.now() - parseStartedAt);
             emit({type:"dish",index,dish,currency:partial.currency,language:partial.menu_language});
           } : undefined
         );
@@ -659,7 +660,14 @@ async function scan(request, env, clientId, cors) {
     });
     const headers = textFirstAvailable(env)
       ? {
-        ...scanTimingHeaders(cors, { parse: parseMs, reference: photoMs, recovery: Date.now() - recoveryStartedAt }),
+        ...scanTimingHeaders(cors, {
+          parse: parseMs, reference: photoMs, recovery: Date.now() - recoveryStartedAt,
+          // Cumulative checkpoints, both measured from the start of parsing.
+          ...(live && parsed.details_pending && telemetry.modelHeadersAt !== undefined
+            ? { modelheaders: Math.max(0, telemetry.modelHeadersAt - parseStartedAt) } : {}),
+          ...(live && parsed.details_pending && telemetry.firstRowMs !== undefined
+            ? { firstrow: telemetry.firstRowMs } : {}),
+        }),
         "X-Tavue-Scan-Mode": parsed.details_pending ? (parallel ? "compact-parallel-v1" : live ? "compact-live-v1" : progressive ? "compact-stream-v1" : compactMode) : compactRequested ? "compact-fallback" : TEXT_FIRST_MODE,
         ...(/^claude-[a-z0-9-]{3,60}$/.test(telemetry.model ?? "") ? {"X-Tavue-Model":telemetry.model} : {}),
         ...(Number.isFinite(telemetry.outputTokens) ? { "X-Tavue-Model-Output-Tokens": String(telemetry.outputTokens) } : {}),
@@ -767,6 +775,7 @@ async function parseMenu(
     res = await sendModel(model);
   }
   telemetry.model = model;
+  if (onRow) telemetry.modelHeadersAt = Date.now();
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
     throw new Error(`Claude API ${res.status}: ${detail.slice(0, 200)}`);

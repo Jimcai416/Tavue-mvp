@@ -54,3 +54,17 @@ export function presentTranslatedCopy(dish: Dish, copy: DishCopy): Dish {
       : {}),
   };
 }
+
+// Note translation batches exclude dishes without notes and may finish out of order.
+export function mergePrintedNotes(
+  previous: ReadonlyMap<number, string>, indices: readonly number[], start: number,
+  batch: readonly Pick<DishCopy, "printed_note_translated">[],
+) {
+  const next = new Map(previous);
+  batch.forEach((copy, offset) => {
+    const index = indices[start + offset];
+    const note = copy.printed_note_translated?.trim();
+    if (index !== undefined && note) next.set(index, note);
+  });
+  return next;
+}
