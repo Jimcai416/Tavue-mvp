@@ -1,3 +1,4 @@
+import { availableSlots, backOffPhotos, photoSlots, type PhotoPressure } from "./photo-capacity";
 import { attachPhotoJob } from "./photo-dispatch";
 import { emptyPhotoReason, retryPhoto } from "./photo-retry";
 import { DurableObject } from "cloudflare:workers";
@@ -17,6 +18,7 @@ type Env = {
   FAST_SCAN_AUTH_CHANNEL?: string;
   SCAN_UPSTREAM?: string;
   GEMINI_ORIGIN?: string;
+  PHOTO_PARALLELISM?: string;
 };
 
 type Status = "queued" | "running" | "ready" | "failed" | "limit";
@@ -28,7 +30,9 @@ const MODEL = "gemini-3.1-flash-lite-image";
 const DAILY_ATTEMPTS = 400;
 // Reserve $0.04 per 1K image request, including text and retries.
 const MONTHLY_ATTEMPTS = 5_000;
-const PARALLEL_IMAGES = 3;
+// A short boost for new first-screen rows. Explicit taps still win.
+const FIRST_SCREEN_MS = 20_000;
+const FIRST_SCREEN_ROWS = 4;
 const PRIORITY_TTL_MS = 75_000;
 const REFILL_WINDOW_MS = 45_000;
 const LEASE_MS = 80_000;
@@ -49,6 +53,14 @@ async function photoKey(dish: Candidate) {
     MODEL, normalizeDishName(dish.name), normalizeDishName(dish.query),
     [...new Set(dish.ingredients.map(normalizeDishName))].sort(),
   ]));
+}
+
+class GeminiFailure extends Error {
+  retryAfter: string | null;
+  constructor(response: Response) {
+    super("gemini_http_" + response.status);
+    this.retryAfter = response.headers.get("Retry-After");
+  }
 }
 
 async function generate(env: Env, dish: Candidate) {
@@ -72,7 +84,7 @@ async function generate(env: Env, dish: Candidate) {
   });
   if (!response.ok) {
     await response.body?.cancel();
-    throw new Error(`gemini_http_${response.status}`);
+    throw new GeminiFailure(response);
   }
   const data = await response.json() as {
     promptFeedback?: { blockReason?: string };
@@ -88,6 +100,7 @@ async function generate(env: Env, dish: Candidate) {
 export class PhotoQueue extends DurableObject<Env> {
   private readonly storage = this.ctx.storage;
   private readonly sql = this.storage.sql;
+  private readonly maxSlots = photoSlots(this.env.PHOTO_PARALLELISM);
   private drain: Promise<void> | undefined;
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -104,6 +117,9 @@ export class PhotoQueue extends DurableObject<Env> {
       );
       CREATE INDEX IF NOT EXISTS photo_queue ON photos (status, created);
       CREATE TABLE IF NOT EXISTS photo_attempt_retries (key TEXT PRIMARY KEY);
+      CREATE TABLE IF NOT EXISTS photo_pressure (
+        id INTEGER PRIMARY KEY, pause_until INTEGER NOT NULL, reduced_until INTEGER NOT NULL, slots INTEGER NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS attempts (id TEXT PRIMARY KEY, count INTEGER NOT NULL);
     `);
     if (!this.sql.exec<{ name: string }>("PRAGMA table_info(photos)").toArray().some(({ name }) => name === "priority_until")) {
@@ -134,7 +150,8 @@ export class PhotoQueue extends DurableObject<Env> {
         }
         const key = keys[index];
         const prompt = JSON.stringify(dish);
-        this.sql.exec("INSERT OR IGNORE INTO photos (key, status, prompt, created) VALUES (?, 'queued', ?, ?)", key, prompt, now);
+        this.sql.exec("INSERT OR IGNORE INTO photos (key, status, prompt, created, priority_until) VALUES (?, 'queued', ?, ?, ?)",
+          key, prompt, now, index < FIRST_SCREEN_ROWS ? now + FIRST_SCREEN_MS : 0);
         // A fresh scan can recover a previous unavailable picture once.
         const retry = this.sql.exec(
           "INSERT OR IGNORE INTO photo_attempt_retries SELECT key FROM photos WHERE key = ? AND status = 'failed' RETURNING key", key,
@@ -170,8 +187,9 @@ export class PhotoQueue extends DurableObject<Env> {
     if (await digest(JSON.stringify([client, keys])) !== id) return false;
     const key = keys[index];
     if (!key) return false;
-    this.sql.exec("UPDATE photos SET priority_until = ? WHERE key = ? AND status = 'queued' AND priority_until = 0",
-      Date.now() + PRIORITY_TTL_MS, key);
+    const now = Date.now();
+    this.sql.exec("UPDATE photos SET priority_until = ? WHERE key = ? AND status = 'queued' AND priority_until <= ?",
+      now + PRIORITY_TTL_MS, key, now + FIRST_SCREEN_MS);
     return true;
   }
 
@@ -217,6 +235,10 @@ export class PhotoQueue extends DurableObject<Env> {
     return this.sql.exec<{ count: number }>("SELECT count FROM attempts WHERE id = ?", id).toArray()[0]?.count ?? 0;
   }
 
+  private pressure(): PhotoPressure | undefined {
+    return this.sql.exec<PhotoPressure>("SELECT pause_until, reduced_until, slots FROM photo_pressure WHERE id = 1").toArray()[0];
+  }
+
   private claimPhoto() {
     const now = Date.now();
     const day = new Date(now).toISOString().slice(0, 10);
@@ -224,10 +246,16 @@ export class PhotoQueue extends DurableObject<Env> {
     return this.storage.transactionSync(() => {
       if (this.attemptCount(day) >= DAILY_ATTEMPTS || this.attemptCount(month) >= MONTHLY_ATTEMPTS) return null;
       const active = this.sql.exec<{ count: number }>("SELECT count(*) AS count FROM photos WHERE status = 'running'").one().count;
-      if (active >= PARALLEL_IMAGES) return null;
+      if (active >= availableSlots(this.maxSlots, this.pressure(), now)) return null;
       const photo = this.sql.exec<PhotoRow>(
-        "SELECT key, status, prompt, asset FROM photos WHERE status = 'queued' AND created <= ? ORDER BY CASE WHEN priority_until > ? THEN priority_until ELSE 0 END DESC, created, rowid LIMIT 1",
-        now, now,
+        // A tap takes precedence. Aged rows join the first-screen tier so
+        // continuous new arrivals cannot starve the end of an earlier menu.
+        `SELECT key, status, prompt, asset FROM photos WHERE status = 'queued' AND created <= ?
+          ORDER BY CASE
+            WHEN priority_until > ? AND priority_until > created + ? THEN 2
+            WHEN created <= ? OR priority_until > ? THEN 1
+            ELSE 0 END DESC, created, rowid LIMIT 1`,
+        now, now, FIRST_SCREEN_MS, now - PRIORITY_TTL_MS, now,
       ).toArray()[0];
       if (!photo) return null;
       for (const id of [month, day]) this.sql.exec(
@@ -254,7 +282,7 @@ export class PhotoQueue extends DurableObject<Env> {
           await this.generatePhoto(photo);
         }
       };
-      await Promise.all(Array.from({ length: PARALLEL_IMAGES }, slot));
+      await Promise.all(Array.from({ length: this.maxSlots }, slot));
     }
 
     // Recheck after deleting: enqueues can interleave with the storage await.
@@ -276,20 +304,30 @@ export class PhotoQueue extends DurableObject<Env> {
           ? Date.parse(`${day}T00:00:00Z`) + 86_400_000
           : active ? Math.max(next.created, active.started + LEASE_MS) : next.created
       : Infinity;
-    const wakeAt = Math.min(readyAt, active ? active.started + LEASE_MS : Infinity);
+    const pauseUntil = this.pressure()?.pause_until ?? 0;
+    const wakeAt = Math.min(Math.max(readyAt, pauseUntil), active ? active.started + LEASE_MS : Infinity);
     if (Number.isFinite(wakeAt)) await this.storage.setAlarm(Math.max(wallTime + 150, wakeAt));
   }
 
   private async generatePhoto({ key, prompt }: PhotoRow) {
     try {
+      const started = Date.now();
       const { mime, bytes } = await generate(this.env, JSON.parse(prompt));
+      const generated = Date.now();
       const asset = crypto.randomUUID();
       await this.env.PHOTO_ASSETS.put(asset, bytes, { httpMetadata: { contentType: mime } });
       this.sql.exec("UPDATE photos SET status = 'ready', asset = ?, mime = ?, image = ?, prompt = '' WHERE key = ?",
         asset, mime, null, key);
+      console.info(JSON.stringify({ event: "photo_ready", generationMs: generated - started, saveMs: Date.now() - generated }));
     } catch (error) {
       const reason = error instanceof Error && /^gemini_[a-z_0-9]+$/.test(error.message) ? error.message : "image_request_failed";
       this.storage.transactionSync(() => {
+        if (reason === "gemini_http_429" || reason === "gemini_http_503") {
+          const limits = backOffPhotos(this.maxSlots, this.pressure(), Date.now(),
+            error instanceof GeminiFailure ? error.retryAfter : null);
+          this.sql.exec("INSERT OR REPLACE INTO photo_pressure (id, pause_until, reduced_until, slots) VALUES (1, ?, ?, ?)",
+            limits.pause_until, limits.reduced_until, limits.slots);
+        }
         const canRetry = retryPhoto(reason);
         const retry = canRetry && this.sql.exec("INSERT OR IGNORE INTO photo_attempt_retries VALUES (?) RETURNING key", key).toArray().length;
         console.warn(JSON.stringify({ event: "preview_image_failed", reason, retry: Boolean(retry) }));

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useCallback, useEffect, useMemo, useState } from "react";
-import { watchPhotos, downloadDelays } from "../lib/photoRefresh";
+import { watchPhotos, downloadDelays, initialPhotoJob } from "../lib/photoRefresh";
 import { AppState, Image, StyleSheet, Text, View } from "react-native";
 import type { ImageProps, ImageResizeMode, ImageSourcePropType, StyleProp, ViewStyle } from "react-native";
 import type { Dish, DishPhotoState, PhotoJob } from "../types";
@@ -79,7 +79,7 @@ export function GeneratedDishPhotoProvider({ dishes, job, children }: React.Prop
 }>) {
   const [latest, setLatest] = useState<PhotoJob>();
   const french = useMemo(() => hasFrenchIllustrations(dishes), [dishes]);
-  const status = latest && latest.id === job?.id ? latest : job ? recentJobs.get(job.id) ?? job : undefined;
+  const status = latest && latest.id === job?.id ? latest : job ? initialPhotoJob(job, recentJobs.get(job.id)) : undefined;
   const assets = status?.images;
   const states = useMemo(() => {
     const result = new Map<Dish, DisplayPhotoState>();
@@ -111,7 +111,7 @@ export function GeneratedDishPhotoProvider({ dishes, job, children }: React.Prop
   useEffect(() => {
     if (!job) return;
     const cached = recentJobs.get(job.id);
-    const initial = job.pending ? cached ?? job : job;
+    const initial = initialPhotoJob(job, cached);
     setLatest(initial);
     const watcher = watchPhotos(initial, dishes.length, getPhotoJobStatus, snapshot => {
       remember(snapshot);
