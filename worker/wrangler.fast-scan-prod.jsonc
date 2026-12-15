@@ -7,9 +7,10 @@
   "compatibility_date": "2026-12-09",
   "workers_dev": true,
   "preview_urls": false,
-  "vars": { "SCAN_ACCOUNT_CHANNEL": "production", "SCAN_PHOTO_REWARDS": "false" },
+  "vars": { "MODEL": "claude-haiku-5-5", "SCAN_ACCOUNT_CHANNEL": "production", "SCAN_PHOTO_REWARDS": "false" },
+  "migrations": [{ "tag": "scan-jobs-v1", "new_sqlite_classes": ["ScanCoordinator"] }],
   "durable_objects": {
-    "bindings": [{ "name": "SCAN_ACCOUNT_STATE", "class_name": "ScanAccountStageState", "script_name": "tavue-fast-scan-prod-state" }]
+    "bindings": [{ "name": "SCAN_COORDINATOR", "class_name": "ScanCoordinator" }, { "name": "SCAN_ACCOUNT_STATE", "class_name": "ScanAccountStageState", "script_name": "tavue-fast-scan-prod-state" }]
   },
   "d1_databases": [{ "binding": "SCAN_PHOTO_REVIEW_DB", "database_name": "tavue-photo-review-private", "database_id": "fbba0c84-707c-4f59-91eb-c3b817454742" }],
   "ratelimits": [{ "name": "SCAN_ACCOUNT_RATE", "namespace_id": "120261287", "simple": { "limit": 3, "period": 60 } }]

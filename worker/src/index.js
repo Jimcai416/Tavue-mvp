@@ -1,3 +1,4 @@
+import { ScanJobs } from "./scan-jobs.mjs";
 import { mergeScanPages, COMPACT_SCAN_MODE, COMPACT_CROPS_MODE, COMPACT_SCAN_SCHEMA, compactPrompt, expandCompactScan, sanitizeCompactCrops } from "./scan-compact.mjs";
 import { LIVE_SCAN_SCHEMA, expandLiveMenu, expandLiveRow } from "./scan-compact.mjs";
 import { readCompactProgress } from "./scan-progress.mjs";
@@ -17,9 +18,7 @@ import { menuDietaryRules, menuDietarySchema, sanitizeMenuDietary } from "./menu
 //   GOOGLE_CSE_CX       optional — Programmable Search Engine ID (image search on)
 // KV binding (optional but recommended): DISH_IMAGES
 
-// Haiku: ~3-4x faster than Sonnet for extraction tasks like this.
-// Override per-deploy with `wrangler secret put MODEL` if quality needs a bump
-// (e.g. back to "claude-sonnet-4-20250514").
+// The account Worker forwards its own MODEL. Keep the standard default and access-denial fallback explicit.
 const DEFAULT_MODEL = "claude-haiku-4-5-20251001";
 const MAX_DISHES = 160;
 const MAX_TOKENS = 32000;
@@ -136,9 +135,34 @@ ${dietaryMenu ? menuDietarySchema : ""}      "worth_it": string | null,
   ]
 }`;
 
+// Anonymous jobs use the installation ID plus an unguessable session ID.
+// The authenticated endpoint has a separate object namespace and authorization.
+export class StandardScanCoordinator {
+  constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
+    this.jobs = new ScanJobs(ctx);
+  }
+  fetch(request) {
+    if (request.method === "GET") return this.jobs.lookup(request.headers.get("x-tavue-session"));
+    const scoped = Object.assign(Object.create(this.env), { SCAN_JOBS: this.jobs, SCAN_CONTEXT: this.ctx });
+    const work = handleRequest(request, scoped);
+    this.ctx.waitUntil(work.then(() => {}, () => {}));
+    return work;
+  }
+  alarm() { return this.jobs.alarm(); }
+}
+
 export default {
   async fetch(request, env) {
     try {
+      const path = new URL(request.url).pathname;
+      if (env.STANDARD_JOBS && ((path === "/scan/status" && request.method === "GET") ||
+          (path === "/scan" && request.method === "POST" && request.headers.get("x-tavue-jobs") === "v1"))) {
+        const client = readClientId(request);
+        if (!client) return json({ code: "client_id_required" }, 400, corsHeaders());
+        return await env.STANDARD_JOBS.getByName(client).fetch(request);
+      }
       return await handleRequest(request, env);
     } catch {
       console.error(JSON.stringify({ type: "worker_error", code: "unhandled" }));
@@ -409,7 +433,12 @@ async function scan(request, env, clientId, cors) {
     : safeSessionId
       ? `scan-result:${clientHash}:${safeSessionId}${dietaryMenu ? ":diet-v1" : ""}`
       : null;
-  if (sessionKey && limitStore) {
+  const jobs = safeSessionId && env.SCAN_JOBS;
+  if (jobs) {
+    const existing = jobs.lookup(safeSessionId, false);
+    if (existing) return existing;
+  }
+  if (sessionKey && limitStore && (!jobs || !request.headers.has("x-tavue-jobs"))) {
     const cachedResult = await limitStore.get(sessionKey);
     if (cachedResult) {
       const mode = !compactRequested ? TEXT_FIRST_MODE :
@@ -464,6 +493,10 @@ async function scan(request, env, clientId, cors) {
     if (admission !== "granted") return json({ code: "fast_scan_auth_unavailable" }, 503, cors);
   }
 
+  if (jobs) {
+    const conflict = await jobs.claim(safeSessionId);
+    if (conflict) return conflict;
+  }
   // Negotiate after authentication, replay and admission. Old clients and
   // old photo proxies never receive a stream. A single page uses the
   // same model response for provisional titles and the complete menu.
@@ -473,7 +506,17 @@ async function scan(request, env, clientId, cors) {
   const parallel = compactRequested && textFirst && images.length === 2 &&
     !verificationCrops.length && env.SCAN_PARALLEL === true &&
     request.headers.get("accept") === "application/x-ndjson";
-  if (!parallel && !progressive) return finishScan();
+  async function execute(emit) {
+    try {
+      const response = await finishScan(emit);
+      if (!response.ok && jobs) jobs.fail(safeSessionId);
+      return response;
+    } catch (error) {
+      if (jobs) jobs.fail(safeSessionId);
+      throw error;
+    }
+  }
+  if (!parallel && !progressive) return execute();
   const stream = new ReadableStream({
     async start(controller) {
       const encoder = new TextEncoder();
@@ -484,11 +527,13 @@ async function scan(request, env, clientId, cors) {
         catch { disconnected = true; }
       };
       try {
-        const reply = await finishScan(emit);
+        const running = execute(emit);
+        env.SCAN_CONTEXT?.waitUntil(running.then(() => {}, () => {}));
+        const reply = await running;
         emit({type:"result",status:reply.status,body:await reply.json(),
-          timing:reply.headers.get("Server-Timing"),mode:reply.headers.get("X-Tavue-Scan-Mode")});
+          model:reply.headers.get("X-Tavue-Model"),timing:reply.headers.get("Server-Timing"),mode:reply.headers.get("X-Tavue-Scan-Mode")});
       } catch { emit({type:"result",status:502,body:{code:"scan_failed"}}); }
-      finally { if (!disconnected) controller.close(); }
+      finally { if (!disconnected) { try { controller.close(); } catch { /* reader cancelled */ } } }
     }
   });
   return new Response(stream,{headers:{...cors,"content-type":"application/x-ndjson","cache-control":"no-store"}});
@@ -528,6 +573,10 @@ async function scan(request, env, clientId, cors) {
         );
       }
     } catch (firstError) {
+      // A transport interruption is not evidence that a second parse is needed.
+      if (jobs && !parallel && !(firstError instanceof SyntaxError) && !/^invalid_(compact|progress_header)/.test(firstError?.message ?? "")) {
+        return json({ code: "scan_failed" }, 502, cors);
+      }
       if (firstError?.message === "staging_model_budget") {
         return json({ error: "Today's beta scan allowance is used up. Existing menus still open.", code: "staging_model_budget" }, 429, cors);
       }
@@ -598,7 +647,9 @@ async function scan(request, env, clientId, cors) {
     parsed.page_count = images.length;
 
     const recoveryStartedAt = Date.now();
-    if (sessionKey && limitStore) {
+    if (jobs) {
+      jobs.complete(safeSessionId, parsed);
+    } else if (sessionKey && limitStore) {
       await limitStore.put(sessionKey, JSON.stringify(parsed), { expirationTtl: SCAN_RECOVERY_TTL });
     }
 
@@ -610,6 +661,7 @@ async function scan(request, env, clientId, cors) {
       ? {
         ...scanTimingHeaders(cors, { parse: parseMs, reference: photoMs, recovery: Date.now() - recoveryStartedAt }),
         "X-Tavue-Scan-Mode": parsed.details_pending ? (parallel ? "compact-parallel-v1" : live ? "compact-live-v1" : progressive ? "compact-stream-v1" : compactMode) : compactRequested ? "compact-fallback" : TEXT_FIRST_MODE,
+        ...(/^claude-[a-z0-9-]{3,60}$/.test(telemetry.model ?? "") ? {"X-Tavue-Model":telemetry.model} : {}),
         ...(Number.isFinite(telemetry.outputTokens) ? { "X-Tavue-Model-Output-Tokens": String(telemetry.outputTokens) } : {}),
       }
       : scanTimingHeaders(cors, { parse: parseMs, reference: photoMs, recovery: Date.now() - recoveryStartedAt });
@@ -666,7 +718,7 @@ async function parseMenu(
   if (env.SCAN_MODEL_BUDGET && !(await env.SCAN_MODEL_BUDGET.reserve())) {
     throw new Error("staging_model_budget");
   }
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
+  const sendModel = model => fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -674,12 +726,15 @@ async function parseMenu(
       "anthropic-version": "2023-06-01",
     },
     body: JSON.stringify({
-      model: env.MODEL || DEFAULT_MODEL,
+      model,
       max_tokens: MAX_TOKENS,
       ...(onTitles ? {stream: true} : {}),
       system: compact ? compactPrompt(lang, verificationCrops.length > 0) +
         (onRow ? " For this response omit a, f, d and m ONLY when empty. Include every printed modifier, marker, dietary and allergen clue as specified. Keep n even when empty." : "") : systemPrompt(lang, targetCurrency, dietaryMenu, env.SCAN_TEXT_FIRST_ONLY === "true"),
-      ...(compact ? { output_config: { format: { type: "json_schema", schema: onRow ? LIVE_SCAN_SCHEMA : COMPACT_SCAN_SCHEMA } } } : {}),
+      ...((compact || model === "claude-haiku-5-5") ? { output_config: {
+        ...(model === "claude-haiku-5-5" ? { effort: "low" } : {}),
+        ...(compact ? { format: { type: "json_schema", schema: onRow ? LIVE_SCAN_SCHEMA : COMPACT_SCAN_SCHEMA } } : {}),
+      } } : {}),
       messages: [
         {
           role: "user",
@@ -703,6 +758,15 @@ async function parseMenu(
     }),
   });
 
+  let model = env.MODEL || DEFAULT_MODEL;
+  let res = await sendModel(model);
+  // A model access denial occurs before inference. Never replay on a timeout.
+  if (model === "claude-haiku-5-5" && [403, 404].includes(res.status)) {
+    await res.body?.cancel();
+    model = DEFAULT_MODEL;
+    res = await sendModel(model);
+  }
+  telemetry.model = model;
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
     throw new Error(`Claude API ${res.status}: ${detail.slice(0, 200)}`);
@@ -982,7 +1046,8 @@ export function privacyPage(env, geminiEnabled = false) {
 <p>Tavue helps people understand restaurant menus. This policy explains the limited data used to provide and improve Tavue.</p>
 
 <h2>Menu scans</h2>
-<p>When you choose to scan, the menu photo is sent securely to Tavue’s Cloudflare-hosted service and then to Anthropic’s commercial API for menu recognition and translation. Tavue does not save the menu photo in its own storage. Anthropic normally deletes API inputs and outputs within 30 days, subject to limited safety, legal, and contractual exceptions.</p>
+<p>When you choose to scan, the menu photo is sent securely to Tavue’s Cloudflare-hosted service and then to Anthropic’s commercial API for menu recognition and translation. The scan service does not store the original menu photo. Your device can temporarily keep a compressed copy while a scan is pending. Anthropic normally deletes API inputs and outputs within 30 days, subject to limited safety, legal, and contractual exceptions.</p>
+<p>For scans that support recovery, the service makes the completed menu available for 15 minutes. It retains a task identifier and status for up to 48 hours to avoid repeating the scan. A Live Activity can display elapsed time and an item count on your Lock Screen.</p>
 <p>The resulting menu is returned to your device. Recent-menu history is stored locally on your device. To find representative dish images, Tavue may send short food-name search queries—not the menu photo or your identifier—to Brave Search or Google Programmable Search.</p>
 ${geminiEnabled ? "<p>For missing dish illustrations, Tavue sends dish names and food details to Google’s paid Gemini API. Tavue does not send the original menu photo or your installation identifier to Gemini. Generated illustrations and dish-matching information are stored by Tavue on Cloudflare so the same dishes can reuse an existing illustration. This also applies when you scan with the Tavue App Clip.</p>" : ""}
 

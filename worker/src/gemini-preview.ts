@@ -92,6 +92,7 @@ export class PhotoQueue extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS photo_alias (alias TEXT PRIMARY KEY, job TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, keys_json TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS menu_photos (
         menu TEXT NOT NULL, name TEXT NOT NULL, key TEXT NOT NULL, PRIMARY KEY (menu, name)
@@ -146,7 +147,22 @@ export class PhotoQueue extends DurableObject<Env> {
     return { id, ...this.status(id) };
   }
 
+  async enqueueDeferred(client: string, candidates: (Candidate | null)[], names: string[], alias: string) {
+    if (!JOB_ID.test(alias)) throw new Error("invalid_photo_alias");
+    const known = this.resolveAlias(alias);
+    if (known !== alias) return this.status(known);
+    const job = await this.enqueue(client, candidates, names);
+    if (!job) return null;
+    this.sql.exec("INSERT OR IGNORE INTO photo_alias VALUES (?, ?)", alias, job.id);
+    return this.status(alias);
+  }
+
+  private resolveAlias(id: string) {
+    return this.sql.exec<{job: string}>("SELECT job FROM photo_alias WHERE alias = ?", id).toArray()[0]?.job ?? id;
+  }
+
   async prioritize(client: string, id: string, index: number) {
+    id = this.resolveAlias(id);
     const row = this.sql.exec<{ keys_json: string }>("SELECT keys_json FROM jobs WHERE id = ?", id).toArray()[0];
     if (!row) return false;
     const keys = JSON.parse(row.keys_json) as (string | null)[];
@@ -159,6 +175,7 @@ export class PhotoQueue extends DurableObject<Env> {
   }
 
   status(id: string): PhotoJobStatus | null {
+    id = this.resolveAlias(id);
     const row = this.sql.exec<{ keys_json: string }>("SELECT keys_json FROM jobs WHERE id = ?", id).toArray()[0];
     if (!row) return null;
     const keys = JSON.parse(row.keys_json) as (string | null)[];
@@ -293,7 +310,7 @@ function json(data: unknown, status = 200) {
 }
 
 export default {
-  async fetch(request: Request, env: Env) {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext) {
     const path = new URL(request.url).pathname;
     const photosConfigured = Boolean(env.GEMINI_API_KEY) || env.USE_BOUND_PHOTO_QUEUE === "true";
     if (request.method === "OPTIONS") return new Response(null, { headers: env.FORWARD_FAST_SCAN_AUTH === "true"
@@ -305,9 +322,10 @@ export default {
       return new Response(privacyPage(env, true), { headers: { "content-type": "text/html; charset=utf-8" } });
     }
     const queue = env.PHOTO_QUEUE.getByName("testflight");
-    if (request.method === "POST" && path === "/scan") {
+    const resume = request.method === "GET" && path === "/scan/status";
+    if (resume || (request.method === "POST" && path === "/scan")) {
       const client = request.headers.get("x-tavue-client") ?? "";
-      if (!CLIENT_ID.test(client) || !request.body) return json({ code: "invalid_scan_request" }, 400);
+      if (!CLIENT_ID.test(client) || (!resume && !request.body)) return json({ code: "invalid_scan_request" }, 400);
       if (Number(request.headers.get("content-length")) > MAX_SCAN_BYTES) return json({ code: "scan_too_large" }, 413);
       const authorization = request.headers.get("authorization");
       const scanHeaders = new Headers({ "content-type": "application/json", "x-tavue-client": client });
@@ -322,20 +340,26 @@ export default {
         if (request.headers.get("x-tavue-live") === "rows-v1") scanHeaders.set("x-tavue-live","rows-v1");
         if (request.headers.get("accept") === "application/x-ndjson") scanHeaders.set("accept","application/x-ndjson");
       }
+      if (request.headers.get("x-tavue-jobs") === "v1") scanHeaders.set("x-tavue-jobs", "v1");
+      if (resume) {
+        const session = request.headers.get("x-tavue-session") ?? "";
+        if ((env.SCAN_UPSTREAM && !scanHeaders.has("authorization")) || !/^scan-[a-z0-9-]{8,64}$/i.test(session)) return json({code:"invalid_session"},400);
+        scanHeaders.set("x-tavue-session", session);
+      }
       const scanRequest = {
-        method: "POST", body: request.body, redirect: "manual",
+        method: resume ? "GET" : "POST", body: resume ? undefined : request.body, redirect: "manual",
         headers: scanHeaders,
       } satisfies RequestInit;
       let upstream: Response;
       try {
         upstream = env.SCAN_UPSTREAM
-          ? await fetch(env.SCAN_UPSTREAM, scanRequest)
-          : await env.SCAN_API.fetch(new Request(PRODUCTION_SCAN, scanRequest));
+          ? await fetch(env.SCAN_UPSTREAM + (resume ? "/status" : ""), scanRequest)
+          : await env.SCAN_API.fetch(new Request(PRODUCTION_SCAN + (resume ? "/status" : ""), scanRequest));
       } catch (error) {
         console.warn(JSON.stringify({ event: "preview_scan_upstream_unavailable", type: error instanceof Error ? error.name : "unknown" }));
         return json({ code: "scan_upstream_unavailable" }, 502);
       }
-      if (!upstream.ok) {
+      if (!upstream.ok || upstream.status === 202) {
         return new Response(upstream.body, { status: upstream.status, headers: {
           ...cors, "content-type": "application/json", "cache-control": "no-store",
         } });
@@ -344,6 +368,7 @@ export default {
       const scanReply = (payload: unknown) => scanTiming
         ? Response.json(payload, {
             headers: { ...cors, "cache-control": "no-store", "server-timing": scanTiming,
+              ...(upstream.headers.has("X-Tavue-Model") ? { "X-Tavue-Model":upstream.headers.get("X-Tavue-Model")! } : {}),
               ...(upstream.headers.has("X-Tavue-Scan-Mode")
                 ? { "X-Tavue-Scan-Mode": upstream.headers.get("X-Tavue-Scan-Mode")! } : {}),
               "access-control-expose-headers": "Server-Timing, X-Tavue-Scan-Mode" },
@@ -352,7 +377,23 @@ export default {
       const attachPhotos = async (result: ScanResult) => {
         if (photosConfigured && Array.isArray(result.dishes) && result.dishes.length <= 160) {
           try {
-            const job = await queue.enqueue(client, photoCandidates(result), menuPhotoNames(result));
+            const candidates = photoCandidates(result);
+            const names = menuPhotoNames(result);
+            if ((scanHeaders.has("authorization") || !env.SCAN_UPSTREAM) && request.headers.get("x-tavue-photos") === "async-v1") {
+              const pending = candidates.filter(Boolean).length;
+              if (!pending) return result;
+              const id = await digest(JSON.stringify(["async-v1", client, names, candidates]));
+              const work = queue.enqueueDeferred(client, candidates, names, id)
+                .catch(() => { console.warn("photo_queue_unavailable"); return null; });
+              ctx.waitUntil(work.then(() => {}));
+              // Return cached images on a quick hit. Never hold the menu behind a slow queue.
+              const ready = await Promise.race([work, new Promise<undefined>(resolve => setTimeout(resolve, 180))]);
+              if (ready === null) return result;
+              return { ...result, photo_job: { id, ...(ready ?? {
+                images: Array(result.dishes.length).fill(null), pending, unavailable: 0,
+              }) } };
+            }
+            const job = await queue.enqueue(client, candidates, names);
             if (job) return { ...result, photo_job: job };
           } catch {
             console.warn(JSON.stringify({ event: "preview_image_queue_unavailable" }));
