@@ -5,6 +5,15 @@ export function needsPhotoRefresh(job: PhotoJob) {
   return job.pending > 0 || job.unavailable > 0 || !!job.states?.includes("failed");
 }
 
+// A new scan can arrive with more hits than the preceding poll. Never let
+// an old, partial snapshot hide assets the server already returned.
+export function initialPhotoJob(job: PhotoJob, cached?: PhotoJob) {
+  if (!cached || job.id !== cached.id || job.images.length !== cached.images.length || !job.pending) return job;
+  if (job.images.some((asset, i) => asset && !cached.images[i])) return job;
+  if (cached.images.some((asset, i) => asset && !job.images[i])) return cached;
+  return job;
+}
+
 export const downloadDelays = [900, 3000, 8000, 18000, 35000];
 
 export function watchPhotos(
@@ -16,6 +25,7 @@ export function watchPhotos(
   let stopped = false;
   let failures = 0;
   let delay = 1500;
+  let quickChecks = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let active: AbortController | undefined;
   async function poll() {
@@ -31,7 +41,10 @@ export function watchPhotos(
         throw new Error("Photo status not available");
       const images = next.images.map((asset, i) => asset ?? latest.images[i] ?? null);
       const states = next.states?.map((state, i) => images[i] ? "ready" as const : state);
-      delay = next.pending === latest.pending ? Math.min(delay + 500, 5000) : 1500;
+      // Poll briefly at a finer cadence for the first screen, then back off.
+      const quick = quickChecks++ < 8 && images.slice(0, 4).some((asset, i) =>
+        !asset && (!states || states[i] === "queued" || states[i] === "running"));
+      delay = quick ? 800 : next.pending === latest.pending ? Math.min(delay + 500, 5000) : 1500;
       failures = 0;
       latest = { ...next, id: initial.id, images, states };
       publish(latest);

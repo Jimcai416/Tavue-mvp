@@ -583,3 +583,152 @@ test('out of order note batches preserve earlier translations and skip dishes wi
   assert.deepEqual([...first],[[6,'柠檬']]);
   assert.deepEqual([...next],[[6,'柠檬'],[1,'葱']]);
 });
+
+import { queueFixture } from './photo-queue-fixture.mjs';
+import { availableSlots, backOffPhotos, photoSlots } from '../worker/src/photo-capacity.ts';
+import { initialPhotoJob } from '../src/lib/photoRefresh.ts';
+
+test('same 55 cold photos, six versus three slots, with identical simulated generation time and no repeat calls', async t => {
+  for (const slots of [3,6]) await t.test('slots '+slots, async sub => {
+    sub.mock.timers.enable({apis:['Date','setTimeout'],now:1_800_000_000_000});
+    const q = queueFixture(sub,String(slots),()=>new Promise(resolve=>setTimeout(resolve,4000)));
+    const initial = await q.enqueue(55);
+    const start = Date.now();
+    let first, firstScreen, max=0;
+    const step=async()=>{
+      const snapshot=q.queue.status(initial.id);
+      max=Math.max(max,snapshot.states.filter(s=>s==='running').length);
+      if(snapshot.images.some(Boolean)) first??=Date.now()-start;
+      if(snapshot.images.slice(0,4).every(Boolean)) firstScreen??=Date.now()-start;
+    };
+    let loops=0;
+    while(q.alarm()!==null && ++loops<10) {
+      sub.mock.timers.tick(Math.max(0,q.alarm()-Date.now()));
+      let done=false;
+      const run=q.queue.alarm().then(()=>{done=true;});
+      await tick();
+      for(let i=0;!done && i<40;i++) {
+        await step();
+        sub.mock.timers.tick(4000);
+        await tick();
+      }
+      assert.ok(done);
+      await run;
+      await step();
+    }
+    const final=q.queue.status(initial.id);
+    assert.equal(max,slots);
+    assert.equal(first,4000);
+    assert.equal(firstScreen,slots===3?8000:4000);
+    assert.equal(final.pending,0);
+    assert.equal(new Set(final.images.filter(Boolean)).size,55);
+    assert.equal(q.calls.length,55);
+    sub.diagnostic(JSON.stringify({slots,first,firstScreen,all:Date.now()-start,ready:55}));
+    const cached=await q.enqueue(55);
+    assert.deepEqual(cached.images,final.images);
+    await q.queue.alarm();
+    assert.equal(q.calls.length,55);
+  });
+});
+
+test('provider overload pauses the entire queue across restart and limits the next round', async t => {
+  t.mock.timers.enable({apis:['Date','setTimeout'],now:1_800_000_000_000});
+  const q=queueFixture(t,'6',n=>n<=6 ? new Response(null,{status:429,headers:{'Retry-After':'20'}}) : null);
+  const job=await q.enqueue(12);
+  await q.queue.alarm();
+  assert.equal(q.calls.length,6);
+  assert.equal(q.alarm(),Date.now()+20000);
+  const next=q.create();
+  await next.alarm();
+  assert.equal(q.calls.length,6);
+  t.mock.timers.tick(20000);
+  const run=next.alarm();
+  await Promise.resolve();
+  assert.equal(q.calls.length,9);
+  await run;
+  assert.equal(next.status(job.id).pending,0);
+  assert.equal(q.calls.length,18);
+  assert.equal(q.db.prepare('SELECT count(*) AS n FROM photo_attempt_retries').get().n,6);
+});
+
+test('explicit tap beats new first screen and older backlog still finishes',async t=>{
+  t.mock.timers.enable({apis:['Date'],now:1_800_000_000_000});
+  const q=queueFixture(t,'1');
+  const old=await q.enqueue(10);
+  t.mock.timers.tick(25000);
+  await q.enqueue(8,'other');
+  assert.equal(await q.queue.prioritize('fixture-client',old.id,8),true);
+  await q.queue.alarm();
+  assert.deepEqual(q.calls.slice(0,6),['dish8','other0','other1','other2','other3','dish0']);
+  assert.equal(q.calls.length,18);
+});
+
+test('parallelism remains bounded and overload decays without increasing retries',()=>{
+  assert.equal(photoSlots('12'),3);
+  assert.equal(photoSlots(undefined),3);
+  assert.equal(photoSlots('6'),6);
+  assert.equal(photoSlots('3'),3);
+  const limited=backOffPhotos(6,undefined,0,null);
+  assert.equal(availableSlots(6,limited,1),0);
+  assert.equal(availableSlots(6,limited,10000),3);
+  const twice=backOffPhotos(6,limited,11000,null);
+  assert.equal(availableSlots(6,twice,41000),1);
+  assert.equal(availableSlots(6,twice,101000),6);
+});
+
+test('a fresher job snapshot wins and a quick check publishes first-screen images',async t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const cold={...waiting,images:[null,null],pending:2};
+  assert.equal(initialPhotoJob(waiting,cold),waiting);
+  assert.equal(initialPhotoJob(cold,waiting),waiting);
+  assert.equal(initialPhotoJob(cold,{...ready,id:'another'}),cold);
+  const frames=[];
+  let reads=0;
+  const watcher=watchPhotos(cold,2,async()=>++reads===1?cold:waiting,s=>frames.push(s));
+  await tick();
+  t.mock.timers.tick(800);
+  await tick();
+  assert.equal(frames.at(-1).images[0],'first');
+  watcher.stop();
+});
+
+test('six slots reserve only the remaining daily and monthly attempts', async t=>{
+  const q=queueFixture(t,'6');
+  const day=new Date().toISOString().slice(0,10);
+  const month='month:'+day.slice(0,7);
+  const add=q.db.prepare('INSERT INTO attempts VALUES (?, ?)');
+  add.run(day,398);
+  add.run(month,4998);
+  const job=await q.enqueue(18);
+  await q.queue.alarm();
+  assert.equal(q.calls.length,2);
+  assert.equal(q.queue.status(job.id).pending,16);
+  assert.equal(q.db.prepare('SELECT count FROM attempts WHERE id=?').get(day).count,400);
+  assert.equal(q.db.prepare('SELECT count FROM attempts WHERE id=?').get(month).count,5000);
+  assert.ok(q.alarm()>Date.now());
+  await q.queue.alarm();
+  assert.equal(q.calls.length,2);
+});
+
+test('duplicate enqueue during generation shares work, while blocked and repeated failures stop', async t=>{
+  t.mock.timers.enable({apis:['Date'],now:1_800_000_000_000});
+  let release;
+  const gate=new Promise(resolve=>{release=resolve;});
+  const q=queueFixture(t,'6',async n=>{
+    await gate;
+    return new Response(null,{status:n===1?403:503});
+  });
+  const job=await q.enqueue(2);
+  const run=q.queue.alarm();
+  await tick();
+  const duplicate=await q.enqueue(2);
+  assert.equal(duplicate.id,job.id);
+  assert.equal(q.calls.length,2);
+  release();
+  await run;
+  t.mock.timers.tick(10000);
+  await q.queue.alarm();
+  assert.equal(q.calls.length,3);
+  assert.equal(q.queue.status(job.id).unavailable,2);
+  assert.equal(q.alarm(),null);
+});
