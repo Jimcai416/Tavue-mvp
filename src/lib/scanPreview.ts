@@ -20,10 +20,10 @@ export function previewNames(lines: (CropLocatorLine & {confidence?: number})[])
   // Bare prices need layout evidence: dot leaders, or at least three
   // distinct rows ending in the same numeric column. Never use these
   // numbers as final prices or to populate the cart.
-  const plain = /^(?:(.{3,72}?)(?:\s+|[.·…]{2,}))?(\d{1,3}(?:\s*[/／]\s*\d{1,3})?)$/u;
+  const plain = /^(?:(.{3,72}?)(?:\s+|[.·…]{2,}))?(\d{1,3}(?:[.,]\d{1,2})?(?:\s*[/／]\s*\d{1,3}(?:[.,]\d{1,2})?(?:g|ml|oz)?)?)$/iu;
   const column = new Map<typeof lines[number],string>();
   const candidates = lines.filter(l => (l.confidence ?? 0) >= .65 && typeof l.text === "string" &&
-    l.x + l.width > .4 && plain.test(l.text.trim()));
+    l.x + l.width > .22 && plain.test(l.text.trim()));
   for (const p of candidates) {
     const [, title] = p.text.trim().match(plain)!;
     const aligned = candidates.filter(q => Math.abs(q.x + q.width - p.x - p.width) < .04);

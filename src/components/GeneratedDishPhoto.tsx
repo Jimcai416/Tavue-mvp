@@ -43,9 +43,14 @@ const GeneratedPhotoContext = createContext<{
   french: boolean;
   previews: ReadonlyMap<Dish, string>;
   pending: number;
+  status?: PhotoJob;
   states: ReadonlyMap<Dish, DisplayPhotoState>;
   prioritize: (dish: Dish) => void;
 }>({ french: false, previews: new Map(), states: new Map(), pending: 0, prioritize: () => {} });
+
+export function useDishPhotoJob() {
+  return useContext(GeneratedPhotoContext).status;
+}
 
 export function usePendingDishPhotos() {
   return useContext(GeneratedPhotoContext).pending;
@@ -127,7 +132,7 @@ export function GeneratedDishPhotoProvider({ dishes, job, children }: React.Prop
     if (index >= 0) void prioritizeDishPhoto(status.id, index).catch(() => {});
   }, [status, previews, dishes]);
 
-  return <GeneratedPhotoContext.Provider value={{ french, previews, states, pending: status?.pending ?? 0, prioritize }}>
+  return <GeneratedPhotoContext.Provider value={{ french, previews, states, status, pending: status?.pending ?? 0, prioritize }}>
     {children}
   </GeneratedPhotoContext.Provider>;
 }

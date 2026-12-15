@@ -1,3 +1,5 @@
+import { formatPrintedPrice } from "./printedPrice";
+export { parseMoney } from "./printedPrice";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Dish, ScanResult } from "../types";
 import { readMigratedValue } from "./storage";
@@ -54,22 +56,8 @@ export function printedTitle(name:string, price?:string|null) {
 }
 
 export function menuPrice(value: string | null | undefined, currency?: string | null, label = "Price"): string {
-  const raw = value?.trim() ?? "";
-  const code = currency?.trim().toUpperCase();
-  if (!raw) return "";
-  if (!code || !/^[A-Z]{3}$/.test(code)) {
-    if (/\p{Sc}|\b[A-Z]{3}\b/u.test(raw)) return raw;
-    return label + " " + raw.replace(/\s*[/／]\s*/g, " / ");
-  }
-  const symbol = getCurrencySymbol(code);
-  const prefix = symbol + (/^[A-Z]{3}$/.test(symbol) || code === "AED" ? " " : "");
-  if (/^\d+(?:[.,]\d{1,2})?\s+(?:for\s+\d+|per\s+[a-z]+)$/i.test(raw)) return prefix + raw;
-  const parts = raw.split(/\s*[/／]\s*/);
-  const amounts = parts.map(p => p.startsWith(symbol) ? p.slice(symbol.length).trim() : p);
-  if (amounts.every(p => /^\d+(?:[.,]\d+)*$/.test(p))) {
-    return amounts.map(p => prefix + p).join(" / ");
-  }
-  return raw.replace(/^(each\s+|[+]\s*)(\d+(?:[.,]\d+)?)$/i, (_, label, n) => label + prefix + n);
+  const code = currency?.trim().toUpperCase() ?? "";
+  return formatPrintedPrice(value, code, getCurrencySymbol(code), label);
 }
 
 export function setCurrency(code: string): CurrencyCode {
@@ -107,27 +95,6 @@ export function displayCurrencyForResult(result: ScanResult): string {
   // current preference.
   if (result.dishes.some((dish) => !!dish.price_gbp)) return "GBP";
   return result.currency ?? getCurrency();
-}
-
-export function parseMoney(value: string | null | undefined): number {
-  if (!value) return 0;
-  let numeric = value.replace(/[^0-9,.\-]/g, "");
-  if (!numeric) return 0;
-
-  const comma = numeric.lastIndexOf(",");
-  const dot = numeric.lastIndexOf(".");
-  if (comma >= 0 && dot >= 0) {
-    numeric =
-      comma > dot
-        ? numeric.replace(/\./g, "").replace(",", ".")
-        : numeric.replace(/,/g, "");
-  } else if (comma >= 0) {
-    const decimals = numeric.length - comma - 1;
-    numeric = decimals === 2 ? numeric.replace(",", ".") : numeric.replace(/,/g, "");
-  }
-
-  const amount = Number.parseFloat(numeric);
-  return Number.isFinite(amount) ? amount : 0;
 }
 
 export function formatMoney(amount: number, code: string): string {
