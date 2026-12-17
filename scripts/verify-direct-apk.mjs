@@ -1,0 +1,28 @@
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { createReadStream, statSync, writeFileSync } from "node:fs";
+import assert from "node:assert/strict";
+
+const certificate = "6f9f1aa14d665386c6a10b8fd495c061ce9c30d136f5ec4adcfd763264ec89a5";
+const packageName = "com.playbook.dishlens";
+const [file, channel] = process.argv.slice(2);
+assert.ok(file && ["guest", "accounts"].includes(channel));
+const run = (tool, args) => execFileSync(tool, args, {encoding:"utf8", maxBuffer: 8*1024*1024});
+const result = run("apksigner", ["verify", "--verbose", "--print-certs", file]);
+const signers = [...result.matchAll(/^Signer #\d+ certificate SHA-256 digest: ([a-f0-9]{64})$/gmi)];
+assert.deepEqual(signers.map(m=>m[1].toLowerCase()), [certificate], "Unexpected Android signing certificate");
+const details = run("aapt", ["dump", "badging", file]);
+assert.doesNotMatch(details, /^application-debuggable/m);
+assert.doesNotMatch(details, /android.permission.REQUEST_INSTALL_PACKAGES/);
+const match = details.match(/^package: name='([^']+)' versionCode='(\d+)' versionName='(\d+\.\d+\.\d+)'/m);
+assert.equal(match?.[1], packageName);
+const versionCode = Number(match[2]);
+assert.ok(Number.isSafeInteger(versionCode) && versionCode > 8 && versionCode <= 2100000000);
+const version = match[3];
+const hash = createHash("sha256");
+for await (const chunk of createReadStream(file)) hash.update(chunk);
+const sha256 = hash.digest("hex");
+const bytes = statSync(file).size;
+const manifest = {packageName, version, versionCode, certificate, sha256, bytes, channel};
+writeFileSync("latest.json", JSON.stringify(manifest,null,2)+"\n");
+console.log(JSON.stringify(manifest));
