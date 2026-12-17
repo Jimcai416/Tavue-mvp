@@ -28,11 +28,20 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           image="system-images;android-35;default;x86_64"
           sdkmanager --install "emulator" "$image" > sdk.log
           echo no | avdmanager create avd --force --name tavue --package "$image" --device pixel_6
+          if [[ ! -f "$ANDROID_AVD_HOME/tavue.ini" ]]; then
+            avd=$(find "$HOME" "$RUNNER_TEMP" -name tavue.ini -print -quit)
+            test -f "$avd"
+            export ANDROID_AVD_HOME="$(dirname "$avd")"
+          fi
+          emulator -list-avds
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
-          emulator @tavue -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -camera-back none -camera-front none >emulator.log 2>&1 &
+          emulator @tavue -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -camera-back none -camera-front none >emulator.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           for attempt in {1..120}; do
@@ -47,7 +56,7 @@ jobs:
           adb install --no-streaming Tavue.apk
           adb shell am start -W -n com.playbook.dishlens/.MainActivity
           sleep 12
-          adb shell pidof com.playbook.dishlens
+          adb shell pidof com.playbook.dishlens || { adb logcat -d -b crash | tail -50; exit 1; }
           adb shell dumpsys activity activities | grep -E '(mResumedActivity|topResumedActivity|ResumedActivity).*com.playbook.dishlens'
           adb shell uiautomator dump /sdcard/tavue.xml
           adb pull /sdcard/tavue.xml .
