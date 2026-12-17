@@ -1,0 +1,55 @@
+name: Publish signed Tavue APK
+on:
+  push:
+    branches: [release/android-website]
+    paths: [release/android.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: tavue-android-website
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/release/android-website'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Download selected EAS build and check signed Android metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          artifact=$(jq -er .artifact release/android.json)
+          [[ "$artifact" =~ ^https://expo\.dev/artifacts/eas/[a-zA-Z0-9_-]+\.apk$ ]]
+          curl -fLsS --proto '=https' --proto-redir '=https' --retry 3 --max-time 300 "$artifact" -o Tavue.apk
+          export PATH="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1):$PATH"
+          node scripts/verify-direct-apk.mjs Tavue.apk "$(jq -er .channel release/android.json)"
+          jq -e --slurpfile expected release/android.json '.versionCode == $expected[0].versionCode and .version == $expected[0].version' latest.json
+      - name: Publish immutable APK and metadata together
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          code=$(jq -er .versionCode latest.json)
+          version=$(jq -er .version latest.json)
+          channel=$(jq -er .channel latest.json)
+          previous=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '[.[] | select(.draft == false) | .tag_name | select(test("^android-direct-[0-9]+$")) | split("-")[-1] | tonumber] | max // 0')
+          if (( code == previous )); then
+            gh release download "android-direct-$code" --pattern latest.json --dir "$RUNNER_TEMP"
+            cmp latest.json "$RUNNER_TEMP/latest.json"
+            exit 0
+          fi
+          (( code > previous ))
+          printf 'Tavue for Android · %s edition.\n\nSHA-256: %s\n' "$channel" "$(jq -r .sha256 latest.json)" > notes.txt
+          gh release create "android-direct-$code" Tavue.apk latest.json --target "$GITHUB_SHA" --title "Tavue $version ($code) · Android" --notes-file notes.txt --latest=true
+      - name: Verify the entire website download against the signed APK
+        run: |
+          for attempt in {1..15}; do
+            if bash scripts/check-android-download.sh; then exit 0; fi
+            sleep 20
+          done
+          echo 'Release uploaded but website verification failed.'
+          exit 1

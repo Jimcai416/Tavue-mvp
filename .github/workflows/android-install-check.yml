@@ -1,0 +1,70 @@
+name: Check website APK on Android without Google Play
+on:
+  push:
+    branches: [release/android-website]
+    paths:
+      - '.github/workflows/android-install-check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Download and verify the live APK
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 180 --retry 2 https://tavuelabs.com/Tavue.apk -o Tavue.apk
+          curl -fsS --max-time 30 https://tavuelabs.com/android/latest.json -o site.json
+          export PATH="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1):$PATH"
+          node scripts/verify-direct-apk.mjs Tavue.apk "$(jq -er .channel site.json)"
+          diff <(jq -S . site.json) <(jq -S . latest.json)
+      - name: Install and launch on a clean Android 35 AOSP emulator
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          image="system-images;android-35;default;x86_64"
+          sdkmanager --install "emulator" "$image" > sdk.log
+          echo no | avdmanager create avd --force --name tavue --package "$image" --device pixel_6
+          if [[ ! -f "$ANDROID_AVD_HOME/tavue.ini" ]]; then
+            avd=$(find "$HOME" "$RUNNER_TEMP" -name tavue.ini -print -quit)
+            test -f "$avd"
+            export ANDROID_AVD_HOME="$(dirname "$avd")"
+          fi
+          emulator -list-avds
+          sudo setfacl -m "u:$(id -un):rw" /dev/kvm
+          emulator @tavue -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader -camera-back none -camera-front none >emulator.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for attempt in {1..120}; do
+            if ! kill -0 "$pid"; then tail -25 emulator.log; exit 1; fi
+            if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then break; fi
+            sleep 2
+          done
+          adb shell input keyevent 82
+          adb shell settings put global airplane_mode_on 1
+          adb shell svc wifi disable
+          adb shell svc data disable
+          adb install --no-streaming Tavue.apk
+          adb shell am start -W -n com.playbook.dishlens/.MainActivity
+          sleep 12
+          adb shell pidof com.playbook.dishlens || { adb logcat -d -b crash | tail -50; exit 1; }
+          adb shell dumpsys activity activities | grep -E '(mResumedActivity|topResumedActivity|ResumedActivity).*com.playbook.dishlens'
+          adb shell uiautomator dump /sdcard/tavue.xml
+          adb pull /sdcard/tavue.xml .
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          tree=ET.parse("tavue.xml")
+          labels=[(n.get("text") or n.get("content-desc")) for n in tree.iter("node") if n.get("package")=="com.playbook.dishlens"]
+          labels=[s for s in labels if s]
+          print("Tavue initial screen",labels[:20])
+          assert len(labels)>=2, "No accessible application interface after startup"
+          PY
