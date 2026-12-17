@@ -1,3 +1,4 @@
+import { scheduleDirectUpdate } from "./src/lib/directUpdate";
 import { updateLiveMenu } from "./src/lib/liveMenu";
 import { drainQueuedScans, scanDiagnostics } from "./src/lib/api";
 import { initLanguage, refreshSystemLanguage } from "./src/lib/i18n";
@@ -60,6 +61,11 @@ function App() {
   currentTab.current = screen.name;
   const [scanBusy, setScanBusy] = useState(false);
   const [homeMenuOpen, setHomeMenuOpen] = useState(false);
+  useEffect(() => {
+    if (screen.name === "scan" && !scanBusy && !running && !waiting && !homeMenuOpen && !serverOrder) {
+      return scheduleDirectUpdate();
+    }
+  }, [screen.name, scanBusy, running, waiting, homeMenuOpen, serverOrder]);
   const [homeDrawerCanGoBack, setHomeDrawerCanGoBack] = useState(false);
   const [homeDrawerAction, setHomeDrawerAction] = useState<HomeDrawerAction | null>(null);
   const changeHomeDrawer = React.useCallback((open: boolean) => {

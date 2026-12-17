@@ -73,6 +73,47 @@
         "EXPO_PUBLIC_TAVUE_PHOTO_REWARDS": "1",
         "TAVUE_MUFFIN_BETA": "1"
       }
+    },
+    "android-direct": {
+      "extends": "production",
+      "android": {
+        "buildType": "apk",
+        "credentialsSource": "remote"
+      },
+      "env": {
+        "TAVUE_INTERNAL_VERSION": "2.0.1",
+        "EXPO_PUBLIC_APP_ENV": "production-accounts",
+        "EXPO_PUBLIC_TAVUE_EMAIL_AUTH": "1",
+        "EXPO_PUBLIC_TAVUE_NATIVE_GOOGLE": "1",
+        "EXPO_PUBLIC_TAVUE_INSTALLED_MENU_TRANSLATION": "1",
+        "EXPO_PUBLIC_TAVUE_MENU_TRANSLATION_ORIGIN": "https://tavue-menu-translation.jimcai416.workers.dev",
+        "EXPO_PUBLIC_TAVUE_SCAN_TEXT_FIRST": "1",
+        "EXPO_PUBLIC_TAVUE_COMPACT_SCAN": "1",
+        "EXPO_PUBLIC_TAVUE_CLOUD_PROFILE": "1",
+        "EXPO_PUBLIC_TAVUE_FAST_SCAN_ACCOUNTS": "1",
+        "EXPO_PUBLIC_TAVUE_FAST_SCAN_ALLOWANCE_UI": "1",
+        "EXPO_PUBLIC_TAVUE_FAST_SCAN_ALLOWANCE_ORIGIN": "https://tavue-fast-scan.jimcai416.workers.dev",
+        "EXPO_PUBLIC_TAVUE_INTERNAL_SCAN_ORIGIN": "https://tavue-fast-scan.jimcai416.workers.dev",
+        "EXPO_PUBLIC_TAVUE_PHOTO_PREVIEW": "https://tavue-fast-scan-photos.jimcai416.workers.dev",
+        "EXPO_PUBLIC_TAVUE_PHOTO_REWARDS": "1",
+        "TAVUE_MUFFIN_BETA": "1",
+        "EXPO_PUBLIC_TAVUE_SUPABASE_URL": "https://rmklwaxofmdtwdxbfcht.supabase.co",
+        "EXPO_PUBLIC_TAVUE_PRODUCTION_SUPABASE_URL": "https://rmklwaxofmdtwdxbfcht.supabase.co",
+        "EXPO_PUBLIC_TAVUE_DIRECT_APK": "1"
+      }
+    },
+    "android-direct-guest": {
+      "extends": "production",
+      "android": {
+        "buildType": "apk",
+        "credentialsSource": "remote"
+      },
+      "env": {
+        "TAVUE_INTERNAL_VERSION": "2.0.1",
+        "TAVUE_MUFFIN_BETA": "1",
+        "EXPO_PUBLIC_TAVUE_DIRECT_APK": "1",
+        "EXPO_PUBLIC_TAVUE_PHOTO_PREVIEW": "https://tavue-gemini-preview.jimcai416.workers.dev"
+      }
     }
   },
   "submit": {
