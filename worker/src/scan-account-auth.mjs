@@ -41,7 +41,10 @@ export async function authenticateFastScan(authorization, env, get = fetch) {
       digest((config.production ? "tavue-fast-scan-public:v1:" : "tavue-fast-scan-account:v1:") + user.id.toLowerCase()),
       digest(user.email.trim().toLowerCase()),
     ]);
-    return { subject, owner: email === env.SCAN_OWNER_EMAIL_SHA256 };
+    const owner = email === env.SCAN_OWNER_EMAIL_SHA256;
+    // Only confirmed Supabase email addresses qualify. Keep grants in a Worker secret.
+    const grants = (env.SCAN_UNLIMITED_EMAIL_SHA256S ?? "").split(",").map(hash => hash.trim());
+    return { subject, owner, unlimited: owner || grants.includes(email) };
   } catch {
     return { code: "fast_scan_auth_unavailable", status: 503 };
   }
