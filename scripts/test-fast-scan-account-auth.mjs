@@ -10,7 +10,7 @@ const env = {
   SCAN_SUPABASE_ORIGIN:"https://jwrrtjunuhnmignqyevd.supabase.co", SCAN_SUPABASE_KEY:"sb_publishable_synthetic",
   SCAN_OWNER_EMAIL_SHA256: await digest(ownerEmail), ANTHROPIC_API_KEY:"test-not-a-key",
 };
-test("only the verified owner is unlimited; quota identity does not depend on email casing or device", async () => {
+test("without grants only the verified owner is unlimited; quota identity does not depend on email casing or device", async () => {
   const validate = user => async (url, request) => {
     assert.equal(url, env.SCAN_SUPABASE_ORIGIN + "/auth/v1/user");
     assert.equal(request.headers.authorization, auth);
@@ -31,7 +31,7 @@ test("only the verified owner is unlimited; quota identity does not depend on em
   assert.equal((await authenticateFastScan(auth, env, validate({...owner,is_anonymous:true}))).status,401);
   assert.equal((await authenticateFastScan(auth, {...env,SCAN_SUPABASE_ORIGIN:"https://not-our-project.invalid"}, validate(owner))).status,503);
 });
-test("live entry contract meters regular testers, never repeats an admitted request, and exempts the verified owner only", async () => {
+test("live entry contract meters regular testers, never repeats an admitted request, and exempts verified unlimited accounts", async () => {
   const realFetch = globalThis.fetch;
   let user = tester, admission = "granted", quotaCalls = 0, modelCalls = 0;
   const model = {stop_reason:"end_turn",content:[{type:"text",text:JSON.stringify({
@@ -66,10 +66,19 @@ test("live entry contract meters regular testers, never repeats an admitted requ
     admission="already_reserved";
     r=await scan(); assert.equal(r.status,409);
     assert.equal(modelCalls,0); assert.equal(quotaCalls,2);
+    runtime.SCAN_UNLIMITED_EMAIL_SHA256S = [await digest("friend@example.test"), await digest(tester.email)].join(", ");
+    const friend = await authenticateFastScan(auth, runtime, async () => Response.json(tester));
+    assert.equal(friend.owner, false);
+    assert.equal(friend.unlimited, true);
+    assert.equal((await allowance().then(r => r.json())).unlimited, true);
+    admission="quota";
+    assert.equal((await scan()).status,200);
+    assert.equal(quotaCalls,2);
+    delete runtime.SCAN_UNLIMITED_EMAIL_SHA256S;
     user=owner;
     assert.deepEqual(await (await allowance()).json(),{unlimited:true,dailyLimit:null,remaining:null,resetAt:null});
     r=await scan(); assert.equal(r.status,200);
-    assert.equal(quotaCalls,2); assert.equal(modelCalls,1);
+    assert.equal(quotaCalls,2); assert.equal(modelCalls,2);
   } finally { globalThis.fetch = realFetch; }
 });
 
