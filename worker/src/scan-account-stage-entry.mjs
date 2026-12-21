@@ -28,7 +28,7 @@ export default {
     const state = env.SCAN_ACCOUNT_STATE.getByName(auth.subject);
     const countApprovedPhotos = approvedCounter(env, auth.subject);
     if (allowanceRoute) {
-      if (auth.owner) return json({ unlimited: true, dailyLimit: null, remaining: null, resetAt: null }, 200);
+      if (auth.unlimited) return json({ unlimited: true, dailyLimit: null, remaining: null, resetAt: null }, 200);
       try { return json(await state.getAllowance(await countApprovedPhotos()), 200); }
       catch { return json({ code: "fast_scan_allowance_unavailable" }, 503); }
     }
@@ -36,14 +36,15 @@ export default {
     headers.delete("authorization");
     headers.delete("x-carte-client");
     headers.set("x-tavue-client", auth.subject);
-    headers.set("x-scan-owner", auth.owner ? "1" : "0");
+    headers.set("x-scan-unmetered", auth.unlimited ? "1" : "0");
+    headers.delete("x-scan-owner");
     const internal = new Request(request, { headers });
     if (!env.SCAN_COORDINATOR && (path === "/scan/status" || env.SCAN_ACCOUNT_CHANNEL === "production")) {
       return json({ code: "scan_coordinator_unavailable" }, 503);
     }
     const source = env.SCAN_COORDINATOR
       ? await env.SCAN_COORDINATOR.getByName(auth.subject).fetch(internal)
-      : await runScan(internal, env, state, auth.owner, countApprovedPhotos);
+      : await runScan(internal, env, state, auth.unlimited, countApprovedPhotos);
     const outgoing = new Headers(source.headers);
     for (const [key, value] of Object.entries(cors)) outgoing.set(key, value);
     return new Response(source.body, { status: source.status, headers: outgoing });
@@ -60,7 +61,7 @@ function approvedCounter(env, subject) {
     };
 }
 
-async function runScan(request, env, state, owner, countApprovedPhotos, jobs, ctx) {
+async function runScan(request, env, state, unlimited, countApprovedPhotos, jobs, ctx) {
   return scanner.fetch(request, {
       MODEL: env.MODEL?.trim() || undefined,
       SCAN_JOBS: jobs,
@@ -80,7 +81,7 @@ async function runScan(request, env, state, owner, countApprovedPhotos, jobs, ct
           return approved ? state.reserveForScan(session, approved) : "quota";
         },
       },
-      SCAN_ACCOUNT_UNMETERED: owner,
+      SCAN_ACCOUNT_UNMETERED: unlimited,
       SCAN_BURST_LIMITER: {
         async limit(input) {
           try { return await env.SCAN_ACCOUNT_RATE.limit(input); }
@@ -105,7 +106,7 @@ export class ScanCoordinator {
     }
     const subject = request.headers.get("x-tavue-client");
     const work = runScan(request, this.env, this.env.SCAN_ACCOUNT_STATE.getByName(subject),
-      request.headers.get("x-scan-owner") === "1", approvedCounter(this.env, subject), this.jobs, this.ctx);
+      request.headers.get("x-scan-unmetered") === "1", approvedCounter(this.env, subject), this.jobs, this.ctx);
     this.ctx.waitUntil(work.then(() => {}));
     return work;
   }
