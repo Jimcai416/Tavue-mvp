@@ -183,6 +183,9 @@ if (!base && !preserveScanner && process.env.WORKERS_CI === "1") {
     const script = get(bundle, "e548b1c409759c30e828f5fda6e19fd75ea0355463470a119116ad54327e2fb0");
     fs.mkdirSync(path.dirname(path.join(distPath, bundle)), {recursive: true});
     fs.writeFileSync(path.join(distPath, bundle), script);
+    const icon = path.join(distPath, "assets/assets/brand/tavue-icon-tile.cbd9f16f86029768671849303b8647eb.png");
+    fs.mkdirSync(path.dirname(icon), {recursive: true});
+    fs.copyFileSync(path.join(projectPath, "assets/brand/tavue-icon-tile.png"), icon);
     fs.writeFileSync(path.join(scannerPath, "index.html"), shell);
   }
 }
