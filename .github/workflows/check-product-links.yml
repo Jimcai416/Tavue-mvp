@@ -1,34 +1,33 @@
-name: Check Tavue landing links
+name: Check Tavue scanner on product builds
 on:
   push:
     branches: [codex/check-product-download]
 permissions:
   contents: read
 jobs:
-  links:
+  assets:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      - name: Compare public homepage and web scanner
+      - name: Compare web scanner public assets
         run: |
-          set -eu
-          curl -fsSL https://tavue.tavuelabs.com/ -o home.html
-          curl -fsSL https://tavue.tavuelabs.com/try/ -o scanner.html
-          sha256sum *.html
-          wc -c *.html
           python - <<'PY'
-          from html.parser import HTMLParser
-          class Links(HTMLParser):
-              def handle_starttag(self, tag, attrs):
-                  for k,v in attrs:
-                      if k in ('src','href','srcset','data-src','poster'):
-                          print(tag,k,v[:130])
-          for file in ['home.html','scanner.html']:
-              Links().feed(open(file).read())
+          import re,hashlib,urllib.request
+          for host in ['https://tavue.tavuelabs.com','https://4fc62a57-tavue-mvp.jimcai416.workers.dev']:
+            print(host)
+            def get(path):
+              r=urllib.request.urlopen(host+path,timeout=20)
+              data=r.read()
+              print(path[:160],r.status,r.headers.get('Content-Type'),len(data),hashlib.sha256(data).hexdigest())
+              return data.decode(errors='replace')
+            s=get('/try/')
+            j=get(re.search(r'src="(/_expo/[^"]+\.js)"',s)[1])
+            files=sorted(set(re.findall(r'[\w@./-]+\.(?:ttf|woff2|jpg|png|jpeg|webp|otf)',j)))
+            print('assets',len(files),str(files)[:1100])
+            print('Expo paths',re.findall(r'.{0,40}httpServerLocation.{0,180}',j)[:4])
+            get('/favicon.ico')
+            get('/tavue-landing/symbol.svg')
+            for path in ['/.well-known/apple-app-site-association','/.well-known/assetlinks.json']:
+              try:get(path)
+              except Exception as e:print(str(e))
           PY
-          curl -fsS https://tavuelabs.com/android/latest.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: published-html
-          path: "*.html"
-          retention-days: 1
