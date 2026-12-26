@@ -159,3 +159,33 @@ copyAsset("node_modules/@expo-google-fonts/cormorant-garamond/LICENSE_FONT", "ed
 const base = (process.env.TAVUE_WEB_BASE_URL || "").trim().replace(/\/+$/, "");
 const landing = fs.readFileSync(path.join(projectPath, "web", "landing.html"), "utf8");
 fs.writeFileSync(indexPath, landing.replaceAll("__WEB_BASE__", base));
+
+// A landing-only release must not update the separately shipped web scanner.
+// Reuse the public, content-addressed production bundle only for explicitly
+// marked Workers builds. Normal Expo exports and Pages continue unchanged.
+if (!base && !preserveScanner && process.env.WORKERS_CI === "1") {
+  const { execFileSync } = require("node:child_process");
+  const title = execFileSync("git", ["log", "-1", "--format=%s"], {encoding: "utf8"});
+  if (title.includes("[landing-only]")) {
+    const { createHash } = require("node:crypto");
+    const digest = data => createHash("sha256").update(data).digest("hex");
+    const get = (pathname, expected) => {
+      const bytes = execFileSync("curl", [
+        "-fsS", "--retry", "2", "--max-time", "40",
+        "https://tavue.tavuelabs.com" + pathname,
+      ], {maxBuffer: 10 * 1024 * 1024});
+      if (digest(bytes) !== expected) throw new Error("Review changed scanner asset before deploying: " + pathname);
+      return bytes;
+    };
+    const shell = get("/try/", "e64e8dc49847b9c3d38a308229768f95463c4d95d080cfc4a8fc5aac432fa122");
+    const bundle = "/_expo/static/js/web/index-f3b7bffa807e7412f749c84ecd991b1b.js";
+    if (!shell.includes(bundle)) throw new Error("Unexpected production scanner script");
+    const script = get(bundle, "e548b1c409759c30e828f5fda6e19fd75ea0355463470a119116ad54327e2fb0");
+    fs.mkdirSync(path.dirname(path.join(distPath, bundle)), {recursive: true});
+    fs.writeFileSync(path.join(distPath, bundle), script);
+    const icon = path.join(distPath, "assets/assets/brand/tavue-icon-tile.cbd9f16f86029768671849303b8647eb.png");
+    fs.mkdirSync(path.dirname(icon), {recursive: true});
+    fs.copyFileSync(path.join(projectPath, "assets/brand/tavue-icon-tile.png"), icon);
+    fs.writeFileSync(path.join(scannerPath, "index.html"), shell);
+  }
+}
