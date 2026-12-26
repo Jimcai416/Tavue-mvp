@@ -13,20 +13,30 @@ jobs:
         run: |
           python - <<'PY'
           import re,hashlib,subprocess
-          for host in ['https://tavue.tavuelabs.com','https://4fc62a57-tavue-mvp.jimcai416.workers.dev']:
-            print(host)
-            def get(path):
-              data=subprocess.check_output(['curl','-fsSL','--max-time','45',host+path])
-              print(path[:160],len(data),hashlib.sha256(data).hexdigest())
-              return data.decode(errors='replace')
-            s=get('/try/')
-            j=get(re.search(r'src="(/_expo/[^"]+\.js)"',s)[1])
-            files=sorted(set(re.findall(r'[\w@./-]+\.(?:ttf|woff2|jpg|png|jpeg|webp|otf)',j)))
-            print('assets',len(files),str(files)[:1100])
-            print('Expo paths',re.findall(r'.{0,40}httpServerLocation.{0,180}',j)[:4])
-            get('/favicon.ico')
-            get('/tavue-landing/symbol.svg')
-            for path in ['/.well-known/apple-app-site-association','/.well-known/assetlinks.json']:
-              try:get(path)
-              except Exception as e:print(str(e))
+          origin='https://tavue.tavuelabs.com'
+          preview='https://32a47c58-tavue-mvp.jimcai416.workers.dev'
+          def get(url):
+            data=subprocess.check_output(['curl','-fsSL','--max-time','45','--retry','2',url])
+            print(url[:155],len(data),hashlib.sha256(data).hexdigest())
+            return data.decode()
+          html=get(preview+'/')
+          assert 'href="https://tavuelabs.com/android"' in html and 'Android APK' in html and 'Get Tavue for ' in html
+          assert html.count('data:image/webp;')==4 and 'From menu to meaning' in html and 'Show the server' in html
+          page=get('https://tavuelabs.com/android')
+          assert 'id="download"' in page
+          import json
+          data=json.loads(get('https://tavuelabs.com/android/latest.json'))
+          assert data['packageName']=='com.playbook.dishlens'
+          print('APK',data['version'],data['versionCode'],data['bytes'])
+          def scanner(host):
+            s=get(host+'/try/')
+            j=get(host+re.search(r'src="(/_expo/[^"]+\.js)"',s)[1])
+            files=set(re.findall(r'[\w@./-]+\.(?:ttf|woff2|jpg|png|jpeg|webp|otf)',j))
+            return files, s, j
+          a,s,j=scanner(origin)
+          b,t,k=scanner(preview)
+          print('missing scanner resources',sorted(a-b)[:20])
+          print('new scanner resources',sorted(b-a)[:20])
+          print('asset paths',sorted(x for x in a if '/assets/' in x)[:10])
+          assert a==b
           PY
