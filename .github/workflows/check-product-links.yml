@@ -1,0 +1,34 @@
+name: Check Tavue landing links
+on:
+  push:
+    branches: [codex/check-product-download]
+permissions:
+  contents: read
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Compare public homepage and web scanner
+        run: |
+          set -eu
+          curl -fsSL https://tavue.tavuelabs.com/ -o home.html
+          curl -fsSL https://tavue.tavuelabs.com/try/ -o scanner.html
+          sha256sum *.html
+          wc -c *.html
+          python - <<'PY'
+          from html.parser import HTMLParser
+          class Links(HTMLParser):
+              def handle_starttag(self, tag, attrs):
+                  for k,v in attrs:
+                      if k in ('src','href','srcset','data-src','poster'):
+                          print(tag,k,v[:130])
+          for file in ['home.html','scanner.html']:
+              Links().feed(open(file).read())
+          PY
+          curl -fsS https://tavuelabs.com/android/latest.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: published-html
+          path: "*.html"
+          retention-days: 1
