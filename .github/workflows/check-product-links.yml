@@ -12,13 +12,12 @@ jobs:
       - name: Compare web scanner public assets
         run: |
           python - <<'PY'
-          import re,hashlib,urllib.request
+          import re,hashlib,subprocess
           for host in ['https://tavue.tavuelabs.com','https://4fc62a57-tavue-mvp.jimcai416.workers.dev']:
             print(host)
             def get(path):
-              r=urllib.request.urlopen(host+path,timeout=20)
-              data=r.read()
-              print(path[:160],r.status,r.headers.get('Content-Type'),len(data),hashlib.sha256(data).hexdigest())
+              data=subprocess.check_output(['curl','-fsSL','--max-time','45',host+path])
+              print(path[:160],len(data),hashlib.sha256(data).hexdigest())
               return data.decode(errors='replace')
             s=get('/try/')
             j=get(re.search(r'src="(/_expo/[^"]+\.js)"',s)[1])
