@@ -14,7 +14,7 @@ jobs:
           python - <<'PY'
           import re,hashlib,subprocess
           origin='https://tavue.tavuelabs.com'
-          preview='https://b3cf1ad6-tavue-mvp.jimcai416.workers.dev'
+          preview='https://tavue.tavuelabs.com'
           def get(url):
             data=subprocess.check_output(['curl','-fsSL','--max-time','45','--retry','2',url])
             print(url[:155],len(data),hashlib.sha256(data).hexdigest())
@@ -33,7 +33,7 @@ jobs:
             j=get(host+re.search(r'src="(/_expo/[^"]+\.js)"',s)[1])
             files=set(re.findall(r'[\w@./-]+\.(?:ttf|woff2|jpg|png|jpeg|webp|otf)',j))
             return files, s, j
-          a,s,j=scanner(origin)
+          a,s,j=scanner("https://b3cf1ad6-tavue-mvp.jimcai416.workers.dev")
           b,t,k=scanner(preview)
           print('missing scanner resources',sorted(a-b)[:20])
           print('new scanner resources',sorted(b-a)[:20])
