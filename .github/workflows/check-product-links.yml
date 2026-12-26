@@ -14,7 +14,7 @@ jobs:
           python - <<'PY'
           import re,hashlib,subprocess
           origin='https://tavue.tavuelabs.com'
-          preview='https://32a47c58-tavue-mvp.jimcai416.workers.dev'
+          preview='https://b3cf1ad6-tavue-mvp.jimcai416.workers.dev'
           def get(url):
             data=subprocess.check_output(['curl','-fsSL','--max-time','45','--retry','2',url])
             print(url[:155],len(data),hashlib.sha256(data).hexdigest())
@@ -38,5 +38,17 @@ jobs:
           print('missing scanner resources',sorted(a-b)[:20])
           print('new scanner resources',sorted(b-a)[:20])
           print('asset paths',sorted(x for x in a if '/assets/' in x)[:10])
-          assert a==b
+          assert s==t and j==k
+          assert hashlib.sha256(t.encode()).hexdigest()=='e64e8dc49847b9c3d38a308229768f95463c4d95d080cfc4a8fc5aac432fa122'
+          assert hashlib.sha256(k.encode()).hexdigest()=='e548b1c409759c30e828f5fda6e19fd75ea0355463470a119116ad54327e2fb0'
+          assert hashlib.sha256(html.encode()).hexdigest()=='a38df692a3215a4133a02c3d3d7ff227e6c2960529cfa44ddd82f38f6c6d089b'
+          for path in ['/assets/assets/brand/tavue-icon-tile.cbd9f16f86029768671849303b8647eb.png','/tavue-landing/sans.woff2','/tavue-landing/editorial.woff2']:
+            def raw(url):return subprocess.check_output(['curl','-fsSL','--max-time','30','--retry','2',url])
+            first=raw(origin+path)
+            second=raw(preview+path)
+            print(path,len(first),len(second))
+            assert second==first and not second.startswith(b'<!doctype')
+          apk=raw("https://tavuelabs.com/Tavue.apk?v="+str(data['versionCode']))
+          assert len(apk)==data['bytes'] and hashlib.sha256(apk).hexdigest()==data['sha256']
+          print("Official links, scanner and APK integrity passed")
           PY
