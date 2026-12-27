@@ -241,7 +241,7 @@ export const script = `(function startConsole(demo) {
       <small>下次重置　\${date(a.resetAt)} UTC<br>先用每日额度，再用赠送次数和照片奖励。赠送余额跨天保留。</small>
       <form id="grant"><label>赠送次数（1–100）<input required type="number" min="1" max="100" step="1" name="amount" value="5"></label>
       <label>原因<input required maxlength="120" name="reason" placeholder="例如，扫描失败补偿"></label><button class="primary wide">核对赠送信息</button></form>\`}
-      <hr><h3>最近赠送记录</h3>\${a?.history?.map(h=>'<div class="line"><span>'+escape(h.reason)+'<small>'+date(h.created)+' UTC · '+escape(h.actor)+'</small></span><b>+'+h.amount+'</b></div>').join("")||'<small>暂无记录</small>'}\`);
+      <hr><h3>最近赠送记录</h3>\${a?.history?.map(h=>'<div class="line"><span><span class="reason">'+escape(h.reason)+'</span><small>'+date(h.created)+' UTC · '+escape(h.actor)+'</small></span><b>+'+h.amount+'</b></div>').join("")||'<small>暂无记录</small>'}\`);
     if($("#grant"))$("#grant").onsubmit=e=>{
       e.preventDefault();
       const values=new FormData(e.target), amount=Number(values.get("amount")),reason=values.get("reason").trim();

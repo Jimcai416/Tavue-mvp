@@ -23,6 +23,8 @@ const {pathToFileURL}=require("node:url");
       await click("#grant button");await click("#confirm");
       await page.getByText("已赠送 5 次 Fast Scan").waitFor();
       await click("[data-user]");await page.getByText("support <b>test</b>",{exact:true}).waitFor();
+      assert.equal(await page.locator(".reason b").count(),0);
+      assert.equal(await page.locator(".balances strong").nth(1).textContent(),"5");
       await click("#close");
       await click('nav [data-go="photos"]');await fits();
       await click(".thumb");await click('[data-decision="approved"]');
