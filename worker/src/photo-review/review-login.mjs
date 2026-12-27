@@ -1,3 +1,4 @@
+import bcrypt from "bcryptjs";
 const SESSION = "__Host-tavue-review";
 const CHALLENGE = "__Host-tavue-challenge";
 const MINUTE = 60_000;
@@ -55,22 +56,33 @@ export async function emailSession(request, env) {
 
 function page(headers, stage, error = "", status = 200, cookieValue = "") {
   const h = new Headers(headers);
-  h.set("content-type", "text/html; charset=utf-8");
-  if (cookieValue) h.append("set-cookie", cookieValue);
-  const code = stage === "code";
-  const field = code
-    ? '<label for="code">8-digit code</label><input required id="code" name="code" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="8" pattern="[0-9]{8}">'
-    : '<label for="email">Tavue email address</label><input required id="email" name="email" type="email" autocomplete="email" maxlength="254">';
-  return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sign in · Tavue photo review</title><link rel="stylesheet" href="/review/style.css"></head><body><div class="wrap"><header class="top"><span class="brand">Tavue</span><span class="private">Private workspace</span></header><main class="login"><p class="eyebrow">Photo review</p><h1>Sign in</h1><p class="lead">'+
-    (code ? "If the address is authorised, check its inbox for a code. Use it on this browser within 10 minutes." : "Use your Tavue email to get a one-time access code.")+
-    '</p>'+(error ? '<p class="login-error" role="alert">'+error+'</p>' : "")+
-    '<form class="login-form" method="post" action="/review/login/'+(code ? "verify" : "send")+'">'+field+
-    '<button type="submit">'+(code ? "Sign in" : "Email me a code")+'</button></form>'+
-    (code ? '<a href="/review/login?start=1">Request a new code</a>' : "")+
-    '</main></div></body></html>', { status, headers:h });
+  h.set("content-type","text/html; charset=utf-8");
+  if(cookieValue)h.append("set-cookie",cookieValue);
+  const email = '<label for="email">管理员邮箱</label><input required id="email" name="email" type="email" autocomplete="username" maxlength="254">';
+  const code = '<label for="code">8 位邮箱验证码</label><input required id="code" name="code" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="8" pattern="[0-9]{8}">';
+  const password = (name,label,newPassword=false)=>'<label for="'+name+'">'+label+'</label><input required type="password" id="'+name+'" name="'+name+'" autocomplete="'+(newPassword?'new-password':'current-password')+'" maxlength="128"'+(newPassword?' minlength="15"':'')+'>';
+  const setup = stage==="setup"||stage==="set";
+  const [action, fields, button, hint] = {
+    password:["password",email+password("password","后台密码"),"登录","仅限已设置密码的管理员。"],
+    email:["send",email,"发送登录验证码","使用管理员邮箱接收一次性验证码。"],
+    code:["verify",code,"登录","请在 10 分钟内，在当前浏览器中输入登录验证码。"],
+    setup:["send",email+'<input type="hidden" name="purpose" value="setup">',"发送设置验证码","请先验证管理员邮箱。此密码只用于 Tavue 后台。"],
+    set:["set",code+password("password","新密码（15–128 个字符）",true)+password("confirm","确认新密码",true),"保存密码并登录","请在 10 分钟内输入设置验证码。保存后其他登录会话将失效。"]
+  }[stage];
+  return new Response(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>登录 · Tavue 管理后台</title><link rel="stylesheet" href="/review/style.css"></head><body><div class="wrap">
+    <header class="top"><span class="brand">Tavue</span><span class="private">Private workspace</span></header>
+    <main class="login"><p class="eyebrow">TAVUE CONSOLE</p><h1>${setup?"设置后台密码":"管理后台"}</h1>
+    <nav class="methods"><a href="/review/login?method=password" ${stage==="password"?'aria-current="page"':""}>邮箱密码</a>
+    <a href="/review/login?start=1" ${!setup&&stage!=="password"?'aria-current="page"':""}>邮箱验证码</a></nav>
+    <p class="lead">${hint}</p>${error?'<p class="login-error" role="alert">'+error+'</p>':""}
+    <form class="login-form" method="post" action="/review/login/${action}">${fields}<button type="submit">${button}</button></form>
+    ${stage==="code"?'<a href="/review/login?start=1">重新获取验证码</a> · ':''}
+    <a href="/review/login?method=setup">${stage==="set"?"重新获取设置验证码":"首次设置 / 忘记密码"}</a>
+    </main></div></body></html>`,{status,headers:h});
 }
 
-export const LOGIN_CSS = '.login{max-width:420px;margin:clamp(30px,8vh,95px) auto 0;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,6vw,35px);box-shadow:var(--shadow)}.login h1{font-size:clamp(36px,8vw,54px)}.login-form{display:grid;gap:9px;margin:20px 0 13px}.login-form label,.login a,.logout button{font-size:13px;font-weight:650}.login-form input{min-width:0;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:10px}.login-form button,.logout button{font:inherit;border-radius:10px;padding:9px 13px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}.login-form button{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}.login-form input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.login-error{color:var(--accent);font-size:14px}';
+export const LOGIN_CSS = '.login{max-width:420px;margin:clamp(30px,8vh,95px) auto 0;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,6vw,35px);box-shadow:var(--shadow)}.login h1{font-size:clamp(36px,8vw,54px)}.login-form{display:grid;gap:9px;margin:20px 0 13px}.login-form label,.login a,.logout button{font-size:13px;font-weight:650}.login-form input{min-width:0;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:10px}.login-form button,.logout button{font:inherit;border-radius:10px;padding:9px 13px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}.login-form button{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}.login-form input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.login-error{color:var(--accent);font-size:14px}.methods{display:flex;gap:6px;margin:19px 0;padding:4px;background:var(--wash);border-radius:12px}.methods a{flex:1;text-align:center;text-decoration:none;padding:10px 4px;border-radius:9px;color:var(--muted)}.methods [aria-current]{background:var(--card);color:var(--accent)}.login .lead{font-size:14px}.login h1{font-size:30px}.login-form input{font-size:16px}.login-form button{min-height:46px}.login>a{color:var(--accent)}';
 
 export function sameOriginForm(request, url) {
   const media = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
@@ -84,11 +96,57 @@ export function sameOriginForm(request, url) {
   return (!origin || origin === "null") && site === "same-origin";
 }
 
+// Separate scopes prevent exchanging a sign-in OTP for a password reset.
+// bcrypt receives a fixed-length, server-keyed input, including for long Unicode passwords.
+const SETUP = "__Host-tavue-setup";
+const PASSWORD_WINDOW = 15 * MINUTE;
+async function ensurePasswordTables(db) {
+  await db.batch([
+    db.prepare("CREATE TABLE IF NOT EXISTS review_admin_password (account TEXT PRIMARY KEY, digest TEXT NOT NULL, changed_at INTEGER NOT NULL, last_used INTEGER)"),
+    db.prepare("CREATE TABLE IF NOT EXISTS review_password_attempts (id TEXT PRIMARY KEY, created_at INTEGER NOT NULL)")
+  ]);
+}
+
+async function passwordLogin(form,env,headers) {
+  const db=env.REVIEW_DB, now=Date.now();
+  const email=(form.get("email")||"").trim().toLowerCase();
+  const password=form.get("password")||"";
+  await ensurePasswordTables(db);
+  const [,attempt] = await db.batch([
+    db.prepare("DELETE FROM review_password_attempts WHERE created_at<=?").bind(now-PASSWORD_WINDOW),
+    db.prepare("INSERT INTO review_password_attempts (id,created_at) SELECT ?,? WHERE (SELECT COUNT(*) FROM review_password_attempts)<8 RETURNING id").bind(randomToken(),now)
+  ]);
+  if(!attempt.results.length)return page(headers,"password","尝试过于频繁。请稍后再试，或使用邮箱验证码。",429);
+  const account=await hash(env,"admin-account:"+env.REVIEW_TO.toLowerCase());
+  const stored=await db.prepare("SELECT digest FROM review_admin_password WHERE account=?").bind(account).first();
+  const input=await hash(env,"admin-password:"+password);
+  const ok=stored ? await bcrypt.compare(input,stored.digest) : false;
+  const denied=()=>page(headers,"password","邮箱或密码不正确。首次登录请先设置密码。",401);
+  if(!ok||email!==env.REVIEW_TO.toLowerCase()||password.length>128)return denied();
+  const token=randomToken(), id=await hash(env,"session:"+token);
+  // A racing password rotation invalidates old sessions, even mid-compare.
+  const [login]=await db.batch([
+    db.prepare("INSERT INTO review_sessions (id,expires_at) SELECT ?,? FROM review_admin_password WHERE account=? AND digest=? RETURNING id")
+      .bind(id,Date.now()+SESSION_TTL,account,stored.digest),
+    db.prepare("UPDATE review_admin_password SET last_used=? WHERE account=? AND digest=?").bind(Date.now(),account,stored.digest),
+  ]);
+  if(!login.results.length)return denied();
+  return finishLogin(headers,env,token);
+}
+
+function finishLogin(headers,env,token) {
+  return redirect(headers,env.CONSOLE_ENABLED==="true"?"/admin":"/review",[
+    setCookie(CHALLENGE,"",0),setCookie(SETUP,"",0),setCookie(SESSION,token,SESSION_TTL/1000)
+  ]);
+}
+
 export async function authRoute(request, env, url, headers, readLimited) {
   const route = url.pathname, method = request.method;
   if (route === "/review/login" && method === "GET") {
+    const method=url.searchParams.get("method");
+    if(method==="setup"||method==="set")return page(headers,method);
     if (await emailSession(request, env)) return redirect(headers, env.CONSOLE_ENABLED === "true" ? "/admin" : "/review");
-    return page(headers, cookie(request, CHALLENGE) && !url.searchParams.has("start") ? "code" : "email");
+    return page(headers, url.searchParams.has("start")?"email":method==="password"?"password":cookie(request, CHALLENGE)?"code":"password");
   }
   if (method !== "POST") return plain(headers,"Not found",404);
   if (!sameOriginForm(request, url))
@@ -99,54 +157,80 @@ export async function authRoute(request, env, url, headers, readLimited) {
   if (route === "/review/logout") {
     const id = await emailSession(request,env);
     if (id) await db.prepare("DELETE FROM review_sessions WHERE id = ?").bind(id).run();
-    return redirect(headers,"/review/login", [setCookie(SESSION,"",0),setCookie(CHALLENGE,"",0)]);
+    return redirect(headers,"/review/login", [setCookie(SESSION,"",0),setCookie(CHALLENGE,"",0),setCookie(SETUP,"",0)]);
   }
   let form;
-  try { form = new URLSearchParams(new TextDecoder().decode(await readLimited(request, 1024))); }
+  try { form = new URLSearchParams(new TextDecoder().decode(await readLimited(request, 4096))); }
   catch { return plain(headers, "Invalid form", 400); }
 
+  if(route==="/review/login/password")return passwordLogin(form,env,headers);
   if (route === "/review/login/send") {
-    if (await emailSession(request, env)) return redirect(headers, env.CONSOLE_ENABLED === "true" ? "/admin" : "/review");
+    const setup=form.get("purpose")==="setup";
+    const next=setup?"/review/login?method=set":"/review/login";
+    const key=setup?SETUP:CHALLENGE;
+    if (!setup&&await emailSession(request, env)) return redirect(headers, env.CONSOLE_ENABLED === "true" ? "/admin" : "/review");
     const token = randomToken();
     // Do not disclose the allowlisted account in the public page or responses.
     if ((form.get("email") || "").trim().toLowerCase() !== env.REVIEW_TO.toLowerCase()) {
-      return redirect(headers, "/review/login", [setCookie(CHALLENGE,token,CODE_TTL/1000)]);
+      return redirect(headers, next, [setCookie(key,token,CODE_TTL/1000)]);
     }
     const code = randomCode();
     const id = await hash(env,"challenge:" + token);
-    const digest = await hash(env,"code:" + token + ":" + code);
+    const digest = await hash(env,(setup?"setup-code:":"code:") + token + ":" + code);
     const accepted = await db.prepare(
       "INSERT INTO review_challenges (id,digest,created_at,expires_at) SELECT ?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM review_challenges WHERE created_at > ?) AND (SELECT count(*) FROM review_challenges WHERE created_at > ?) < 5 RETURNING id"
     ).bind(id,digest,now,now+CODE_TTL,now-90_000,now-HOUR).first();
     if (accepted) {
       try {
         await env.REVIEW_EMAIL.send({from:env.REVIEW_FROM,to:env.REVIEW_TO,
-          subject:"Tavue photo review: your sign-in code",
-          text:"Your Tavue photo review sign-in code is " + code + ".\n\nIt expires in 10 minutes. If you did not request it, ignore this email."});
+          subject:setup?"Tavue Console: set your admin password":"Tavue Console: your sign-in code",
+          text:(setup?"Your Tavue admin password setup code is ":"Your Tavue admin sign-in code is ") + code + ".\n\nIt expires in 10 minutes. If you did not request it, ignore this email."});
       } catch {
         // Retain the rate-limit debit even if the provider rejects the email.
         await db.prepare("UPDATE review_challenges SET used = 1 WHERE id = ?").bind(id).run();
-        return page(headers,"email","The email could not be sent. Wait a couple of minutes and try again.",503);
+        return page(headers,setup?"setup":"email","邮件发送失败，请稍后再试。",503);
       }
-    } else if (cookie(request, CHALLENGE)) {
-      return page(headers,"code","If you requested a code recently, use that email or try again in a few minutes.",429);
+    } else if (cookie(request, key)) {
+      return page(headers,setup?"set":"code","请使用最近收到的验证码，或稍后再试。",429);
     }
-    return redirect(headers,"/review/login",[setCookie(CHALLENGE,token,CODE_TTL/1000)]);
+    return redirect(headers,next,[setCookie(key,token,CODE_TTL/1000)]);
   }
-  if (route !== "/review/login/verify") return plain(headers,"Not found",404);
-  const token = cookie(request,CHALLENGE);
-  const code = (form.get("code") || "").trim();
-  if (!token || !/^\d{8}$/.test(code)) return page(headers,"code","Enter the 8-digit code from your email.",400);
-  const id = await hash(env,"challenge:" + token);
-  const digest = await hash(env,"code:" + token + ":" + code);
-  const row = await db.prepare(
-    "UPDATE review_challenges SET attempts = attempts + 1, used = CASE WHEN digest = ? THEN 1 ELSE 0 END WHERE id = ? AND expires_at > ? AND attempts < 5 AND used = 0 RETURNING used"
+  const setting=route==="/review/login/set";
+  if(!setting&&route!=="/review/login/verify")return plain(headers,"Not found",404);
+  const stage=setting?"set":"code";
+  const token=cookie(request,setting?SETUP:CHALLENGE);
+  const code=(form.get("code")||"").trim();
+  if(!token||!/^\d{8}$/.test(code))return page(headers,stage,"请重新获取并输入 8 位验证码。",400);
+  const password=form.get("password")||"";
+  if(setting&&(Array.from(password).length<15||password.length>128||!password.trim()||password!==form.get("confirm")))
+    return page(headers,stage,"密码需为 15–128 个字符，两次输入必须相同。",400);
+  const id=await hash(env,"challenge:"+token);
+  const digest=await hash(env,(setting?"setup-code:":"code:")+token+":"+code);
+  const row=await db.prepare(
+    "UPDATE review_challenges SET attempts=attempts+1, used=CASE WHEN digest=? THEN 1 ELSE 0 END WHERE id=? AND expires_at>? AND attempts<5 AND used=0 RETURNING used"
   ).bind(digest,id,now).first();
-  if (row?.used !== 1) return page(headers,"code","That code didn’t work. Check your latest email or request a new code.",401);
-  const session = randomToken();
-  const sessionId = await hash(env,"session:" + session);
-  await db.prepare("INSERT INTO review_sessions (id,expires_at) VALUES (?,?)").bind(sessionId,now+SESSION_TTL).run();
-  return redirect(headers,env.CONSOLE_ENABLED === "true" ? "/admin" : "/review",[setCookie(CHALLENGE,"",0),setCookie(SESSION,session,SESSION_TTL/1000)]);
+  if(row?.used!==1)return page(headers,stage,"验证码无效或已过期，请重新获取。",401);
+  const session=randomToken(), sessionId=await hash(env,"session:"+session);
+  if(setting){
+    await ensurePasswordTables(db);
+    const account=await hash(env,"admin-account:"+env.REVIEW_TO.toLowerCase());
+    const value=await bcrypt.hash(await hash(env,"admin-password:"+password),12);
+    // Removing earlier challenges also prevents an older in-flight reset winning later.
+    const result=await db.batch([
+      db.prepare("INSERT INTO review_admin_password (account,digest,changed_at) SELECT ?,?,? WHERE EXISTS (SELECT 1 FROM review_challenges WHERE id=? AND used=1 AND expires_at>?) ON CONFLICT(account) DO UPDATE SET digest=excluded.digest,changed_at=excluded.changed_at,last_used=NULL RETURNING account")
+        .bind(account,value,Date.now(),id,Date.now()),
+      db.prepare("DELETE FROM review_sessions WHERE EXISTS (SELECT 1 FROM review_admin_password WHERE account=? AND digest=?)").bind(account,value),
+      db.prepare("DELETE FROM review_password_attempts WHERE EXISTS (SELECT 1 FROM review_admin_password WHERE account=? AND digest=?)").bind(account,value),
+      db.prepare("DELETE FROM review_challenges WHERE EXISTS (SELECT 1 FROM review_admin_password WHERE account=? AND digest=?)").bind(account,value),
+      db.prepare("INSERT INTO review_sessions (id,expires_at) SELECT ?,? FROM review_admin_password WHERE account=? AND digest=? RETURNING id")
+        .bind(sessionId,Date.now()+SESSION_TTL,account,value)
+    ]);
+    if(!result[4].results.length)return page(headers,stage,"请重新验证管理员邮箱。",409);
+  }else{
+    const issued=await db.prepare("INSERT INTO review_sessions (id,expires_at) SELECT ?,? FROM review_challenges WHERE id=? AND used=1 RETURNING id").bind(sessionId,now+SESSION_TTL,id).first();
+    if(!issued)return page(headers,stage,"请重新获取验证码。",401);
+  }
+  return finishLogin(headers,env,session);
 }
 
 export async function pruneLogins(env) {

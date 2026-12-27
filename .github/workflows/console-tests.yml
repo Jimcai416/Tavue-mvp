@@ -17,7 +17,8 @@ jobs:
           node-version: '22'
       - name: Install isolated test tooling
         run: |
-          npm install --prefix "$RUNNER_TEMP/tools" --no-audit --no-fund wrangler@4.170.0 playwright-core@1.56.1
+          npm install --ignore-scripts --no-audit --no-fund --prefix worker/src/photo-review
+          npm install --prefix "$RUNNER_TEMP/tools" --no-audit --no-fund wrangler@4.177.0 playwright-core@1.56.1
           echo "NODE_PATH=$RUNNER_TEMP/tools/node_modules" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/tools/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Quota, permissions, OTP, review and UI

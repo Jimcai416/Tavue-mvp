@@ -21,7 +21,7 @@ aside{position:fixed;inset:0 auto 0 0;width:210px;background:#f2f0e9;border-righ
 nav{display:grid;gap:6px}nav button,#logout button{border:0;background:none;color:#625e54;justify-content:flex-start;gap:13px;padding:13px 15px}
 nav button[aria-current],nav button:hover,#logout button:hover{background:var(--card);color:var(--rust)}
 nav b{margin-left:auto;color:var(--rust);font-size:12px}
-#logout{margin-top:auto}main{margin-left:210px;padding:36px clamp(22px,4.2vw,80px) 60px;max-width:1580px}
+#logout{margin-top:auto;display:flex;flex-wrap:wrap;align-items:center}.setup{color:var(--muted);font-size:13px;text-decoration:none;padding:10px 12px}.setup:hover{text-decoration:underline}main{margin-left:210px;padding:36px clamp(22px,4.2vw,80px) 60px;max-width:1580px}
 header,.row,.tools,.bar,.actions,.person,.legend{display:flex;align-items:center;justify-content:space-between;gap:12px}header{margin-bottom:26px}
 .eyebrow{color:var(--rust);font-weight:650;font-size:11px;letter-spacing:1.5px}
 h1,h2,h3,p{margin:0}h1{font-size:29px;letter-spacing:-.8px;margin-top:4px}h2{font-size:17px;font-weight:650}h3{font-size:15px}
@@ -274,6 +274,7 @@ export const script = `(function startConsole(demo) {
   dialog.onclose=()=>{selected++;detail.replaceChildren();};
   dialog.oncancel=e=>{if(busy)e.preventDefault();};
   $("#logout button").innerHTML=icon("exit")+(demo?"重置演示":"退出登录");
+  if(!demo)$("#logout").insertAdjacentHTML("afterbegin",'<a class="setup" href="/review/login?method=setup">设置密码</a>');
   if(demo){
     $("#context").textContent="TAVUE  /  演示数据";
     $("#logout").onsubmit=e=>{e.preventDefault();location.reload();};

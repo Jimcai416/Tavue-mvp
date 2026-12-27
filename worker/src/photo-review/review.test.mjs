@@ -221,6 +221,58 @@ try {
   assert.equal(loginMail.length-capStart,5,"global hourly cap");
   assert.equal(requested.length,2);
   console.log("OK: owner email login, fail-closed configuration, origin check, rate limits, expiry, replay, and logout");
+  const adminEmail=emailEnv.REVIEW_TO;
+  const secret=crypto.randomUUID()+"-客户";
+  const signPassword=(password,email=adminEmail)=>sign("login/password",{password,email});
+  const requestSetup=async()=>{
+    await resetRate();
+    const challenge=await sign("login/send",{email:adminEmail,purpose:"setup"});
+    assert.equal(challenge.headers.get("location"),"/review/login?method=set");
+    return getCookie(challenge,"__Host-tavue-setup");
+  };
+  const setPassword=(password,code,cookie,confirm=password)=>sign("login/set",{code,password,confirm},cookie);
+  const formText=await (await mailCall("/review/login")).text();
+  assert.match(formText,/current-password/);
+  assert.match(formText,/method=setup/);
+  assert.ok(!formText.includes(adminEmail));
+  assert.match(await (await mailCall("/review/login?start=1")).text(),/login\/send/);
+  assert.equal((await signPassword(secret)).status,401);
+  assert.equal((await sign("login/password",{password:secret,email:adminEmail},"","https://wrong.example")).status,403);
+  await resetRate();
+  const ordinary=getCookie(await begin(),"__Host-tavue-challenge");
+  assert.equal((await setPassword(secret,getCode(),ordinary.replace("tavue-challenge","tavue-setup"))).status,401);
+  const setup=await requestSetup(), pin=getCode();
+  assert.equal((await setPassword("short",pin,setup)).status,400);
+  assert.equal((await setPassword(secret,pin,setup,"typo")).status,400);
+  assert.equal((await setPassword(secret,wrongCode(pin),setup)).status,401);
+  const saved=await setPassword(secret,pin,setup);
+  assert.equal(saved.status,303);
+  const sessionOne=getCookie(saved,"__Host-tavue-review");
+  assert.equal((await setPassword(secret,pin,setup)).status,401);
+  const stored=await emailEnv.REVIEW_DB.prepare("SELECT digest FROM review_admin_password").first();
+  assert.ok(stored.digest.startsWith("$2b$12$")&&!stored.digest.includes(secret));
+  assert.equal((await signPassword(secret,"other@example.test")).status,401);
+  assert.equal((await signPassword(secret+"x")).status,401);
+  const signedIn=await signPassword(secret,adminEmail.toUpperCase());
+  assert.equal(signedIn.status,303);
+  const sessionTwo=getCookie(signedIn,"__Host-tavue-review");
+  for(const cookie of [sessionOne,sessionTwo]){
+    assert.equal((await mailCall("/review",{headers:{cookie}})).status,200);
+  }
+  await emailEnv.REVIEW_DB.prepare("INSERT INTO review_password_attempts VALUES (?,?),(?,?),(?,?),(?,?),(?,?)")
+    .bind("1",Date.now(),"2",Date.now(),"3",Date.now(),"4",Date.now(),"5",Date.now()).run();
+  assert.equal((await signPassword(secret)).status,429);
+  const another=await requestSetup();
+  assert.equal((await setPassword(secret+"!",getCode(),another)).status,303);
+  for(const cookie of [sessionOne,sessionTwo]){
+    assert.equal((await mailCall("/review",{headers:{cookie}})).status,303);
+  }
+  assert.equal((await signPassword(secret)).status,401);
+  assert.equal((await signPassword(secret+"!")).status,303);
+  await resetRate();
+  const again=getCookie(await begin(),"__Host-tavue-challenge");
+  assert.equal((await sign("login/verify",{code:getCode()},again)).status,303);
+  console.log("OK: password setup, reset isolation, revocation, replay, lockout, CSRF and OTP fallback");
   const identityA = "12345678-1234-4321-8421-123456789001";
   const identityB = "12345678-1234-4321-8421-123456789002";
   const tokenA = "a".repeat(32), tokenB = "b".repeat(32);
