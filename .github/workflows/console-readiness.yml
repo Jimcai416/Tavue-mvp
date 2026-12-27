@@ -14,8 +14,18 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Verify dedicated server credential fingerprints
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Prepare verified artifacts
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tools" --no-fund --no-audit wrangler@4.177.0
+          for config in fast-scan-prod-state fast-scan-prod photo-review.prod; do
+            "$RUNNER_TEMP/tools/node_modules/.bin/wrangler" deploy --dry-run --config "worker/wrangler.$config.jsonc" --outdir "$RUNNER_TEMP/$config"
+          done
+          NODE_PATH="$RUNNER_TEMP/tools/node_modules" node scripts/test-console-binding.cjs "$RUNNER_TEMP"
+      - name: Compare with production and verify private directory
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CONSOLE_ANALYTICS_TOKEN: ${{ secrets.CONSOLE_ANALYTICS_TOKEN }}
-        run: node scripts/console-credentials.mjs fingerprints
+        run: node scripts/console-release.mjs check
