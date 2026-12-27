@@ -1,0 +1,14 @@
+name: Console deployment readiness
+on:
+  push:
+    branches: [codex/tavue-console]
+    paths: [.github/workflows/console-readiness.yml]
+permissions: {}
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify availability of a Workers deployment credential
+        env:
+          READY: ${{ secrets.CLOUDFLARE_API_TOKEN != '' || secrets.CF_API_TOKEN != '' }}
+        run: test "$READY" = true
