@@ -3,12 +3,19 @@ on:
   push:
     branches: [codex/tavue-console]
     paths: [.github/workflows/console-readiness.yml]
-permissions: {}
+permissions:
+  contents: read
+concurrency: tavue-console-production
 jobs:
-  preflight:
+  inspect:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Verify availability of a Workers deployment credential
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Read deployment versions, binding names and service health
         env:
-          READY: ${{ secrets.CLOUDFLARE_API_TOKEN != '' || secrets.CF_API_TOKEN != '' }}
-        run: test "$READY" = true
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CONSOLE_ANALYTICS_TOKEN: ${{ secrets.CONSOLE_ANALYTICS_TOKEN }}
+        run: node scripts/console-preflight.mjs
