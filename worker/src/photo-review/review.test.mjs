@@ -1,10 +1,11 @@
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 import { digest } from "../scan-account-auth.mjs";
 import worker, { notifyPending } from "./index.mjs";
 
-const configPath = new URL("../../wrangler.photo-review.jsonc", import.meta.url).pathname;
+const configPath = fileURLToPath(new URL("../../wrangler.photo-review.jsonc", import.meta.url));
 const require = createRequire(import.meta.url);
 const { getPlatformProxy } = require(process.env.TAVUE_WRANGLER_MODULE || "wrangler");
 const proxy = await getPlatformProxy({ configPath, persist: false, experimental: { remoteBindings: false } });
@@ -147,7 +148,60 @@ try {
     origin:"https://wrong.test",cookie:session,"sec-fetch-site":"cross-site","content-type":"application/x-www-form-urlencoded"
   },body:new URLSearchParams({decision:"rejected"})});
   assert.equal(blockedDecision.status,403);
+  const adminUser={id:crypto.randomUUID(),verified:true,email:"demo@example.test",blocked:false};
+  const hook=globalThis.fetch;
+  const grants=[];
+  const production="https://rmklwaxofmdtwdxbfcht.supabase.co";
+  const cfg={...emailEnv, CONSOLE_ENABLED:"true", SCAN_ACCOUNT_CHANNEL:"production",
+    SCAN_SUPABASE_ORIGIN:production, SCAN_PRODUCTION_SUPABASE_ORIGIN:production,
+    CONSOLE_DIRECTORY_TOKEN:"directory-key", CONSOLE_CF_ACCOUNT_ID:"a".repeat(32),
+    CONSOLE_ANALYTICS_TOKEN:"read-key",
+    FAST_ADMIN:{ async status(){return {remaining:2,manual:5};},
+      async grant(user,input){grants.push({user,input});return {receipt:input};} }};
+  const post=(path,body={},origin=dashboard,cookie=session)=>call("/admin/"+path,{
+    method:"POST",headers:{origin,cookie,"content-type":"application/json"},body:JSON.stringify(body)
+  },cfg);
+  try{
+    globalThis.fetch=async (url,init)=>{
+      if(url.startsWith("https://api.cloudflare.com/")){
+        assert.match(init.body,/scan_completed/);return Response.json({data:[]});
+      }
+      assert.equal(url,production+"/functions/v1/tavue-console-directory");
+      assert.equal(init.headers.authorization,"Bearer directory-key");
+      return Response.json({total:1,users:[{...adminUser,phone:"private-value"}]});
+    };
+    assert.equal((await call("/admin",{},cfg)).status,303);
+    assert.equal((await call("/admin/main.js",{},cfg)).status,401);
+    assert.equal((await call("/admin",{headers:auth},env)).status,404);
+    assert.equal((await post("users",{},dashboard,"")).status,401);
+    const shell=await call("/admin",{headers:{cookie:session}},cfg);
+    assert.equal(shell.status,200);
+    assert.match(shell.headers.get("cache-control"),/no-store/);
+    const scriptResponse=await call("/admin/main.js",{headers:{cookie:session}},cfg);
+    const script=await scriptResponse.text();
+    assert.doesNotMatch(script,/directory-key|read-key|private-value/);
+    new Function(script);
+    const data=await (await post("users")).json();
+    assert.equal(data.users[0].fast.manual,5);
+    assert(!JSON.stringify(data).includes("demo@example.test"));
+    assert(!JSON.stringify(data).includes("private-value"));
+    assert.equal((await post("photos")).status,200);
+    assert.equal((await post("metrics")).status,200);
+    assert.equal((await post("metrics",{days:"7 OR 1=1"})).status,400);
+    const payload={id:adminUser.id,email:adminUser.email,amount:5,reason:"support",operation:crypto.randomUUID()};
+    assert.equal((await post("grant",payload,"https://other.test")).status,403);
+    assert.equal((await post("grant",payload,"null")).status,403);
+    assert.equal((await post("grant",{...payload,amount:101})).status,400);
+    assert.equal((await post("grant",{...payload,email:"other@example.test"})).status,409);
+    assert.equal(grants.length,0);
+    assert.equal((await post("grant",payload)).status,200);
+    assert.equal(grants.length,1);
+    assert.equal(grants[0].input.actor,cfg.REVIEW_TO);
+    assert.equal(grants[0].input.id,payload.operation);
+  }finally{globalThis.fetch=hook;}
   assert.equal((await sign("logout",{},session)).status,303);
+  assert.equal((await post("grant",{})).status,401);
+  console.log("OK: console authentication, directory minimization, metrics, CSRF, grant validation and logout");
   assert.equal((await mailCall("/review/photo/"+first,{headers:{cookie:session}})).status,404);
   await resetRate();
   const limited=getCookie(await begin(),"__Host-tavue-challenge");

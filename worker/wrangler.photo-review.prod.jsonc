@@ -5,6 +5,7 @@
   "workers_dev": false,
   "preview_urls": false,
   "vars": {
+    "CONSOLE_ENABLED": "false",
     "REVIEW_INTAKE_ENABLED": "false",
     "REVIEW_ACCOUNT_REWARDS": "false",
     "SCAN_ACCOUNT_CHANNEL": "production",
@@ -15,6 +16,7 @@
     "REVIEW_AUTH_MODE": "email",
     "REVIEW_URL": "https://review.tavuelabs.com/review"
   },
+  "services": [{ "binding": "FAST_ADMIN", "service": "tavue-fast-scan", "entrypoint": "FastAdmin" }],
   "d1_databases": [
     {
       "binding": "REVIEW_DB",

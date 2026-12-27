@@ -1,0 +1,33 @@
+name: Tavue console checks
+on:
+  push:
+    branches: [codex/tavue-console]
+permissions:
+  contents: read
+jobs:
+  console:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Install isolated test tooling
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tools" --no-audit --no-fund wrangler@4.170.0 playwright-core@1.56.1
+          echo "NODE_PATH=$RUNNER_TEMP/tools/node_modules" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/tools/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Quota, permissions, OTP, review and UI
+        run: |
+          node --experimental-sqlite --test scripts/test-console-balance.mjs scripts/test-fast-scan-account-auth.mjs
+          node worker/src/photo-review/review.test.mjs
+          node scripts/preview-console.mjs
+          node scripts/test-console-ui.cjs
+      - name: Production builds without publishing
+        run: |
+          for config in fast-scan-prod-state fast-scan-prod photo-review.prod; do
+            wrangler deploy --dry-run --config "worker/wrangler.$config.jsonc" --outdir "$RUNNER_TEMP/$config"
+          done

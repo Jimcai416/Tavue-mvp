@@ -14,8 +14,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Read deployment versions, restore targets, binding names and service health
+      - name: Verify dedicated server credential fingerprints
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CONSOLE_ANALYTICS_TOKEN: ${{ secrets.CONSOLE_ANALYTICS_TOKEN }}
-        run: node scripts/console-preflight.mjs
+        run: node scripts/console-credentials.mjs fingerprints

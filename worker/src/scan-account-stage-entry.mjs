@@ -51,7 +51,7 @@ export default {
   },
 };
 
-function approvedCounter(env, subject) {
+export function approvedCounter(env, subject) {
   return async () => {
       if (env.SCAN_ACCOUNT_CHANNEL !== "production" || env.SCAN_PHOTO_REWARDS !== "true" || !env.SCAN_PHOTO_REVIEW_DB) return undefined;
       try {

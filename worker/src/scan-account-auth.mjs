@@ -17,6 +17,16 @@ export function accountAuthConfiguration(env) {
       !/^[a-f0-9]{64}$/.test(env.SCAN_OWNER_EMAIL_SHA256 ?? "")) return null;
   return { origin, production };
 }
+export async function accountIdentity(id, address, env, production) {
+  const [subject, email] = await Promise.all([
+    digest((production ? "tavue-fast-scan-public:v1:" : "tavue-fast-scan-account:v1:") + id.toLowerCase()),
+    digest(address.trim().toLowerCase()),
+  ]);
+  const owner = email === env.SCAN_OWNER_EMAIL_SHA256;
+  const grants = (env.SCAN_UNLIMITED_EMAIL_SHA256S ?? "").split(",").map(hash => hash.trim());
+  return { subject, owner, unlimited: owner || grants.includes(email) };
+}
+
 export async function authenticateFastScan(authorization, env, get = fetch) {
   const matched = (authorization ?? "").match(TOKEN);
   if (!matched) return { code: "fast_scan_sign_in", status: 401 };
@@ -37,14 +47,7 @@ export async function authenticateFastScan(authorization, env, get = fetch) {
         user.is_anonymous === true || !user.email_confirmed_at || typeof user.email !== "string") {
       return { code: "fast_scan_sign_in", status: 401 };
     }
-    const [subject, email] = await Promise.all([
-      digest((config.production ? "tavue-fast-scan-public:v1:" : "tavue-fast-scan-account:v1:") + user.id.toLowerCase()),
-      digest(user.email.trim().toLowerCase()),
-    ]);
-    const owner = email === env.SCAN_OWNER_EMAIL_SHA256;
-    // Only confirmed Supabase email addresses qualify. Keep grants in a Worker secret.
-    const grants = (env.SCAN_UNLIMITED_EMAIL_SHA256S ?? "").split(",").map(hash => hash.trim());
-    return { subject, owner, unlimited: owner || grants.includes(email) };
+    return await accountIdentity(user.id, user.email, env, config.production);
   } catch {
     return { code: "fast_scan_auth_unavailable", status: 503 };
   }

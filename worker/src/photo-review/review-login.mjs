@@ -87,7 +87,7 @@ export function sameOriginForm(request, url) {
 export async function authRoute(request, env, url, headers, readLimited) {
   const route = url.pathname, method = request.method;
   if (route === "/review/login" && method === "GET") {
-    if (await emailSession(request, env)) return redirect(headers, "/review");
+    if (await emailSession(request, env)) return redirect(headers, env.CONSOLE_ENABLED === "true" ? "/admin" : "/review");
     return page(headers, cookie(request, CHALLENGE) && !url.searchParams.has("start") ? "code" : "email");
   }
   if (method !== "POST") return plain(headers,"Not found",404);
@@ -106,7 +106,7 @@ export async function authRoute(request, env, url, headers, readLimited) {
   catch { return plain(headers, "Invalid form", 400); }
 
   if (route === "/review/login/send") {
-    if (await emailSession(request, env)) return redirect(headers, "/review");
+    if (await emailSession(request, env)) return redirect(headers, env.CONSOLE_ENABLED === "true" ? "/admin" : "/review");
     const token = randomToken();
     // Do not disclose the allowlisted account in the public page or responses.
     if ((form.get("email") || "").trim().toLowerCase() !== env.REVIEW_TO.toLowerCase()) {
@@ -146,7 +146,7 @@ export async function authRoute(request, env, url, headers, readLimited) {
   const session = randomToken();
   const sessionId = await hash(env,"session:" + session);
   await db.prepare("INSERT INTO review_sessions (id,expires_at) VALUES (?,?)").bind(sessionId,now+SESSION_TTL).run();
-  return redirect(headers,"/review",[setCookie(CHALLENGE,"",0),setCookie(SESSION,session,SESSION_TTL/1000)]);
+  return redirect(headers,env.CONSOLE_ENABLED === "true" ? "/admin" : "/review",[setCookie(CHALLENGE,"",0),setCookie(SESSION,session,SESSION_TTL/1000)]);
 }
 
 export async function pruneLogins(env) {

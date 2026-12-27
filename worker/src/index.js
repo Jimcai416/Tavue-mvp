@@ -260,7 +260,7 @@ async function receiveAnalyticsEvent(request, env, clientId, cors) {
   }
 
   const properties = sanitizeEventProperties(body?.properties);
-  const platform = ["ios", "android"].includes(body?.platform)
+  const platform = ["ios", "android", "web"].includes(body?.platform)
     ? body.platform
     : "unknown";
   const appVersion =
@@ -982,7 +982,7 @@ async function hashClientId(clientId) {
 function writeAnalytics(env, name, clientHash, details = {}) {
   if (!env.ANALYTICS) return;
   const safe = sanitizeEventProperties(details);
-  const platform = ["ios", "android"].includes(details.platform)
+  const platform = ["ios", "android", "web"].includes(details.platform)
     ? details.platform
     : "server";
   const appVersion =

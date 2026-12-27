@@ -1,3 +1,4 @@
+import { consoleRoute } from "./console.mjs";
 import { accountPhotoRoute } from "./account-photos.mjs";
 import { CSS, renderReview } from "./review-page.mjs";
 
@@ -167,6 +168,10 @@ export async function notifyPending(env, now = Date.now()) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url), method = request.method, route = url.pathname;
+    if (route === "/admin" || route.startsWith("/admin/")) {
+      try { return await consoleRoute(request, env, url, headers, readLimited); }
+      catch { return json({ error: "unavailable" },503); }
+    }
     if (route.startsWith("/account/photos")) {
       try { return await accountPhotoRoute(request, env, url, readLimited); }
       catch { return json({ code: "photos_unavailable" }, 503); }

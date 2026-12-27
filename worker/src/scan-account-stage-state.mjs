@@ -20,7 +20,32 @@ export class ScanAccountStageState extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS scan_admission (session_id TEXT PRIMARY KEY, utc_day TEXT NOT NULL, expires INTEGER NOT NULL)");
     this.sql.exec("CREATE INDEX IF NOT EXISTS scan_admission_utc_day ON scan_admission (utc_day)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS scan_bonus_use (session_id TEXT PRIMARY KEY)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS manual_grant (id TEXT PRIMARY KEY, amount INTEGER NOT NULL, reason TEXT NOT NULL, actor TEXT NOT NULL, created INTEGER NOT NULL)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS manual_spend (session_id TEXT PRIMARY KEY)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS scan_recovery (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires INTEGER NOT NULL)");
+  }
+
+  // The receipt is also the credit. Retrying the same operation cannot mint a second credit.
+  grantScans({ id, amount, reason, actor }) {
+    if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id) ||
+        !Number.isInteger(amount) || amount < 1 || amount > 100 ||
+        typeof reason !== "string" || !reason.trim() || reason.length > 120 ||
+        typeof actor !== "string" || !actor || actor.length > 254) throw Error("Invalid grant");
+    this.sql.exec("INSERT INTO manual_grant VALUES (?,?,?,?,?) ON CONFLICT(id) DO NOTHING",
+      id, amount, reason, actor, Date.now());
+    const receipt = this.sql.exec("SELECT * FROM manual_grant WHERE id=?", id).toArray()[0];
+    return receipt.amount === amount && receipt.actor === actor && receipt.reason === reason ? receipt : null;
+  }
+
+  manualBalance() {
+    return this.sql.exec("SELECT COALESCE(SUM(amount),0) - (SELECT COUNT(*) FROM manual_spend) AS balance FROM manual_grant").toArray()[0].balance;
+  }
+
+  inspectAllowance(approved, details) {
+    const allowance = this.getAllowance(approved);
+    const manual = this.manualBalance();
+    return { ...allowance, manual, photo: Number.isSafeInteger(approved) ? allowance.bonusRemaining - manual : null,
+      ...(details ? { history: this.sql.exec("SELECT * FROM manual_grant ORDER BY created DESC, rowid DESC LIMIT 30").toArray() } : {}) };
   }
 
   async reserveForScan(sessionKey, approvedPhotoCount = 0) {
@@ -47,10 +72,20 @@ export class ScanAccountStageState extends DurableObject {
     }
     const existing = this.sql.exec("SELECT session_id FROM scan_admission WHERE session_id = ?", sessionId).toArray()[0];
     if (existing) return "already_reserved";
+    // Manual credits are spent after daily allowance and independently of photo rewards.
+    if (this.manualBalance() > 0) {
+      this.ctx.storage.transactionSync(() => {
+        this.sql.exec("INSERT INTO manual_spend VALUES (?)", sessionId);
+        this.sql.exec("INSERT INTO scan_bonus_use VALUES (?)", sessionId);
+        this.sql.exec("INSERT INTO scan_admission VALUES (?,?,?)", sessionId, day, expires);
+      });
+      await this.ensureCleanupAlarm(expires);
+      return "granted";
+    }
     if (!Number.isSafeInteger(approvedPhotoCount) || approvedPhotoCount < 1) return "quota";
     const spent = this.ctx.storage.transactionSync(() => {
       const bonus = this.sql.exec(
-        "INSERT INTO scan_bonus_use (session_id) SELECT ? WHERE (SELECT COUNT(*) FROM scan_bonus_use) < ? " +
+        "INSERT INTO scan_bonus_use (session_id) SELECT ? WHERE (SELECT COUNT(*) FROM scan_bonus_use WHERE session_id NOT IN (SELECT session_id FROM manual_spend)) < ? " +
         "ON CONFLICT(session_id) DO NOTHING RETURNING session_id", sessionId, approvedPhotoCount,
       ).toArray()[0];
       if (!bonus) return false;
@@ -71,9 +106,11 @@ export class ScanAccountStageState extends DurableObject {
     ).toArray()[0]?.scans ?? 0;
     const result = { unlimited: false, dailyLimit: DAILY_DISTINCT_SCANS,
       remaining: Math.max(0, DAILY_DISTINCT_SCANS - used), resetAt };
-    if (!Number.isSafeInteger(approvedPhotoCount) || approvedPhotoCount < 0) return result;
-    const spent = this.sql.exec("SELECT COUNT(*) AS used FROM scan_bonus_use").toArray()[0]?.used ?? 0;
-    return { ...result, bonusRemaining: Math.max(0, approvedPhotoCount - spent) };
+    const manual = this.manualBalance();
+    if (!Number.isSafeInteger(approvedPhotoCount) || approvedPhotoCount < 0)
+      return manual ? { ...result, bonusRemaining: manual } : result;
+    const spent = this.sql.exec("SELECT COUNT(*) AS used FROM scan_bonus_use WHERE session_id NOT IN (SELECT session_id FROM manual_spend)").toArray()[0]?.used ?? 0;
+    return { ...result, bonusRemaining: manual + Math.max(0, approvedPhotoCount - spent) };
   }
 
   get(key) {
