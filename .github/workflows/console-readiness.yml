@@ -5,11 +5,12 @@ on:
     paths: [.github/workflows/console-readiness.yml]
 permissions:
   contents: read
+  actions: read
 concurrency: tavue-console-production
 jobs:
   inspect:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -24,8 +25,24 @@ jobs:
             "$RUNNER_TEMP/tools/node_modules/.bin/wrangler" deploy --dry-run --config "worker/wrangler.$config.jsonc" --outdir "$RUNNER_TEMP/$config"
           done
           NODE_PATH="$RUNNER_TEMP/tools/node_modules" node scripts/test-console-binding.cjs "$RUNNER_TEMP"
-      - name: Compare with production and verify private directory
+      - name: Require all regression checks on this exact revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in {1..40}; do
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&event=push" --jq '[.workflow_runs[] | select(.name=="Tavue menu regression" or .name=="Tavue console checks")]')
+            if jq -e 'any(.[]; .status=="completed" and .conclusion!="success")' <<< "$runs" >/dev/null; then exit 1; fi
+            if jq -e '([.[].name]|unique|length)==2 and all(.[]; .conclusion=="success")' <<< "$runs" >/dev/null; then
+              echo "CI_VERIFIED=$GITHUB_SHA" >> "$GITHUB_ENV"
+              echo "REPORT check both regression suites passed $GITHUB_SHA"
+              exit 0
+            fi
+            sleep 8
+          done
+          exit 1
+      - name: Publish verified versions with automatic rollback
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CONSOLE_ANALYTICS_TOKEN: ${{ secrets.CONSOLE_ANALYTICS_TOKEN }}
-        run: node scripts/console-release.mjs check
+        run: node scripts/console-release.mjs publish
