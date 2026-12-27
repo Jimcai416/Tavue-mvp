@@ -8,7 +8,7 @@ import { getClientId } from "./identity";
 import { accountConfigured, currentAccountSession } from "./accountAuth";
 import { saveScan } from "./history";
 import { API_CLIENT_HEADER } from "../config";
-import { PHOTO_PROCESSING_CONSENT_KEY, photoPreviewOrigin } from "./photoPreview";
+import { LEGACY_PHOTO_PREVIEW, PHOTO_PROCESSING_CONSENT_KEY, photoJobSourceForScan, photoPreviewOrigin } from "./photoPreview";
 import { compactScanCrops, compactScanEnabled, type CompactScanCropAttachment, type CompactScanLocalPage } from "./compactScanCrops";
 
 // Set this to your deployed Cloudflare Worker URL after `wrangler deploy`,
@@ -25,7 +25,6 @@ const FAST_SCAN_ACCOUNTS = TEXT_FIRST_SCAN && process.env.EXPO_PUBLIC_TAVUE_FAST
 const TEXT_FIRST_PHOTO_PREVIEW = PRODUCTION_SCAN_READY ? productionFastPhotoOrigin : FAST_SCAN_ACCOUNTS
   ? "https://tavue-scan-account-photo-beta.jimcai416.workers.dev"
   : "https://tavue-scan-copy-photo-beta.jimcai416.workers.dev";
-const LEGACY_PHOTO_PREVIEW = "https://tavue-gemini-preview.jimcai416.workers.dev";
 
 const QUEUE_KEY = "tavue.scanQueue.v1";
 const QUEUE_DIRECTORY = "tavue-scan-queue";
@@ -205,7 +204,7 @@ async function requestScan(
   // account token to an unrecognized production photo origin.
   const useLegacy = (compactScanEnabled && !qualified) || (FAST_SCAN_ACCOUNTS && !token)
     || (productionAccountChannel && (!PRODUCTION_SCAN_READY || !FAST_SCAN_ACCOUNTS));
-  const scanOrigin = photoConsent === "accepted"
+  let scanOrigin = photoConsent === "accepted"
     ? (useLegacy ? LEGACY_PHOTO_PREVIEW : photoPreviewOrigin)
     : (useLegacy ? API_URL : INTERNAL_SCAN_ORIGIN || API_URL);
   const scanUrl = `${scanOrigin}/scan`;
@@ -247,8 +246,8 @@ async function requestScan(
     // Switch once from the experiment to the ordinary scanner. Both routes
     // keep their own abuse controls; this never retries inference in the beta.
     throwIfScanAborted(signal);
-    const legacy = photoConsent === "accepted" ? LEGACY_PHOTO_PREVIEW : API_URL;
-    res = await fetch(legacy + "/scan", { ...request, headers: baseHeaders, body: JSON.stringify(payload) });
+    scanOrigin = photoConsent === "accepted" ? LEGACY_PHOTO_PREVIEW : API_URL;
+    res = await fetch(scanOrigin + "/scan", { ...request, headers: baseHeaders, body: JSON.stringify(payload) });
     failure = await failureBody(res);
   }
 
@@ -276,6 +275,13 @@ async function requestScan(
       "We couldn't read this menu. Keep one page in frame, remove dark borders, and try again.",
       "invalid_scan_response"
     );
+  }
+  if (data.photo_job) {
+    const source = photoJobSourceForScan(scanOrigin);
+    // Only follow photo jobs returned by a known photo entry point. Do not
+    // trust a response-provided source or send photo requests to the scan-only API.
+    if (source) data.photo_job = { ...data.photo_job, source };
+    else delete data.photo_job;
   }
   return data;
 }
