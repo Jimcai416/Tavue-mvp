@@ -20,11 +20,12 @@ jobs:
           node-version: '22'
       - name: Prepare verified artifacts
         run: |
+          npm install --ignore-scripts --no-audit --no-fund --prefix worker/src/photo-review
           npm install --prefix "$RUNNER_TEMP/tools" --no-fund --no-audit wrangler@4.177.0
-          for config in fast-scan-prod-state fast-scan-prod photo-review.prod; do
+          for config in photo-review.prod; do
             "$RUNNER_TEMP/tools/node_modules/.bin/wrangler" deploy --dry-run --config "worker/wrangler.$config.jsonc" --outdir "$RUNNER_TEMP/$config"
           done
-          NODE_PATH="$RUNNER_TEMP/tools/node_modules" node scripts/test-console-binding.cjs "$RUNNER_TEMP"
+          NODE_PATH="$RUNNER_TEMP/tools/node_modules" node scripts/test-console-auth-runtime.cjs "$RUNNER_TEMP"
       - name: Require all regression checks on this exact revision
         env:
           GH_TOKEN: ${{ github.token }}
@@ -41,8 +42,7 @@ jobs:
             sleep 8
           done
           exit 1
-      - name: Publish verified versions with automatic rollback
+      - name: Publish verified sign-in update with automatic rollback
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CONSOLE_ANALYTICS_TOKEN: ${{ secrets.CONSOLE_ANALYTICS_TOKEN }}
-        run: node scripts/console-release.mjs publish
+        run: node scripts/console-login-release.mjs
