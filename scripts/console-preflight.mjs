@@ -9,6 +9,8 @@ const cf=async(path,opts={})=>{
 };
 const get=async path=>(await (await cf(path)).json()).result;
 const hash=s=>createHash("sha256").update(s).digest("hex");
+const apps=await (await fetch(api+"/workers/scripts",{headers:{authorization:"Bearer "+process.env.CLOUDFLARE_API_TOKEN}})).json();
+console.log("REPORT scanners", apps.result?.map(x=>x.id).filter(x=>x.includes("scan")||x.includes("review")).join(","));
 for(const name of ["tavue-fast-scan-prod-state","tavue-fast-scan","tavue-photo-review","dishlens-api"]){
   const {deployments}=await get(name+"/deployments");
   const {items}=await get(name+"/versions");
@@ -18,11 +20,11 @@ for(const name of ["tavue-fast-scan-prod-state","tavue-fast-scan","tavue-photo-r
   console.log("REPORT config",name,s.compatibility_date,s.bindings.map(x=>x.name+"/"+x.type).join(","));
   for(const b of s.bindings.filter(x=>["SCAN_ACCOUNT_CHANNEL","REVIEW_AUTH_MODE","SCAN_PHOTO_REWARDS","REVIEW_ACCOUNT_REWARDS","SCAN_ACCOUNT_STATE","REVIEW_DB","SCAN_SUPABASE_ORIGIN","ANALYTICS"].includes(x.name)))console.log("REPORT selected",JSON.stringify(b));
   const code=await cf(name);
+  console.log("REPORT rollback",name, (await get(name+"/versions/"+v[0].version_id)).id===v[0].version_id);
   if(code.headers.get("content-type")?.includes("multipart")){
     for(const [key,mod] of await code.formData()){
-      if(typeof mod==="string"||!key.match(/\.m?js$/))continue;
-      const text=await mod.text();
-      console.log("REPORT module",key,text.length,hash(text),["ScanAccountStageState","ScanCoordinator","SCAN_UNLIMITED_EMAIL_SHA256S","x-scan-unmetered","review_sessions","manual_grant","carte_beta_events","scan_completed"].filter(x=>text.includes(x)));
+      const text=typeof mod==="string"?mod:await mod.text();
+      console.log("REPORT module",key,text.length,hash(text),["ScanAccountStageState","ScanCoordinator","SCAN_UNLIMITED_EMAIL_SHA256S","x-scan-unmetered","review_sessions","manual_grant","carte_beta_events","scan_completed"].filter(x=>text.includes(x)).join(","));
     }
   } else console.log("REPORT type",code.headers.get("content-type"));
 }
