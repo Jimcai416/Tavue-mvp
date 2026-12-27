@@ -348,7 +348,7 @@ function localStorageFixture() {
 }
 const sid='scan-12345678-1234-4abc-a123-123456789abc';
 function taskRequest({owner=true, status=false, session=sid}={}) {
-  const headers={'x-tavue-client':'offline_fixture_123','x-scan-owner':owner?'1':'0',
+  const headers={'x-tavue-client':'offline_fixture_123','x-scan-unmetered':owner?'1':'0',
     'x-tavue-session':session, 'x-tavue-live':'rows-v1',accept:'application/x-ndjson'};
   return status ? new Request('https://example.invalid/scan/status',{headers})
     : new Request('https://example.invalid/scan',{method:'POST',headers,body:JSON.stringify({
