@@ -18,6 +18,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
+      - name: Verify Apple report credentials are present
+        env:
+          HAS_KEY: ${{ secrets.TAVUE_APPLE_REPORTS != '' }}
+          HAS_SOURCE: ${{ secrets.TAVUE_APPLE_SOURCE != '' }}
+        run: |
+          [[ "$HAS_KEY" == true ]] || { echo "::error::Missing TAVUE_APPLE_REPORTS"; exit 1; }
+          [[ "$HAS_SOURCE" == true ]] || { echo "::error::Missing TAVUE_APPLE_SOURCE"; exit 1; }
+          echo "REPORT check Apple secrets available"
       - name: Prepare verified artifacts
         run: |
           npm install --ignore-scripts --no-audit --no-fund --prefix worker/src/photo-review
@@ -42,11 +50,11 @@ jobs:
             sleep 8
           done
           exit 1
-      - name: Publish validated download panel with automatic rollback
+      - name: Activate verified Apple report sync with automatic rollback
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           TAVUE_APPLE_SOURCE: ${{ secrets.TAVUE_APPLE_SOURCE }}
           TAVUE_APPLE_REPORTS: ${{ secrets.TAVUE_APPLE_REPORTS }}
-          REVIEW_BASELINE: '8b1ad965-0d46-41fd-8ccb-3de5e68b657c'
-          REQUIRE_APPLE_API: 'false'
+          REVIEW_BASELINE: 'd7b73868-cb4c-47e5-b657-f58ebcfcf21e'
+          REQUIRE_APPLE_API: 'true'
         run: node scripts/console-downloads-release.mjs
