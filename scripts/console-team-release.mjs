@@ -6,9 +6,7 @@ const endpoint="https://api.cloudflare.com/client/v4/accounts/"+account;
 assert.equal(process.env.GITHUB_REF,"refs/heads/codex/tavue-console");
 assert.equal(process.env.CI_VERIFIED,process.env.GITHUB_SHA);
 const initial=[
-  ["tavue-fast-scan-prod-state","7c68ce86-7a44-4fab-863c-2a7b6fdbdd01","fast-scan-prod-state/scan-account-stage-state.js",["SCAN_ACCOUNT_STATE"]],
-  ["tavue-fast-scan","1947c216-fdf8-4b3e-a5a6-6f529eb3ce5e","fast-scan-prod/scan-production.js",["SCAN_OWNER_EMAIL_SHA256","SCAN_UNLIMITED_EMAIL_SHA256S","SCAN_ACCOUNT_STATE","SCAN_COORDINATOR","SCAN_ACCOUNT_RATE"]],
-  ["tavue-photo-review","ba288bcd-c4ac-4e40-b124-6158d1cb476b","photo-review.prod/index.js",["REVIEW_DB","REVIEW_AUTH_SECRET","REVIEW_EMAIL","REVIEW_TO","FAST_ADMIN","CONSOLE_DIRECTORY_TOKEN","CONSOLE_ANALYTICS_TOKEN","TAVUE_APPLE_SOURCE","TAVUE_APPLE_REPORTS"]]
+  ["tavue-photo-review","46f03cda-051c-4aa1-bac2-fffa6f93a09a","photo-review.prod/index.js",["REVIEW_DB","REVIEW_AUTH_SECRET","REVIEW_EMAIL","REVIEW_TO","FAST_ADMIN","CONSOLE_DIRECTORY_TOKEN","CONSOLE_ANALYTICS_TOKEN","TAVUE_APPLE_SOURCE","TAVUE_APPLE_REPORTS"]]
 ];
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const cf=async(path,options={})=>{
@@ -69,11 +67,18 @@ async function smoke(after){
     if(url===review+"/review/login"){
       const html=await res.text();
       assert.ok(html.includes("current-password")&&html.includes("?start=1"));
-      assert.equal(html.includes("method=join"),after);
+      assert.ok(html.includes("method=join"));
+      assert.equal(html.includes("/review/login/language"),after);
     }
     if(url.endsWith("method=set"))assert.match(await res.text(),/minlength="10"/);
   }
   if(after){
+    const en=await fetch(review+"/review/login",{headers:{cookie:"__Host-tavue-lang=en"}});
+    assert.equal(en.headers.get("content-language"),"en");
+    assert.match(await en.text(),/Sign in · Tavue Console/);
+    const zh=await fetch(review+"/review/login",{headers:{cookie:"__Host-tavue-lang=zh"}});
+    assert.match(await zh.text(),/登录 · Tavue 管理后台/);
+    console.log("REPORT verified live Chinese and English login");
     const form=await fetch(review+"/review/login?method=join");
     assert.match(await form.text(),/name="invite"/);
     const blocked=await fetch(review+"/review/login/join",{method:"POST",headers:{origin:"https://foreign.invalid","content-type":"application/x-www-form-urlencoded"},body:""});
@@ -81,7 +86,7 @@ async function smoke(after){
   }
   console.log("REPORT smoke",after?"after":"before","passed");
 }
-const bindings=[[],[],[]];
+const bindings=[[]];
 async function upload({name,version,file,settings,next},i){
   assert.equal(await current(name),version);
   assert.equal((await api(name+"/versions")).items[0].id,version);

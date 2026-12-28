@@ -43,7 +43,7 @@ jobs:
             sleep 8
           done
           exit 1
-      - name: Publish team roles and unlimited Fast Scan with automatic rollback
+      - name: Publish bilingual console layout with automatic rollback
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: node scripts/console-team-release.mjs publish
