@@ -23,13 +23,17 @@ const worker=new Miniflare(convertV4MiniflareOptions({
   ],
   outboundService:async req=>{
     const url=new URL(req.url);
+    if(url.hostname==="api.cloudflare.com")return Response.json({data:[]});
+    if(url.hostname==="rmklwaxofmdtwdxbfcht.supabase.co")return Response.json({total:0,users:[]});
     if(url.hostname!=="api.appstoreconnect.apple.com"||!req.headers.get("authorization")?.startsWith("Bearer "))return new Response(null,{status:403});
     const day=url.searchParams.get("filter[reportDate]");
     if(day!=="2026-12-27")return new Response(null,{status:404});
     const report="Apple Identifier\tProduct Type Identifier\tUnits\tBegin Date\tEnd Date\n6779275590\t1F\t3\t12/27/2026\t12/27/2026";
     return new Response(require("node:zlib").gzipSync(report),{headers:{"content-type":"application/a-gzip"}});
   },
-  bindings:{TAVUE_APPLE_REPORTS:generateKeyPairSync("ec",{namedCurve:"prime256v1"}).privateKey.export({format:"pem",type:"pkcs8"}),TAVUE_APPLE_SOURCE:JSON.stringify({start:"2026-12-01",rows:Array.from({length:26},()=>[1,2]),sample:{average:1,devices:3,date:"2026-12-26"},issuer:"a".repeat(36),kid:"ABCDEFGHIJ",vendor:"88442211"}),REVIEW_AUTH_MODE:"email",REVIEW_TO:email,REVIEW_FROM:"sender@example.invalid",
+  bindings:{CONSOLE_DIRECTORY_TOKEN:"test",CONSOLE_CF_ACCOUNT_ID:"b".repeat(32),CONSOLE_ANALYTICS_TOKEN:"test",
+    SCAN_SUPABASE_ORIGIN:"https://rmklwaxofmdtwdxbfcht.supabase.co",SCAN_PRODUCTION_SUPABASE_ORIGIN:"https://rmklwaxofmdtwdxbfcht.supabase.co",
+    TAVUE_APPLE_REPORTS:generateKeyPairSync("ec",{namedCurve:"prime256v1"}).privateKey.export({format:"pem",type:"pkcs8"}),TAVUE_APPLE_SOURCE:JSON.stringify({start:"2026-12-01",rows:Array.from({length:26},()=>[1,2]),sample:{average:1,devices:3,date:"2026-12-26"},issuer:"a".repeat(36),kid:"ABCDEFGHIJ",vendor:"88442211"}),REVIEW_AUTH_MODE:"email",REVIEW_TO:email,REVIEW_FROM:"sender@example.invalid",
     REVIEW_AUTH_SECRET:"a".repeat(64),REVIEW_URL:origin+"/review",CONSOLE_ENABLED:"true",SCAN_ACCOUNT_CHANNEL:"production"},
   d1Databases:["REVIEW_DB"]
 }));
@@ -70,6 +74,11 @@ const worker=new Miniflare(convertV4MiniflareOptions({
     assert.equal(after.state,"ok");
     assert.equal(after.first,29);
     assert.equal(after.repeat,52);
+    for(const service of ["metrics","users"]){
+      const res=await worker.dispatchFetch(origin+"/admin/"+service,{method:"POST",headers:{"content-type":"application/json",origin,cookie},body:"{}"});
+      assert.equal(res.status,200,service);
+    }
+    console.log("REPORT check user and scan requests from production bundle");
     console.log("REPORT check signed scheduled fetch, gzip and D1 import on built Worker");
     console.log("REPORT check private Apple summary, anonymous and cross-origin requests");
     console.log("REPORT check built Worker password provisioning, D1 and authenticated admin HTML");

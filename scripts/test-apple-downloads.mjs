@@ -19,10 +19,11 @@ test("report is authenticated, scoped, decompressed and excludes updates and ref
   const row=await fetchReport(s,header,day,async(url,init)=>{
     assert.equal(url.origin,"https://api.appstoreconnect.apple.com");
     assert.equal(url.searchParams.get("filter[reportDate]"),day);
-    assert.equal(init.redirect,"error");
+    assert.equal(init.redirect,"manual");
     return new Response(gzipSync(table));
   });
   assert.deepEqual(row,{day,first:3,repeat:5});
+  await assert.rejects(fetchReport(s,header,day,async()=>Response.redirect("https://other.invalid",302)),/Apple HTTP 302/);
   assert.throws(()=>summarize(table,"2026-12-28"));
   assert.throws(()=>summarize("not a report",day));
   await assert.rejects(fetchReport(s,header,day,async()=>new Response("private error",{status:403})),/Apple HTTP 403/);
@@ -47,5 +48,7 @@ test("daily refresh uses a lease, retries missing days, replaces corrections and
   await assert.rejects(syncApple(e,now+12*3600000,async()=>new Response(null,{status:401})));
   const stats=await appleStats(e);
   assert.equal(stats.state,"failed");assert.equal(stats.repeat,5);assert.equal(stats.through,day);
+  await syncApple(e,now+12*3600000+600000,async(url)=>url.searchParams.get("filter[reportDate]")===day?new Response(table):new Response(null,{status:404}));
+  assert.equal((await appleStats(e)).state,"ok");
   db.close();
 });

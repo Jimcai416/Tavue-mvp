@@ -11,7 +11,7 @@ async function directory(env, term, page_no, account_id = null) {
   if (!key || env.SCAN_SUPABASE_ORIGIN !== project || env.SCAN_PRODUCTION_SUPABASE_ORIGIN !== project)
     throw Error("Missing directory");
   const response = await fetch(project + "/functions/v1/tavue-console-directory", {
-    method: "POST", redirect: "error", signal: AbortSignal.timeout(7000),
+    method: "POST", redirect: "manual", signal: AbortSignal.timeout(7000),
     headers: { authorization: "Bearer " + key, "content-type": "application/json" },
     body: JSON.stringify({ term, page_no, account_id }),
   });
@@ -38,7 +38,7 @@ async function analytics(env, days) {
   const today = Math.floor(Date.now()/86400000);
   const since = (today - days + 1) * 86400;
   const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + env.CONSOLE_CF_ACCOUNT_ID + "/analytics_engine/sql", {
-    method: "POST", redirect: "error", signal: AbortSignal.timeout(9000),
+    method: "POST", redirect: "manual", signal: AbortSignal.timeout(9000),
     headers: { authorization: "Bearer " + env.CONSOLE_ANALYTICS_TOKEN },
     body: `SELECT formatDateTime(timestamp, '%Y-%m-%d', 'Etc/UTC') AS day,
       blob2 AS platform, blob1 AS event, SUM(_sample_interval) AS scans,

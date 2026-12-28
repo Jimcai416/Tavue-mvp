@@ -49,7 +49,8 @@ export async function fetchReport(s,authorization,day,transport=fetch) {
   const url=new URL("https://api.appstoreconnect.apple.com/v1/salesReports");
   for(const [key,v] of Object.entries({vendorNumber:s.vendor,frequency:"DAILY",reportType:"SALES",
     reportSubType:"SUMMARY",reportDate:day,version:"1_0"}))url.searchParams.set("filter["+key+"]",v);
-  const r=await transport(url,{redirect:"error",headers:{authorization,accept:"application/a-gzip"},signal:AbortSignal.timeout(10000)});
+  // Compatibility date predates redirect:error. Keep authorization on the original host.
+  const r=await transport(url,{redirect:"manual",headers:{authorization,accept:"application/a-gzip"},signal:AbortSignal.timeout(10000)});
   if(r.status===404)return null;
   if(!r.ok)throw Error("Apple HTTP "+r.status);
   const buf=new Uint8Array(await r.arrayBuffer());
@@ -78,28 +79,33 @@ export async function syncApple(env,now=Date.now(),transport=fetch) {
   if(!env.TAVUE_APPLE_REPORTS||!env.TAVUE_APPLE_SOURCE||env.CONSOLE_ENABLED!=="true")return;
   const db=env.REVIEW_DB;
   await ensure(db);
-  const lock=await db.prepare("INSERT INTO console_apple_check VALUES(1,?,'running',NULL) ON CONFLICT(singleton) DO UPDATE SET checked=excluded.checked,state='running' WHERE checked < ? RETURNING singleton,cursor_day")
-    .bind(now,now-3*3600000+1000).first();
+  const lock=await db.prepare("INSERT INTO console_apple_check VALUES(1,?,'running',NULL) ON CONFLICT(singleton) DO UPDATE SET checked=excluded.checked,state='running' WHERE checked < ? OR (state='failed' AND checked < ?) RETURNING singleton,cursor_day")
+    .bind(now,now-3*3600000+1000,now-9*60000).first();
   if(!lock)return;
   const finish=(state,cursor=lock.cursor_day)=>db.prepare("UPDATE console_apple_check SET state=?,cursor_day=? WHERE singleton=1 AND checked=?").bind(state,cursor,now).run();
+  let step="configuration";
   try{
     const s=source(env.TAVUE_APPLE_SOURCE);
+    step="sign";
     const token=await authorize(s,env.TAVUE_APPLE_REPORTS);
+    step="cursor";
     const last=(await db.prepare("SELECT max(day) AS day FROM console_apple_day").first()).day||s.sample.date;
     const end=iso(now-DAY);
     const start=[add(s.sample.date,1),add(lock.cursor_day||last,-4),iso(now-364*DAY)].sort().pop();
     const writes=[];
     let cursor=lock.cursor_day;
     for(let d=start,i=0;d<=end&&i<12;d=add(d,1),i++){
+      step="fetch";
       const row=await fetchReport(s,token,d,transport);
       cursor=d;
       if(row)writes.push(db.prepare("INSERT INTO console_apple_day VALUES(?,?,?) ON CONFLICT(day) DO UPDATE SET first_count=excluded.first_count,repeat_count=excluded.repeat_count")
         .bind(d,row.first,row.repeat));
     }
+    step="persist";
     if(writes.length)await db.batch(writes);
     await finish(writes.length?"ok":"waiting",cursor);
   }catch(e){
-    console.warn("Apple failure class",e.name,/^Apple HTTP [0-9]+$/.test(e.message)?e.message:"internal");
+    console.warn("Apple failure class",step,e.name,/^Apple HTTP [0-9]+$/.test(e.message)?e.message:"internal");
     await finish("failed");
     throw Error("Apple download sync failed");
   }

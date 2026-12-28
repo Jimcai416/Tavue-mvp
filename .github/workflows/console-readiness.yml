@@ -50,11 +50,11 @@ jobs:
             sleep 8
           done
           exit 1
-      - name: Activate verified Apple report sync with automatic rollback
+      - name: Publish compatibility fix for report sync with automatic rollback
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           TAVUE_APPLE_SOURCE: ${{ secrets.TAVUE_APPLE_SOURCE }}
           TAVUE_APPLE_REPORTS: ${{ secrets.TAVUE_APPLE_REPORTS }}
-          REVIEW_BASELINE: 'd7b73868-cb4c-47e5-b657-f58ebcfcf21e'
+          REVIEW_BASELINE: '8d5fd0a9-91a2-4c16-b927-2c25aa7929fb'
           REQUIRE_APPLE_API: 'true'
         run: node scripts/console-downloads-release.mjs

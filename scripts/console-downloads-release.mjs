@@ -38,7 +38,7 @@ async function preflight(settings) {
   }
   assert.ok(row&&row.first>0,"No Tavue daily report");
   console.log("REPORT check authenticated Tavue sales summary received");
-  assert.ok(!settings.bindings.some(b=>b.name==="TAVUE_APPLE_REPORTS"));
+  if(settings.bindings.some(b=>b.name==="TAVUE_APPLE_REPORTS"&&b.type==="secret_text"))return;
   bindings[0].push({name:"TAVUE_APPLE_REPORTS",type:"secret_text",text:key});
 }
 async function upload({name,version,file,settings,next},i){
