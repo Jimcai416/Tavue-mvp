@@ -1,0 +1,44 @@
+name: Apple report validation
+on:
+  push:
+    branches: [codex/tavue-console]
+    paths: [.github/workflows/console-apple-probe.yml]
+permissions:
+  contents: read
+  actions: read
+concurrency: tavue-console-production
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - name: Check published and pending Apple reports without logging report content
+        env:
+          TAVUE_APPLE_SOURCE: ${{ secrets.TAVUE_APPLE_SOURCE }}
+          TAVUE_APPLE_REPORTS: ${{ secrets.TAVUE_APPLE_REPORTS }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {authorize,source,fetchReport} from './worker/src/photo-review/apple-downloads.mjs';
+          const conf=source(process.env.TAVUE_APPLE_SOURCE);
+          const token=await authorize(conf,process.env.TAVUE_APPLE_REPORTS);
+          for (const day of ["2026-12-17","2026-12-27"]) {
+            const row=await fetchReport(conf,token,day,async (url,opts)=>{
+              const res=await fetch(url,opts);
+              console.log("REPORT check",day,res.status);
+              if(!res.ok){
+                const obj=await res.clone().json().catch(()=>({}));
+                const code=obj.errors?.[0]?.code;
+                if(/^[A-Z._0-9]{1,75}$/.test(code||""))console.log("REPORT check",code);
+                if(/not available|not yet|no sales|not generated|no report|try again later/i.test(obj.errors?.[0]?.detail||""))console.log("REPORT check pending");
+              }
+              return res;
+            });
+            console.log("REPORT check",day,row?"parsed":"waiting");
+          }
+          NODE
