@@ -54,20 +54,22 @@ export async function emailSession(request, env) {
     .bind(id, Date.now()).first())?.id || null;
 }
 
+const MIN_PASSWORD_LENGTH = 10;
+
 function page(headers, stage, error = "", status = 200, cookieValue = "") {
   const h = new Headers(headers);
   h.set("content-type","text/html; charset=utf-8");
   if(cookieValue)h.append("set-cookie",cookieValue);
   const email = '<label for="email">管理员邮箱</label><input required id="email" name="email" type="email" autocomplete="username" maxlength="254">';
   const code = '<label for="code">8 位邮箱验证码</label><input required id="code" name="code" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="8" pattern="[0-9]{8}">';
-  const password = (name,label,newPassword=false)=>'<label for="'+name+'">'+label+'</label><input required type="password" id="'+name+'" name="'+name+'" autocomplete="'+(newPassword?'new-password':'current-password')+'" maxlength="128"'+(newPassword?' minlength="15"':'')+'>';
+  const password = (name,label,newPassword=false)=>'<label for="'+name+'">'+label+'</label><input required type="password" id="'+name+'" name="'+name+'" autocomplete="'+(newPassword?'new-password':'current-password')+'" maxlength="128"'+(newPassword?' minlength="'+MIN_PASSWORD_LENGTH+'"':'')+'>';
   const setup = stage==="setup"||stage==="set";
   const [action, fields, button, hint] = {
     password:["password",email+password("password","后台密码"),"登录","仅限已设置密码的管理员。"],
     email:["send",email,"发送登录验证码","使用管理员邮箱接收一次性验证码。"],
     code:["verify",code,"登录","请在 10 分钟内，在当前浏览器中输入登录验证码。"],
     setup:["send",email+'<input type="hidden" name="purpose" value="setup">',"发送设置验证码","请先验证管理员邮箱。此密码只用于 Tavue 后台。"],
-    set:["set",code+password("password","新密码（15–128 个字符）",true)+password("confirm","确认新密码",true),"保存密码并登录","请在 10 分钟内输入设置验证码。保存后其他登录会话将失效。"]
+    set:["set",code+password("password",`新密码（${MIN_PASSWORD_LENGTH}–128 个字符）`,true)+password("confirm","确认新密码",true),"保存密码并登录","请在 10 分钟内输入设置验证码。保存后其他登录会话将失效。"]
   }[stage];
   return new Response(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>登录 · Tavue 管理后台</title><link rel="stylesheet" href="/review/style.css"></head><body><div class="wrap">
@@ -202,8 +204,8 @@ export async function authRoute(request, env, url, headers, readLimited) {
   const code=(form.get("code")||"").trim();
   if(!token||!/^\d{8}$/.test(code))return page(headers,stage,"请重新获取并输入 8 位验证码。",400);
   const password=form.get("password")||"";
-  if(setting&&(Array.from(password).length<15||password.length>128||!password.trim()||password!==form.get("confirm")))
-    return page(headers,stage,"密码需为 15–128 个字符，两次输入必须相同。",400);
+  if(setting&&(Array.from(password).length<MIN_PASSWORD_LENGTH||password.length>128||!password.trim()||password!==form.get("confirm")))
+    return page(headers,stage,`密码需为 ${MIN_PASSWORD_LENGTH}–128 个字符，两次输入必须相同。`,400);
   const id=await hash(env,"challenge:"+token);
   const digest=await hash(env,(setting?"setup-code:":"code:")+token+":"+code);
   const row=await db.prepare(

@@ -48,7 +48,15 @@ const worker=new Miniflare(convertV4MiniflareOptions({
     });
     const start=await post("send",{email,purpose:"setup"});
     assert.equal(start.status,303);
-    const pass=randomUUID();
+    const form=await (await worker.dispatchFetch(origin+"/review/login?method=set")).text();
+    assert.equal(form.match(/minlength="10"/g)?.length,2);
+    assert.ok(form.includes("10–128"));
+    const pass=randomUUID().slice(0,10);
+    const short=pass.slice(0,9);
+    const rejected=await post("set",{password:short,confirm:short,code:start.headers.get("x-test-otp")},
+      start.headers.get("set-cookie").split(";")[0]);
+    assert.equal(rejected.status,400);
+    assert.ok((await rejected.text()).includes("10–128"));
     const saved=await post("set",{password:pass,confirm:pass,code:start.headers.get("x-test-otp")},
       start.headers.get("set-cookie").split(";")[0]);
     assert.equal(saved.status,303);
@@ -78,6 +86,14 @@ const worker=new Miniflare(convertV4MiniflareOptions({
       const res=await worker.dispatchFetch(origin+"/admin/"+service,{method:"POST",headers:{"content-type":"application/json",origin,cookie},body:"{}"});
       assert.equal(res.status,200,service);
     }
+    const reset=await post("send",{email,purpose:"setup"});
+    const replacement=randomUUID().slice(0,10);
+    assert.equal((await post("set",{password:replacement,confirm:replacement,code:reset.headers.get("x-test-otp")},
+      reset.headers.get("set-cookie").split(";")[0])).status,303);
+    assert.equal((await report({cookie})).status,401);
+    assert.equal((await post("password",{email,password:pass})).status,401);
+    assert.equal((await post("password",{email,password:replacement})).status,303);
+    console.log("REPORT check rejected 9, accepted 10 on setup and reset, previous password and session revoked");
     console.log("REPORT check user and scan requests from production bundle");
     console.log("REPORT check signed scheduled fetch, gzip and D1 import on built Worker");
     console.log("REPORT check private Apple summary, anonymous and cross-origin requests");

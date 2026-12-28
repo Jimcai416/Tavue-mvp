@@ -89,7 +89,7 @@ async function verifyDeployment(t) {
 
 const name="tavue-photo-review", version=process.env.REVIEW_BASELINE;
 const origin="https://review.tavuelabs.com";
-async function smoke(password){
+async function smoke(password,minimum){
   const login=await fetch(origin+"/review/login?method=password",{redirect:"manual"});
   assert.equal(login.status,200);
   const html=await login.text();
@@ -99,7 +99,13 @@ async function smoke(password){
     assert.ok(html.includes("method=setup")&&html.includes("?start=1"));
     for(const [path,field] of [["?method=setup","setup"],["?start=1","/review/login/send"],["?method=set","new-password"]]){
       const response=await fetch(origin+"/review/login"+path);
-      assert.ok(response.ok&&(await response.text()).includes(field));
+      const body=await response.text();
+      assert.ok(response.ok&&body.includes(field));
+      if(path==="?method=set"){
+        assert.equal(body.split('minlength="'+minimum+'"').length-1,2);
+        assert.ok(body.includes(minimum+"–128"));
+        console.log("REPORT check live admin password minimum",minimum);
+      }
     }
     const blocked=await fetch(origin+"/review/login/password",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded",origin:"https://foreign.invalid"},body:""});
     assert.equal(blocked.status,403);
@@ -113,7 +119,7 @@ async function smoke(password){
 
 assert.equal(process.env.GITHUB_REF,"refs/heads/codex/tavue-console");
 assert.equal(process.env.CI_VERIFIED,process.env.GITHUB_SHA);
-await smoke(true);
+await smoke(true,15);
 assert.equal(await current(name),version);
 assert.equal((await api(name+"/versions/"+version)).id,version);
 const settings=await api(name+"/settings");
@@ -128,7 +134,7 @@ try{
   await shift(name,t.newVersion);
   await verifyDeployment(t);
   for(let i=1;;i++){
-    try{await smoke(true);break;}
+    try{await smoke(true,10);break;}
     catch(e){if(i>=8)throw e;await wait(3000);}
   }
   console.log("REPORT deploy verified",process.env.GITHUB_SHA);
