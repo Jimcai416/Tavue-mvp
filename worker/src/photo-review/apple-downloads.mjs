@@ -98,7 +98,8 @@ export async function syncApple(env,now=Date.now(),transport=fetch) {
     }
     if(writes.length)await db.batch(writes);
     await finish(writes.length?"ok":"waiting",cursor);
-  }catch{
+  }catch(e){
+    console.warn("Apple failure class",e.name,/^Apple HTTP [0-9]+$/.test(e.message)?e.message:"internal");
     await finish("failed");
     throw Error("Apple download sync failed");
   }

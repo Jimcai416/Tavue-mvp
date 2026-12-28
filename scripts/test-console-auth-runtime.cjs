@@ -1,7 +1,7 @@
 const {Miniflare,convertV4MiniflareOptions=opt=>opt}=require("miniflare");
 const {readFileSync}=require("node:fs");
 const assert=require("node:assert/strict");
-const {randomUUID}=require("node:crypto");
+const {generateKeyPairSync,randomUUID}=require("node:crypto");
 const origin="https://testing.invalid",email="owner@example.invalid";
 const bundle=readFileSync(process.argv[2]+"/photo-review.prod/index.js","utf8");
 // Use the built Worker and real local D1. Capture test mail only in this harness.
@@ -10,6 +10,10 @@ const worker=new Miniflare(convertV4MiniflareOptions({
     {type:"ESModule",path:"probe.mjs",contents:`
       import app from "./bundle.mjs";
       export default { async fetch(req,env,ctx){
+        if(new URL(req.url).pathname==="/test-cron") {
+          await app.scheduled({},env,ctx);
+          return new Response("done");
+        }
         let message;
         const response=await app.fetch(req,{...env,REVIEW_EMAIL:{send:async mail=>{message=mail.text;}}},ctx);
         if(message)response.headers.set("x-test-otp",message.match(/[0-9]{8}/)[0]);
@@ -17,7 +21,15 @@ const worker=new Miniflare(convertV4MiniflareOptions({
       }}`},
     {type:"ESModule",path:"bundle.mjs",contents:bundle}
   ],
-  bindings:{TAVUE_APPLE_SOURCE:JSON.stringify({start:"2026-12-01",rows:Array.from({length:26},()=>[1,2]),sample:{average:1,devices:3,date:"2026-12-26"},issuer:"a".repeat(36),kid:"ABCDEFGHIJ",vendor:"88442211"}),REVIEW_AUTH_MODE:"email",REVIEW_TO:email,REVIEW_FROM:"sender@example.invalid",
+  outboundService:async req=>{
+    const url=new URL(req.url);
+    if(url.hostname!=="api.appstoreconnect.apple.com"||!req.headers.get("authorization")?.startsWith("Bearer "))return new Response(null,{status:403});
+    const day=url.searchParams.get("filter[reportDate]");
+    if(day!=="2026-12-27")return new Response(null,{status:404});
+    const report="Apple Identifier\tProduct Type Identifier\tUnits\tBegin Date\tEnd Date\n6779275590\t1F\t3\t12/27/2026\t12/27/2026";
+    return new Response(require("node:zlib").gzipSync(report),{headers:{"content-type":"application/a-gzip"}});
+  },
+  bindings:{TAVUE_APPLE_REPORTS:generateKeyPairSync("ec",{namedCurve:"prime256v1"}).privateKey.export({format:"pem",type:"pkcs8"}),TAVUE_APPLE_SOURCE:JSON.stringify({start:"2026-12-01",rows:Array.from({length:26},()=>[1,2]),sample:{average:1,devices:3,date:"2026-12-26"},issuer:"a".repeat(36),kid:"ABCDEFGHIJ",vendor:"88442211"}),REVIEW_AUTH_MODE:"email",REVIEW_TO:email,REVIEW_FROM:"sender@example.invalid",
     REVIEW_AUTH_SECRET:"a".repeat(64),REVIEW_URL:origin+"/review",CONSOLE_ENABLED:"true",SCAN_ACCOUNT_CHANNEL:"production"},
   d1Databases:["REVIEW_DB"]
 }));
@@ -53,6 +65,12 @@ const worker=new Miniflare(convertV4MiniflareOptions({
     const data=await response.json();
     assert.equal(data.first,26);assert.equal(data.repeat,52);
     assert.ok(!JSON.stringify(data).includes("88442211"));
+    await worker.dispatchFetch(origin+"/test-cron");
+    const after=await (await report({cookie})).json();
+    assert.equal(after.state,"ok");
+    assert.equal(after.first,29);
+    assert.equal(after.repeat,52);
+    console.log("REPORT check signed scheduled fetch, gzip and D1 import on built Worker");
     console.log("REPORT check private Apple summary, anonymous and cross-origin requests");
     console.log("REPORT check built Worker password provisioning, D1 and authenticated admin HTML");
   }finally{await worker.dispose();}
