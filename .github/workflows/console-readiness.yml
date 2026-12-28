@@ -42,7 +42,7 @@ jobs:
             sleep 8
           done
           exit 1
-      - name: Publish verified download reports with automatic rollback
+      - name: Publish validated download panel with automatic rollback
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           TAVUE_APPLE_SOURCE: ${{ secrets.TAVUE_APPLE_SOURCE }}

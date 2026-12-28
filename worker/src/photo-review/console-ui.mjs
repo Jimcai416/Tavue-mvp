@@ -213,7 +213,7 @@ export const script = `(function startConsole(demo) {
   async function load(quiet=false) {
     const ticket=++seq;
     if(!quiet){nav();content.innerHTML=empty("正在读取数据…");}
-    const [metrics,users,queue,store]=await Promise.all([
+    const [store,metrics,users,queue]=await Promise.all([
       view==="home"?api("downloads").catch(()=>null):null,
       view==="home"?api("metrics",{days}).catch(()=>null):null,
       view!=="photos"?api("users",view==="home"?{}:{page,term}).catch(()=>null):null,
