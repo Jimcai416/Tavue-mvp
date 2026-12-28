@@ -15,7 +15,11 @@ const worker=new Miniflare(convertV4MiniflareOptions({
           return new Response("done");
         }
         let message;
-        const response=await app.fetch(req,{...env,REVIEW_EMAIL:{send:async mail=>{message=mail.text;}}},ctx);
+        const response=await app.fetch(req,{...env,FAST_ADMIN:{
+          async status(){return {remaining:3,manual:0};},
+          async setUnlimited(user,input){return {receipt:input};},
+          async grant(user,input){return {receipt:input};}
+        },REVIEW_EMAIL:{send:async mail=>{message=mail.text;}}},ctx);
         if(message)response.headers.set("x-test-otp",message.match(/[0-9]{8}/)[0]);
         return response;
       }}`},
@@ -24,7 +28,7 @@ const worker=new Miniflare(convertV4MiniflareOptions({
   outboundService:async req=>{
     const url=new URL(req.url);
     if(url.hostname==="api.cloudflare.com")return Response.json({data:[]});
-    if(url.hostname==="rmklwaxofmdtwdxbfcht.supabase.co")return Response.json({total:0,users:[]});
+    if(url.hostname==="rmklwaxofmdtwdxbfcht.supabase.co")return Response.json({total:1,users:[{email:"user@example.invalid",id:"11111111-1111-4111-8111-111111111111",verified:true}]});
     if(url.hostname!=="api.appstoreconnect.apple.com"||!req.headers.get("authorization")?.startsWith("Bearer "))return new Response(null,{status:403});
     const day=url.searchParams.get("filter[reportDate]");
     if(day!=="2026-12-27")return new Response(null,{status:404});
@@ -40,8 +44,10 @@ const worker=new Miniflare(convertV4MiniflareOptions({
 (async()=>{
   try{
     const db=await worker.getD1Database("REVIEW_DB");
-    const sql=readFileSync("worker/src/photo-review/migrations/0002_review_login.sql","utf8");
-    for(const s of sql.split(";").filter(t=>t.trim()))await db.prepare(s).run();
+    for(const file of ["0001_contributions","0002_review_login","0003_account_photo_rewards"]){
+      const sql=readFileSync("worker/src/photo-review/migrations/"+file+".sql","utf8");
+      for(const s of sql.split(";").filter(t=>t.trim()))await db.prepare(s).run();
+    }
     const post=(path,params,cookie="")=>worker.dispatchFetch(origin+"/review/login/"+path,{
       method:"POST",headers:{origin,cookie,"content-type":"application/x-www-form-urlencoded"},
       body:new URLSearchParams(params).toString(),redirect:"manual"
@@ -111,6 +117,13 @@ const worker=new Miniflare(convertV4MiniflareOptions({
     const reviewer=await memberCookie();
     assert.equal((await (await admin("me",{},reviewer)).json()).role,"reviewer");
     for(const key of ["users","team","user","metrics","downloads","grant","unlimited"])assert.equal((await admin(key,{role:"owner"},reviewer)).status,403,key);
+    const photo=randomUUID();
+    await db.prepare("INSERT INTO contributions(id,dish,restaurant,created_at) VALUES (?,?,?,?)").bind(photo,"Dish","Cafe",Date.now()).run();
+    assert.equal((await admin("photos",{},reviewer)).status,200);
+    const decide=()=>worker.dispatchFetch(origin+"/review/decision/"+photo,{method:"POST",headers:{cookie:reviewer,origin,accept:"application/json","content-type":"application/x-www-form-urlencoded"},body:"decision=approved"});
+    assert.equal((await decide()).status,200);
+    assert.equal((await decide()).status,409);
+    assert.equal((await list()).history[0].actor,member);
     const firstMember=(await list()).members[0];
     assert.equal(firstMember.active,1);assert.ok(!("digest" in firstMember)&&!("invite" in firstMember));
     assert.equal((await team({...firstMember,action:"role",role:"analyst"})).status,200);
@@ -125,6 +138,13 @@ const worker=new Miniflare(convertV4MiniflareOptions({
     assert.equal((await admin("users",{},manager)).status,200);
     assert.equal((await admin("team",invite,manager)).status,403);
     assert.equal((await admin("unlimited",{},manager)).status,403);
+    const input={email:"user@example.invalid",id:"11111111-1111-4111-8111-111111111111",reason:"test",operation:randomUUID(),actor:member,enabled:true,expected:null};
+    assert.equal((await admin("unlimited",input,manager)).status,403);
+    assert.equal((await admin("unlimited",input,cookie,"https://bad.invalid")).status,403);
+    assert.equal((await admin("unlimited",{...input,enabled:1})).status,400);
+    assert.equal((await admin("unlimited",{...input,email:"changed@example.invalid"})).status,409);
+    assert.equal((await (await admin("unlimited",input)).json()).receipt.actor,email);
+    assert.equal((await (await admin("grant",{...input,actor:email,amount:3},manager)).json()).receipt.actor,member);
     const reissued=await (await team({...(await list()).members[0],action:"reissue"})).json();
     assert.equal((await admin("users",{},manager)).status,401);
     assert.equal((await post("password",{email:member,password:secret})).status,401);
@@ -134,7 +154,7 @@ const worker=new Miniflare(convertV4MiniflareOptions({
     assert.equal((await admin("me",{},live)).status,401);
     const final=await list();
     assert.equal(final.members.length,0);
-    assert.equal(final.history.length,7);
+    assert.equal(final.history.length,8);
     assert.ok(!JSON.stringify(final).includes(issued.code));
     console.log("REPORT check owner protection, team invite, replay, roles, audit, reset, revocation, CSRF and legacy review");
     const reset=await post("send",{email,purpose:"setup"});

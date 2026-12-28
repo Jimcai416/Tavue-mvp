@@ -188,9 +188,9 @@ export const script = `(function startConsole(demo) {
       <div class="row"><h2>App Store 下载</h2><small>截至 \${escape(a.through)}</small></div>
       <div class="appleBody"><div class="appleNumbers">\${summary.map(([k,v])=>'<div><small>'+k+'</small><strong>'+n(v)+'</strong></div>').join("")}</div>
       <div><div class="bars" aria-label="最近有报表的每日下载量">\${a.days.map(r=>'<span title="'+escape(r.day)+' · '+n(r.first+r.repeat)+' 次"><svg width="100%" height="56" viewBox="0 0 10 56" preserveAspectRatio="none" aria-hidden="true"><rect x="0" width="10" y="'+(56-55*(r.first+r.repeat)/max)+'" height="'+55*(r.first+r.repeat)/max+'" rx="1" fill="#336854"/></svg></span>').join("")}</div>
-      <div class="row"><small>\${escape(a.days[0].day.slice(5))}</small><small></small><small>\${escape(a.through.slice(5))}</small></div></div></div>
+      <div class="row"><small>\${escape(a.days[0].day.slice(5))}</small><small>\${escape(a.through.slice(5))}</small></div></div></div>
       <div class="sync"><small>\${state}\${a.checked?" · "+date(a.checked)+" UTC":""}\${a.missing?" · 缺 "+a.missing+" 天报表，合计仅含已收到的数据":""}</small>
-      <details><summary>每日明细</summary>
+      <details><summary>每日明细</summary><p class="foot">自 \${escape(a.since)} 起 · \${escape(a.sample.date)} 活跃设备 \${n(a.sample.devices)} 台（仅限共享数据的设备）</p>
       
       <div class="daily"><b>日期</b><b>首次</b><b>重新</b><b>总计</b>\${a.days.slice().reverse().map(r=>'<span>'+escape(r.day)+'</span><span>'+n(r.first)+'</span><span>'+n(r.repeat)+'</span><b>'+n(r.first+r.repeat)+'</b>').join("")}</div></details></div></section>\`;
   }
@@ -335,7 +335,11 @@ export const script = `(function startConsole(demo) {
     $("#member").onsubmit=e=>{
       e.preventDefault();
       const data=new FormData(e.target),role=data.get("role");
-      if(!m)return save("team",{action:"invite",email:data.get("email").trim(),role},"");
+      if(!m){
+        const email=data.get("email").trim();
+        if(role==="admin"&&!confirm("允许 "+email+" 查看用户资料、赠送次数并审核图片？"))return;
+        return save("team",{action:"invite",email,role},"");
+      }
       if(role===m.role){dialog.close();return;}
       if(confirm("将 "+m.email+" 设为"+names[role]+"？对方需重新登录。"))change("role",role);
     };

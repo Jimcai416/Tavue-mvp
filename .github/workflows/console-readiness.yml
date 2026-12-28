@@ -18,21 +18,14 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
-      - name: Verify Apple report credentials are present
-        env:
-          HAS_KEY: ${{ secrets.TAVUE_APPLE_REPORTS != '' }}
-          HAS_SOURCE: ${{ secrets.TAVUE_APPLE_SOURCE != '' }}
-        run: |
-          [[ "$HAS_KEY" == true ]] || { echo "::error::Missing TAVUE_APPLE_REPORTS"; exit 1; }
-          [[ "$HAS_SOURCE" == true ]] || { echo "::error::Missing TAVUE_APPLE_SOURCE"; exit 1; }
-          echo "REPORT check Apple secrets available"
       - name: Prepare verified artifacts
         run: |
           npm install --ignore-scripts --no-audit --no-fund --prefix worker/src/photo-review
           npm install --prefix "$RUNNER_TEMP/tools" --no-fund --no-audit wrangler@4.177.0
-          for config in photo-review.prod; do
+          for config in fast-scan-prod-state fast-scan-prod photo-review.prod; do
             "$RUNNER_TEMP/tools/node_modules/.bin/wrangler" deploy --dry-run --config "worker/wrangler.$config.jsonc" --outdir "$RUNNER_TEMP/$config"
           done
+          NODE_PATH="$RUNNER_TEMP/tools/node_modules" node scripts/test-console-binding.cjs "$RUNNER_TEMP"
           NODE_PATH="$RUNNER_TEMP/tools/node_modules" node scripts/test-console-auth-runtime.cjs "$RUNNER_TEMP"
       - name: Require all regression checks on this exact revision
         env:
@@ -50,11 +43,7 @@ jobs:
             sleep 8
           done
           exit 1
-      - name: Publish admin password policy with automatic rollback
+      - name: Publish team roles and unlimited Fast Scan with automatic rollback
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          TAVUE_APPLE_SOURCE: ${{ secrets.TAVUE_APPLE_SOURCE }}
-          TAVUE_APPLE_REPORTS: ${{ secrets.TAVUE_APPLE_REPORTS }}
-          REVIEW_BASELINE: '97da4974-bd63-4f6b-9a91-5c179f61a2ad'
-          REQUIRE_APPLE_API: 'true'
-        run: node scripts/console-downloads-release.mjs
+        run: node scripts/console-team-release.mjs publish
