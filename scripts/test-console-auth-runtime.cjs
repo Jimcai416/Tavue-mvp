@@ -17,7 +17,7 @@ const worker=new Miniflare(convertV4MiniflareOptions({
       }}`},
     {type:"ESModule",path:"bundle.mjs",contents:bundle}
   ],
-  bindings:{REVIEW_AUTH_MODE:"email",REVIEW_TO:email,REVIEW_FROM:"sender@example.invalid",
+  bindings:{TAVUE_APPLE_SOURCE:JSON.stringify({start:"2026-12-01",rows:Array.from({length:26},()=>[1,2]),sample:{average:1,devices:3,date:"2026-12-26"},issuer:"a".repeat(36),kid:"ABCDEFGHIJ",vendor:"88442211"}),REVIEW_AUTH_MODE:"email",REVIEW_TO:email,REVIEW_FROM:"sender@example.invalid",
     REVIEW_AUTH_SECRET:"a".repeat(64),REVIEW_URL:origin+"/review",CONSOLE_ENABLED:"true",SCAN_ACCOUNT_CHANNEL:"production"},
   d1Databases:["REVIEW_DB"]
 }));
@@ -44,6 +44,16 @@ const worker=new Miniflare(convertV4MiniflareOptions({
     const home=await worker.dispatchFetch(origin+"/admin",{headers:{cookie}});
     assert.equal(home.status,200);
     assert.ok((await home.text()).includes("/admin/main.js"));
+    const report=(headers)=>worker.dispatchFetch(origin+"/admin/downloads",{method:"POST",headers:{"content-type":"application/json",origin,...headers},body:"{}"});
+    assert.equal((await report({})).status,401);
+    assert.equal((await report({cookie,origin:"https://other.invalid"})).status,403);
+    const response=await report({cookie});
+    assert.equal(response.status,200);
+    assert.match(response.headers.get("cache-control"),/no-store/);
+    const data=await response.json();
+    assert.equal(data.first,26);assert.equal(data.repeat,52);
+    assert.ok(!JSON.stringify(data).includes("88442211"));
+    console.log("REPORT check private Apple summary, anonymous and cross-origin requests");
     console.log("REPORT check built Worker password provisioning, D1 and authenticated admin HTML");
   }finally{await worker.dispose();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

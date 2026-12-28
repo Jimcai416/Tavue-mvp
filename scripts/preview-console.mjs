@@ -15,6 +15,7 @@ function preview(images) {
   return {
     image:i=>images[i],
     async call(route,b){
+      if(route==="downloads")return {first:40,repeat:2,through:"2026-12-03",since:"2026-12-01",state:"snapshot",sample:{date:"2026-12-03",average:6,devices:8},days:[1,2,3].map((i)=>({day:"2026-12-0"+i,first:[10,18,12][i-1],repeat:i===1?0:1}))};
       if(route==="metrics"){
         const data=[];
         for(let i=0;i<b.days;i++){

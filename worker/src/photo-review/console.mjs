@@ -1,3 +1,4 @@
+import { appleStats } from "./apple-downloads.mjs";
 import { emailLoginReady, emailSession } from "./review-login.mjs";
 import { shell, styles, script } from "./console-ui.mjs";
 
@@ -83,6 +84,10 @@ export async function consoleRoute(request, env, url, headers, readLimited) {
   if (!body || typeof body !== "object") return fail("invalid");
   const { id, term = "", page = 1, days = 7, status = "pending" } = body;
   if (!pageNumber(page)) return fail("invalid");
+  if (route === "/downloads") {
+    try { return json(await appleStats(env)); }
+    catch { return fail("unavailable",503); }
+  }
   if (route === "/metrics" && [7,14,30].includes(days)) return json(await analytics(env, days));
   if (route === "/photos" && ["pending","approved","rejected"].includes(status)) {
     const [{results: counts}, {results: photos}] = await Promise.all([

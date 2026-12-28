@@ -1,3 +1,4 @@
+import { syncApple } from "./apple-downloads.mjs";
 import { consoleRoute } from "./console.mjs";
 import { accountPhotoRoute } from "./account-photos.mjs";
 import { CSS, renderReview } from "./review-page.mjs";
@@ -220,7 +221,7 @@ export default {
     return gone();
   },
   async scheduled(_controller, env) {
-    await Promise.all([notifyPending(env), env.REVIEW_AUTH_MODE === "email" ? pruneLogins(env) : null]);
+    await Promise.all([syncApple(env).catch(()=>console.warn("Apple download sync unavailable")), notifyPending(env), env.REVIEW_AUTH_MODE === "email" ? pruneLogins(env) : null]);
   },
 };
 

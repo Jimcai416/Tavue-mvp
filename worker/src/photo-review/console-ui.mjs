@@ -59,6 +59,7 @@ label{display:grid;gap:6px;margin-top:14px}textarea,input{min-width:0}.wide{marg
 @media(max-width:1100px){aside{width:176px;padding-inline:11px}main{margin-left:176px;padding:28px 22px}.panel,.stat{padding:17px}.split{grid-template-columns:minmax(0,1.5fr) minmax(245px,1fr)}.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){aside{position:static;width:auto;flex-direction:row;align-items:center;justify-content:space-between;border:0;padding:16px 20px;gap:10px}.brand{font-size:30px;padding:0}nav{display:flex}nav button,#logout button{padding:9px;gap:6px}#logout{margin:0}main{margin:0}.cards,.split{gap:12px}.stat strong{font-size:28px}.users .rowitem{grid-template-columns:minmax(135px,1.5fr) 1fr .6fr .6fr 1fr 16px}}
 @media(max-width:720px){aside{flex-wrap:wrap;padding:15px 16px 10px}nav{order:3;width:100%}nav button{justify-content:center;flex:1;font-size:13px;gap:4px;padding:7px 2px}nav b{margin:0}nav svg{width:16px}main{padding:21px 14px 36px}h1{font-size:24px}header{margin-bottom:18px}.cards,.gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr;margin-top:12px}.stat,.panel{padding:15px}.stat .row{gap:3px;font-size:13px}.tools{gap:7px}.tools small{font-size:11px}.chart text{font-size:17px}.users .rowitem{display:flex}.desktop{display:none}.users .heading{display:none}.search{flex-basis:100%}.seg button{padding:6px 9px}.gallery{gap:10px}article section{padding:11px}article .actions{gap:5px}article .actions button{padding:7px 3px}.bar{gap:8px}.balances section{padding:9px}dialog{padding:18px}.tag{font-size:11px}#toast{bottom:15px}}
+.apple{margin-top:18px}.appleBody{display:grid;grid-template-columns:1.2fr 1fr;gap:32px;align-items:center}.appleNumbers,.bars{display:flex;justify-content:space-between;gap:4px}.appleNumbers strong{display:block;font-size:clamp(22px,2.1vw,32px);font-weight:600;letter-spacing:-1px;margin-top:3px}.appleNumbers>div:first-child strong{color:var(--green)}.bars span{flex:1;min-width:0}.bars svg{display:block}.sync{margin-top:15px;padding-top:12px;border-top:1px solid var(--line)}.sync summary{color:var(--rust);cursor:pointer;font-size:13px;padding:8px 0 0}.daily{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;font-size:13px;text-align:right;font-variant-numeric:tabular-nums}.daily>*{border-bottom:1px solid var(--line);padding:7px 0}.daily>:nth-child(4n+1){text-align:left}@media(max-width:960px){.appleBody{grid-template-columns:1fr;gap:16px}.bars{gap:2px}.apple h2{font-size:16px}.apple small{font-size:12px}}
 @media(max-width:380px){.gallery{grid-template-columns:1fr}nav button svg,.stat svg{display:none}.person{gap:7px}.avatar{width:29px;height:29px}.panel{padding:12px}.tools small{display:none}}`;
 
 // Serve unchanged client source even when the Worker bundle is minified.
@@ -156,7 +157,22 @@ export const script = `(function startConsole(demo) {
         \${(i===days-1||i%(days===7?1:days===14?3:6)===0)?'<text x="'+x(i)+'" y="201" text-anchor="middle">'+s.day.slice(5).replace("-","/")+'</text>':""}
         <rect x="\${x(i)-252/(days-1)}" width="\${504/(days-1)}" height="180" fill="transparent"><title>\${s.day} · 成功 \${s.ok} · 失败 \${s.fail}</title></rect>\`).join("")}</svg>\`;
   }
-  function overview(metrics,users,queue) {
+  function downloads(a) {
+    if(!a)return '<section class="panel apple"><h2>App Store 下载</h2><small>暂时无法读取报表</small></section>';
+    const state={snapshot:"历史报表 · 待连接自动同步",running:"正在同步",waiting:"等待 Apple 发布日报",ok:"自动同步",failed:"同步异常 · 保留上次数据"}[a.state]||"状态未知";
+    const max=Math.max(1,...a.days.map(x=>x.first+x.repeat));
+    const summary=[["累计下载",a.first+a.repeat],["首次下载",a.first],["重新下载",a.repeat]];
+    return \`<section class="panel apple">
+      <div class="row"><h2>App Store 下载</h2><small>截至 \${escape(a.through)}</small></div>
+      <div class="appleBody"><div class="appleNumbers">\${summary.map(([k,v])=>'<div><small>'+k+'</small><strong>'+n(v)+'</strong></div>').join("")}</div>
+      <div><div class="bars" aria-label="最近有报表的每日下载量">\${a.days.map(r=>'<span title="'+escape(r.day)+' · '+n(r.first+r.repeat)+' 次"><svg width="100%" height="56" viewBox="0 0 10 56" preserveAspectRatio="none" aria-hidden="true"><rect x="0" width="10" y="'+(56-55*(r.first+r.repeat)/max)+'" height="'+55*(r.first+r.repeat)/max+'" rx="1" fill="#336854"/></svg></span>').join("")}</div>
+      <div class="row"><small>\${escape(a.days[0].day.slice(5))}</small><small>每日下载</small><small>\${escape(a.through.slice(5))}</small></div></div></div>
+      <div class="sync"><small>\${state}\${a.checked?" · 最近检查 "+date(a.checked)+" UTC":""}\${a.missing?" · 缺 "+a.missing+" 天报表，合计仅含已收到的数据":""}</small>
+      <details><summary>每日明细与统计范围</summary><p class="foot">自 \${escape(a.since)} 起统计。至 \${escape(a.sample.date)} 为 App Store Connect 分析，之后为 Apple 销售与趋势日报。剔除版本更新。注册数覆盖所有平台。</p>
+      <p class="foot">活跃设备历史样本 · \${escape(a.sample.date)} 当天 \${n(a.sample.devices)} 台，首期日均 \${n(a.sample.average)} 台。仅包含同意共享分析的设备。</p>
+      <div class="daily"><b>日期</b><b>首次</b><b>重新</b><b>总计</b>\${a.days.slice().reverse().map(r=>'<span>'+escape(r.day)+'</span><span>'+n(r.first)+'</span><span>'+n(r.repeat)+'</span><b>'+n(r.first+r.repeat)+'</b>').join("")}</div></details></div></section>\`;
+  }
+  function overview(metrics,users,queue,store) {
     const series=Array.from({length:days},(_,i)=>({day:new Date(((metrics?.today||0)-days+1+i)*86400000).toISOString().slice(0,10),ok:0,fail:0}));
     const counts={ios:0,android:0,web:0,other:0};
     let total=0, completed=0, duration=0;
@@ -179,6 +195,7 @@ export const script = `(function startConsole(demo) {
       \${stat("注册用户",n(users?.total),"全部账号","users","users")}
       \${stat("待审核图片",queue?n(queue.counts.pending||0):"—","前往审核 →","photos","photos")}
     </div>
+    \${downloads(store)}
     <div class="split"><section class="panel">
       <div class="row"><h2>扫描趋势</h2><div class="seg">\${[7,14,30].map(d=>'<button data-days="'+d+'" class="'+(days===d?'on':'')+'">'+d+' 天</button>').join("")}</div></div>
       <div class="row"><div class="legend"><span><i class="dot"></i>成功</span><span><i class="dot fail"></i>失败</span></div>
@@ -196,7 +213,8 @@ export const script = `(function startConsole(demo) {
   async function load(quiet=false) {
     const ticket=++seq;
     if(!quiet){nav();content.innerHTML=empty("正在读取数据…");}
-    const [metrics,users,queue]=await Promise.all([
+    const [metrics,users,queue,store]=await Promise.all([
+      view==="home"?api("downloads").catch(()=>null):null,
       view==="home"?api("metrics",{days}).catch(()=>null):null,
       view!=="photos"?api("users",view==="home"?{}:{page,term}).catch(()=>null):null,
       view!=="users"?api("photos",view==="home"?{}:{page,status}).catch(()=>null):null,
@@ -204,7 +222,7 @@ export const script = `(function startConsole(demo) {
     if(ticket!==seq)return;
     photos=queue?.photos||[];
     nav(queue?.counts.pending);
-    content.innerHTML=view==="home"?overview(metrics,users,queue):view==="photos"?gallery(queue):userTable(users);
+    content.innerHTML=view==="home"?overview(metrics,users,queue,store):view==="photos"?gallery(queue):userTable(users);
     $("#time").textContent=new Date().toISOString().slice(11,16)+" UTC";
     if($(".search")) $(".search").onsubmit=e=>{e.preventDefault();term=$(".search input").value.trim();page=1;load();};
     if($("select")) $("select").onchange=e=>{platform=e.target.value;load();};
@@ -280,6 +298,6 @@ export const script = `(function startConsole(demo) {
     $("#logout").onsubmit=e=>{e.preventDefault();location.reload();};
   }
   load();
-  setInterval(()=>{if(!document.hidden&&!dialog.open&&view==="home"&&!content.contains(document.activeElement))load(true);},60000);
+  setInterval(()=>{if(!document.hidden&&!dialog.open&&view==="home"&&!content.contains(document.activeElement)&&!$(".apple details[open]"))load(true);},60000);
 }
 )()`;

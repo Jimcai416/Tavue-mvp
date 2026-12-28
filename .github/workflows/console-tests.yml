@@ -23,7 +23,7 @@ jobs:
           echo "$RUNNER_TEMP/tools/node_modules/.bin" >> "$GITHUB_PATH"
       - name: Quota, permissions, OTP, review and UI
         run: |
-          node --experimental-sqlite --test scripts/test-console-edge.mjs scripts/test-console-balance.mjs scripts/test-fast-scan-account-auth.mjs
+          node --experimental-sqlite --test scripts/test-apple-downloads.mjs scripts/test-console-edge.mjs scripts/test-console-balance.mjs scripts/test-fast-scan-account-auth.mjs
           node worker/src/photo-review/review.test.mjs
           node scripts/preview-console.mjs
           node scripts/test-console-ui.cjs
