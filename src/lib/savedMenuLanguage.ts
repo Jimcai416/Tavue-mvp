@@ -12,7 +12,7 @@ const prefix = "tavue.savedMenuLanguage.v1:";
 export const ORIGINAL_MENU = "__original";
 export const canTranslateSavedMenu = !!origin || hasInstalledMenuTranslation;
 import { originalMenuCopy, pickDishCopy, polishMenuCopy, type DishCopy } from "./savedMenuCopy";
-import { compactMenuNeedsPrintedCopy, compactTranslationInput, restoreCompactTranslation } from "./printedMenuCopy";
+import { compactMenuNeedsPrintedCopy, compactTranslationInput, resumePrintedNotes, restoreCompactTranslation } from "./printedMenuCopy";
 export { originalMenuCopy, pickDishCopy };
 export type SavedLanguageView = { choice: string; translated: Record<string, DishCopy[]> };
 
@@ -42,7 +42,30 @@ export async function saveMenuLanguage(id: string, next: SavedLanguageView) {
   await AsyncStorage.setItem(storageKey(id), JSON.stringify(next));
 }
 
+// Serialize snapshots so a slower early batch cannot overwrite later progress.
+let noteWrites = Promise.resolve();
+export async function loadPrintedNotes(
+  id: string, dishes: Dish[], source: string, language: string, signal: AbortSignal,
+  publish: (values: Map<number, string>) => void,
+) {
+  const key = storageKey(id + ":printed-notes");
+  await noteWrites;
+  if (signal.aborted) return;
+  const raw = await AsyncStorage.getItem(key).catch(() => null);
+  await resumePrintedNotes(dishes, language, signal, raw,
+    async (missing, onBatch) => {
+      if (!canTranslateSavedMenu) return [];
+      return (await translateSavedMenu(missing, source, language, signal, undefined, { compact: true, onBatch })).rows;
+    },
+    publish,
+    snapshot => {
+      noteWrites = noteWrites.then(() => AsyncStorage.setItem(key, snapshot)).catch(() => {});
+    });
+  await noteWrites;
+}
+
 export async function clearSavedMenuLanguages(): Promise<void> {
+  await noteWrites;
   const keys = (await AsyncStorage.getAllKeys()).filter(key => key.startsWith(prefix));
   if (keys.length) await AsyncStorage.multiRemove(keys);
 }

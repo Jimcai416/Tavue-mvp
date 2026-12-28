@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import worker from "../worker/src/index.js";
+import {expandCompactScan} from "../worker/src/scan-compact.mjs";
 import {readFileSync} from "node:fs";
 import {stripTypeScriptTypes} from "node:module";
 const mod = file => import('data:text/javascript;base64,'+Buffer.from(stripTypeScriptTypes(readFileSync(file,'utf8'))).toString('base64'));
@@ -44,8 +45,13 @@ console.log("Parallel progress, order, replay write, conflict and fallback passe
 // packet exists, and must never create photo jobs from provisional rows.
 const proxySource=readFileSync("worker/src/gemini-preview.ts","utf8").replace(/^import .*;$/gm,"");
 const proxy=(await import("data:text/javascript;base64,"+Buffer.from(stripTypeScriptTypes(
-  "class DurableObject {}\nconst photoCandidates=()=>[],menuPhotoNames=()=>[];\n"+proxySource)).toString("base64"))).default;
-let jobs=0, controller;
+  readFileSync("worker/src/photo-dispatch.ts","utf8") +
+  "\nclass DurableObject {}\nconst menuPhotoNames=menu=>menu.dishes.map(d=>d.original_name),photoCandidates=menuPhotoNames;\n"+proxySource)).toString("base64"))).default;
+let jobs=0, controller, requested;
+const dessert=expandCompactScan({l:"French",c:"GBP",s:[{o:"Dessert",t:"甜品",r:[
+  {o:"Chocolat noir et vanille",t:"黑巧克力与香草",p:"5"},
+  {o:"Dark chocolate and vanilla",t:"黑巧克力和香草",p:""},
+].map(r=>({...r,a:[],f:[],d:[],n:"",m:[]}))}]}, "GBP");
 const enc=new TextEncoder();
 globalThis.fetch=async(url,options)=>{
   assert.equal(options.headers.get("accept"),"application/x-ndjson");
@@ -54,7 +60,7 @@ globalThis.fetch=async(url,options)=>{
 const request=req();
 request.headers.set("authorization","Bearer test");
 const response=await proxy.fetch(request,{
-  PHOTO_QUEUE:{getByName:()=>({enqueue:async()=>{jobs++;return {id:"one"};}})},
+  PHOTO_QUEUE:{getByName:()=>({enqueue:async(_,candidates)=>{jobs++;requested=candidates;return {id:"one"};}})},
   FORWARD_FAST_SCAN_AUTH:"true",FAST_SCAN_AUTH_CHANNEL:"production",USE_BOUND_PHOTO_QUEUE:"true",
   SCAN_UPSTREAM:"https://tavue-fast-scan.jimcai416.workers.dev/scan"
 });
@@ -63,9 +69,10 @@ push({type:"page",index:0,rows:[["Pudding","布丁","5"]]});
 const final=await readScanStream(response,(_,rows)=>{
   assert.equal(jobs,0);
   assert.equal(rows[0].price,"5");
-  push({type:"result",status:200,body:{dishes:[{original_name:"Pudding"}]}});
+  push({type:"result",status:200,body:dessert});
   controller.close();
 });
 assert.equal((await final.json()).photo_job.id,"one");
 assert.equal(jobs,1);
+assert.deepEqual(requested,["Chocolat noir et vanille"]);
 console.log("Photo stream forwards provisional data and enqueues exactly once");

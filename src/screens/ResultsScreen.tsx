@@ -1,3 +1,4 @@
+import { orderableDishes } from "../../shared/bilingualMenu.mjs";
 import Paper from "../components/Paper";
 import { reviewedName } from "../lib/earlyMenu";
 import { scanDiagnostics } from "../lib/api";
@@ -59,10 +60,10 @@ import {
 } from "../lib/installedMenuTranslation";
 import { offlineMenuLanguageCopy } from "../lib/offlineMenuLanguageCopy";
 import { cuisineTitle, polishMenuCopy } from "../lib/savedMenuCopy";
-import { mergePrintedNotes, presentTranslatedCopy, printedSourceLanguage } from "../lib/printedMenuCopy";
+import { presentTranslatedCopy, printedSourceLanguage } from "../lib/printedMenuCopy";
 import {
   canTranslateSavedMenu, menuLanguageCopy, originalMenuCopy, ORIGINAL_MENU, pickDishCopy,
-  readSavedMenuLanguage, saveMenuLanguage, translateSavedMenu, type SavedLanguageView,
+  loadPrintedNotes, readSavedMenuLanguage, saveMenuLanguage, translateSavedMenu, type SavedLanguageView,
 } from "../lib/savedMenuLanguage";
 
 type Filter = "all" | "forYou" | "askDiet" | "recommended" | "vegetarian" | "spicy";
@@ -209,31 +210,12 @@ export default function ResultsScreen({
   // the background, independent of photos, and retain the scan's dish names.
   useEffect(() => {
     if (!savedId || !languageReady || choice !== savedLanguage || !compactScan ||
-      printedSource === savedLanguage || !canTranslateSavedMenu) return;
-    const indices = result.dishes.flatMap((dish, index) => dish.printed_note?.trim() ? [index] : []);
-    if (!indices.length) return;
-    const notes = indices.map(index => ({ ...result.dishes[index], menu_addons: [] }));
-    const key = savedId + ":printed-notes";
+      printedSource === savedLanguage || !result.dishes.some(dish => dish.printed_note?.trim())) return;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 60_000);
-    void (async () => {
-      const stored = await readSavedMenuLanguage(key, notes.length, notes);
-      if (controller.signal.aborted) return;
-      const cached = stored?.translated[savedLanguage];
-      let partial = new Map<number, string>();
-      const rows = cached ?? (await translateSavedMenu(
-        notes, printedSource, savedLanguage, controller.signal, undefined, {
-          compact: true,
-          onBatch(start, batch) {
-            if (controller.signal.aborted) return;
-            partial = mergePrintedNotes(partial, indices, start, batch);
-            setBaseNotes({ dishes: result.dishes, values: partial });
-          },
-        })).rows;
-      if (controller.signal.aborted) return;
-      setBaseNotes({ dishes: result.dishes, values: mergePrintedNotes(new Map(), indices, 0, rows) });
-      if (!cached) void saveMenuLanguage(key, { choice: savedLanguage, translated: { [savedLanguage]: rows } }).catch(() => {});
-    })().catch(() => { /* Keep clearly sourced original text if translation is unavailable. */ })
+    void loadPrintedNotes(savedId, result.dishes, printedSource, savedLanguage, controller.signal,
+      values => setBaseNotes({ dishes: result.dishes, values }))
+      .catch(() => controller.abort()) // Keep saved batches and the remaining printed text.
       .finally(() => clearTimeout(timer));
     return () => { clearTimeout(timer); controller.abort(); };
   }, [savedId, languageReady, choice, savedLanguage, compactScan, printedSource, result.dishes]);
@@ -446,22 +428,23 @@ export default function ResultsScreen({
   const showConverted = !(manual?.menu===result) && !(compact && getOriginalPricesOnly()) && (!sourceCurrency || sourceCurrency !== displayCurrency);
   useEffect(() => { void getFoodProfile().then(setFoodProfile); }, []);
   const hasFoodProfile = profileIsSet(foodProfile);
-  const hasUncertainDiet = result.dishes.some(dish => showDietFit(dish, foodProfile) === "ask");
+  const orderable = useMemo(() => orderableDishes(result.dishes), [result.dishes]);
+  const hasUncertainDiet = orderable.some(dish => showDietFit(dish, foodProfile) === "ask");
 
   const categories = useMemo(() => {
     const names: string[] = [];
-    for (const dish of result.dishes) {
+    for (const dish of orderable) {
       const name = dish.category?.trim();
       if (name && !names.includes(name)) names.push(name);
     }
     return names;
-  }, [result.dishes]);
+  }, [orderable]);
 
   const sections = useMemo(() => {
     const grouped = new Map<string, Dish[]>();
     const fallback = t("allDishes");
 
-    result.dishes
+    orderable
       .filter((dish) => matchesFilter(dish, filter, foodProfile))
       .filter((dish) => !category || dish.category?.trim() === category)
       .forEach((dish) => {
@@ -478,7 +461,7 @@ export default function ResultsScreen({
         return Array.from({ length: Math.ceil(ranked.length / columns) }, (_, i) => ranked.slice(i * columns, (i + 1) * columns));
       })(),
     }));
-  }, [category, filter, foodProfile, result.dishes, t, columns]);
+  }, [category, filter, foodProfile, orderable, t, columns]);
 
   const count = order.reduce((total, line) => total + line.qty, 0);
   const totals = orderTotals(order);
@@ -728,7 +711,7 @@ export default function ResultsScreen({
         )}
         ListFooterComponent={live ? <View style={{paddingVertical:16}}>
           <ActivityIndicator size="small" />
-        </View> : null}
+        </View> : undefined}
         ListEmptyComponent={
           <View style={styles.empty}>
             <Text style={styles.emptyTitle}>
@@ -786,7 +769,7 @@ export default function ResultsScreen({
           </Text>
         </View>
         <View style={styles.dishCount}>
-          <Text style={styles.dishCountNumber}>{result.dishes.length}</Text>
+          <Text style={styles.dishCountNumber}>{orderable.length}</Text>
           <Text style={styles.dishCountLabel}>{t("items")}</Text>
         </View>
       </View>

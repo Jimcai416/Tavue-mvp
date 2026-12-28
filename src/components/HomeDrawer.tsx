@@ -1,3 +1,4 @@
+import { orderableDishes } from "../../shared/bilingualMenu.mjs";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Animated, Platform, Pressable, ScrollView,
@@ -117,7 +118,7 @@ export default function HomeDrawer({
               {(pane === "root" ? scans.slice(0, 3) : scans).map(scan => (
                 <React.Fragment key={scan.id}>
                   {row(scan.result.cuisine || t("menuFallback"), () => dismiss(() => onScan(scan)), undefined, undefined,
-                    (scan.result.menu_language ? scan.result.menu_language + " · " : "") + String(scan.result.dishes.length) + " " + t("dishesWord") + " · " + describeWhen(scan.date, getUiLanguage()), "recent")}
+                    (scan.result.menu_language ? scan.result.menu_language + " · " : "") + String(orderableDishes(scan.result.dishes).length) + " " + t("dishesWord") + " · " + describeWhen(scan.date, getUiLanguage()), "recent")}
                 </React.Fragment>
               ))}
               {pane === "root" && scans.length > 3 && row(t("showAllMenus"), () => setPane("recent"), String(scans.length))}

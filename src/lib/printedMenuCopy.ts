@@ -68,3 +68,45 @@ export function mergePrintedNotes(
   });
   return next;
 }
+
+// This cache is scoped to one immutable scan and its original target language.
+// Partial entries contain only note text and never stand in for a complete menu.
+type Note = Pick<DishCopy, "printed_note_translated">;
+export async function resumePrintedNotes(
+  dishes: Dish[], language: string, signal: AbortSignal, raw: string | null,
+  translate: (missing: Dish[], batch: (start: number, rows: Note[]) => void) => Promise<Note[]>,
+  publish: (values: Map<number, string>) => void,
+  persist: (snapshot: string) => void,
+) {
+  const indices = dishes.flatMap((dish, i) => dish.printed_note?.trim() ? [i] : []);
+  if (signal.aborted || !indices.length) return;
+  let values = new Map<number, string>();
+  if (raw) {
+    try {
+      const saved = JSON.parse(raw);
+      // Older versions stored the entire translated rows under translated[language].
+      const rows = saved?.translated?.[language];
+      if (saved?.choice === language && Array.isArray(rows) && rows.length === indices.length) {
+        rows.forEach((row, i) => {
+          const note = row?.printed_note_translated;
+          if (typeof note === "string" && note.trim()) values.set(indices[i], note.trim());
+        });
+      }
+    } catch { /* A malformed cache entry is a miss. */ }
+  }
+  if (values.size) publish(values);
+  const missing = indices.filter(i => !values.has(i));
+  if (!missing.length || signal.aborted) return;
+  const accept = (start: number, batch: Note[]) => {
+    if (signal.aborted) return;
+    const next = mergePrintedNotes(values, missing, start, batch);
+    if (next.size === values.size) return;
+    values = next;
+    publish(values);
+    const rows = indices.map(i => values.has(i) ? { printed_note_translated: values.get(i) } : null);
+    persist(JSON.stringify({ choice: language, translated: { [language]: rows } }));
+  };
+  const rows = await translate(missing.map(i => ({ ...dishes[i], menu_addons: [] })), accept);
+  // The installed translator returns a single response without batch events.
+  accept(0, rows);
+}

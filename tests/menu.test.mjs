@@ -732,3 +732,119 @@ test('duplicate enqueue during generation shares work, while blocked and repeate
   assert.equal(q.queue.status(job.id).unavailable,2);
   assert.equal(q.alarm(),null);
 });
+
+const pastaRows = [
+  ['À la Carbonara, recette italienne authentique', '正宗意式培根蛋面', '140 Dhs'],
+  ['Carbonara, Authentic Italian Recipe', '经典意式培根蛋面', ''],
+  ['À la Bolognaise, sauce mijotée maison', '自制慢炖肉酱面', '160 Dhs'],
+  ['Bolognese with Homemade Slow-Cooked Sauce', '意式肉酱配慢炖酱', ''],
+  ['Ravioles fraîches farcies aux épinards & ricotta crémeuse', '菠菜乳清干酪意大利面饺', '160 Dhs'],
+  ['Fresh Ravioli Stuffed with Spinach & Creamy Ricotta', '菠菜乳清干酪馅意大利面饺', ''],
+  ['Au saumon fumé, parfum d’aneth frais', '烟熏三文鱼配新鲜莳萝香气', '180 Dhs'],
+  ['With Smoked Salmon & Fresh Dill', '烟熏三文鱼和新鲜莳萝', ''],
+].map(([o,t,p]) => ({o,t,p,n:'',a:[],f:[],d:[],m:[]}));
+const pastaMenu = rows => ({l:'French', c:'MAD', s:[{o:'Pâtes / Pasta',t:'意面',r:rows}]});
+test('French and English captions share one orderable pasta row and one price', () => {
+  const menu = expandCompactScan(pastaMenu(pastaRows),'GBP');
+  assert.deepEqual(menu.dishes.map(d=>d.price), ['140 Dhs','160 Dhs','160 Dhs','180 Dhs']);
+  assert.deepEqual(menu.dishes.map(d=>d.original_name), pastaRows.filter(r=>r.p).map(r=>r.o));
+  assert.equal(menu.currency,'MAD');
+});
+
+import { orderableDishes } from '../shared/bilingualMenu.mjs';
+import { resumePrintedNotes } from '../src/lib/printedMenuCopy.ts';
+
+test('legacy menus keep original row references and photo and translation offsets', () => {
+  const originals = pastaRows.map(r => expandCompactScan(pastaMenu([r]),'GBP').dishes[0]);
+  const displayed = orderableDishes(originals);
+  assert.deepEqual(displayed.map(d => originals.indexOf(d)), [0,2,4,6]);
+  assert.equal(originals.length,8);
+  assert.deepEqual(orderableDishes(displayed),displayed);
+});
+
+test('a shared price or similar translation cannot remove independent choices or evidence', () => {
+  const [dish, caption] = pastaRows.slice(4,6);
+  for (const change of [
+    {p:'160 Dhs'}, {p:'180 Dhs'}, {o:caption.o + ' 250g'}, {o:caption.o + ' & truffle'},
+    {o:dish.o}, {o:'Fresh Ravioli with Mushrooms',t:dish.t}, {o:'Gluten-free ravioli'},
+    {a:[{o:'Extra cheese',t:'加芝士',p:'10'}]}, {n:'Different filling'}, {f:['milk']}, {d:['vegan']}, {m:['V']},
+  ]) {
+    assert.equal(expandCompactScan(pastaMenu([dish,{...caption,...change}]),'GBP').dishes.length,2);
+  }
+  const separate = pastaMenu([dish]);
+  separate.s.push({...separate.s[0],o:'Specials',r:[caption]});
+  assert.equal(expandCompactScan(separate,'GBP').dishes.length,2);
+  assert.equal(expandCompactScan(pastaMenu([{...dish,p:''},caption]),'GBP').dishes.length,2);
+  const retained = {...dish,a:[{o:'Cheese',t:'芝士',p:'10 Dhs'}],f:['milk'],m:['V']};
+  const rows = expandCompactScan(pastaMenu([retained,caption]),'GBP').dishes;
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].menu_addons[0].price,'10 Dhs');
+  assert.deepEqual(rows[0].menu_allergens,['milk']);
+  assert.deepEqual(rows[0].printed_markers,['V']);
+});
+
+test('live captions do not shift subsequent stream indexes or reach the saved scan', async t => {
+  let calls=0;
+  t.mock.method(globalThis,'fetch',async (_,init)=>{
+    calls++;
+    assert.match(JSON.parse(init.body).system,/bilingual or multilingual/);
+    return new Response(delta(JSON.stringify(pastaMenu(pastaRows)))+end,{headers:{'content-type':'text/event-stream'}});
+  });
+  const saved=[], frames=[];
+  const response = await scanner.fetch(new Request('https://example.invalid/scan',{
+    method:'POST', headers:{accept:'application/x-ndjson','x-tavue-live':'rows-v1','x-tavue-client':'offline_fixture_123'},
+    body:JSON.stringify({images:[{base64:'QUJD',mediaType:'image/jpeg'}],targetLanguage:language,
+      scanSessionId:'scan-pasta123456-12345',scanResultMode:'compact-first-v1',menuDietaryVersion:1})
+  }),{SCAN_TEXT_FIRST:'true',SCAN_TEXT_FIRST_ONLY:'true',ANTHROPIC_API_KEY:'fixture',
+    SCAN_BURST_LIMITER:{limit:async()=>({success:true})},
+    SCAN_LIMITS:{get:async()=>null,put:async(k,v)=>{if(v.startsWith('{'))saved.push(JSON.parse(v));}}});
+  const final = await (await readScanStream(response,(_,__,frame)=>frames.push(frame.dishes.length))).json();
+  assert.equal(calls,1);
+  assert.deepEqual(frames,[1,2,3,4]);
+  assert.equal(final.dishes.length,4);
+  assert.deepEqual(saved[0].dishes,final.dishes);
+});
+
+const noteDishes = ['one',null,'two','three'].map((printed_note,i)=>({original_name:'Dish '+i,printed_note}));
+const noteRow = printed_note_translated => ({printed_note_translated});
+test('interrupted note batches resume only missing rows, then cold reopen makes zero translation calls', async () => {
+  let raw=null, display, calls=[];
+  const save=value=>{raw=value;};
+  const show=values=>{display=values;};
+  const first=new AbortController();
+  await resumePrintedNotes(noteDishes,language,first.signal,raw,async (missing,publish)=>{
+    calls.push(missing.map(d=>d.printed_note));
+    publish(1,[noteRow('二'),noteRow('三')]);
+    first.abort();
+    return [noteRow('late')];
+  },show,save);
+  assert.deepEqual([...display],[[2,'二'],[3,'三']]);
+  const signal=new AbortController().signal;
+  await resumePrintedNotes(noteDishes,language,signal,raw,async missing=>{
+    calls.push(missing.map(d=>d.printed_note));
+    return [noteRow('一')];
+  },show,save);
+  display=null;
+  await resumePrintedNotes(noteDishes,language,signal,raw,assert.fail,show,assert.fail);
+  assert.deepEqual([...display],[[0,'一'],[2,'二'],[3,'三']]);
+  assert.deepEqual(calls,[['one','two','three'],['one']]);
+});
+
+test('legacy note cache works offline and invalid entries never cross languages or slots', async () => {
+  const signal=new AbortController().signal;
+  const old=rows=>JSON.stringify({choice:language,translated:{[language]:rows}});
+  const complete=old(['一','二','三'].map(noteRow));
+  await resumePrintedNotes(noteDishes,language,signal,complete,assert.fail,
+    values=>assert.deepEqual([...values],[[0,'一'],[2,'二'],[3,'三']]),assert.fail);
+  for(const [lang,raw,expected] of [
+    ['Japanese',complete,3],[language,'{',3],[language,old([noteRow('错误')]),3],
+    [language,old([noteRow('一'),noteRow(123),noteRow(' ')]),2],
+  ]) {
+    let sent;
+    await resumePrintedNotes(noteDishes,lang,signal,raw,async missing=>{
+      sent=missing.length;
+      return [];
+    },()=>{},assert.fail);
+    assert.equal(sent,expected);
+  }
+});

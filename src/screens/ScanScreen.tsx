@@ -1,3 +1,4 @@
+import { orderableDishes } from "../../shared/bilingualMenu.mjs";
 import { menuPrice } from "../lib/currency";
 import Paper from "../components/Paper";
 import type { PagePreview } from "../lib/scanStream";
@@ -976,7 +977,7 @@ export default function ScanScreen({
                 onPress={() => {
                   void track("history_menu_reopened", {
                     source: "history",
-                    dishCount: saved.result.dishes.length,
+                    dishCount: orderableDishes(saved.result.dishes).length,
                   });
                   onResult(saved.result, saved);
                 }}
@@ -990,7 +991,7 @@ export default function ScanScreen({
                       {saved.result.cuisine || t("menuFallback")}
                     </Text>
                     <Text style={styles.recentWhen}>
-                      {saved.result.dishes.length} {t("dishesWord")} ·{" "}
+                      {orderableDishes(saved.result.dishes).length} {t("dishesWord")} ·{" "}
                       {describeWhen(saved.date, getUiLanguage())}
                     </Text>
                   </View>

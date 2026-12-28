@@ -1,6 +1,6 @@
 import { ScanJobs } from "./scan-jobs.mjs";
 import { mergeScanPages, COMPACT_SCAN_MODE, COMPACT_CROPS_MODE, COMPACT_SCAN_SCHEMA, compactPrompt, expandCompactScan, sanitizeCompactCrops } from "./scan-compact.mjs";
-import { LIVE_SCAN_SCHEMA, expandLiveMenu, expandLiveRow } from "./scan-compact.mjs";
+import { bilingualRule, isBilingualCaption, orderableDishes, LIVE_SCAN_SCHEMA, expandLiveMenu, expandLiveRow } from "./scan-compact.mjs";
 import { readCompactProgress } from "./scan-progress.mjs";
 import { menuDietaryRules, menuDietarySchema, sanitizeMenuDietary } from "./menu-dietary.mjs";
 
@@ -87,6 +87,7 @@ const SUPPORTED_CURRENCIES = new Set([
 const systemPrompt = (lang, targetCurrency, dietaryMenu, preserveAddons = false) => `You are Tavue, an expert menu reader for travellers. You read restaurant menu photos in any language and explain every dish plainly to a ${lang} speaker.
 
 Rules:
+- ${bilingualRule}
 - Extract EVERY food and drink item printed on the menu — completeness is critical. If the menu has 60 dishes, return 60 dishes. Never summarise, sample, or skip sections.
 - You may receive several photos from the same menu. Read ALL pages in their supplied order and return one combined menu. Remove only exact duplicate dishes caused by overlapping photos.
 - NEVER output section or category headers (e.g. "Antipasti", "Carne e Pollame", "Desserts", "Sides") as dishes. A dish is something a diner can order, usually with its own price. If you catch yourself writing "section header" in a description, omit that item entirely.
@@ -553,6 +554,7 @@ async function scan(request, env, clientId, cors) {
         if (failed) throw failed.reason;
         parsed = mergeScanPages(pages.map(p=>p.value));
       } else {
+        let previousRow, previousSection, liveIndex = 0;
         parsed = await parseMenu(
           env,
           images,
@@ -567,9 +569,13 @@ async function scan(request, env, clientId, cors) {
           live ? (header, section, row, index) => {
             const partial = expandCompactScan({...header,s:[{...section,r:[expandLiveRow(row)]}]},currency);
             const dish = partial.dishes[0];
+            const caption = previousSection === section && isBilingualCaption(previousRow, dish);
+            previousSection = section;
+            previousRow = dish;
+            if (caption) return;
             sanitizeMenuDietary(dish, dietaryMenu);
             if (index === 0) telemetry.firstRowMs = Math.max(0, Date.now() - parseStartedAt);
-            emit({type:"dish",index,dish,currency:partial.currency,language:partial.menu_language});
+            emit({type:"dish",index:liveIndex++,dish,currency:partial.currency,language:partial.menu_language});
           } : undefined
         );
       }
@@ -634,7 +640,8 @@ async function scan(request, env, clientId, cors) {
     }
 
     const parseMs = Date.now() - parseStartedAt;
-    const dishes = (parsed.dishes || []).slice(0, MAX_DISHES);
+    const rows = parsed.dishes || [];
+    const dishes = (parsed.details_pending ? rows : orderableDishes(rows)).slice(0, MAX_DISHES);
     const photoStartedAt = Date.now();
     if (!textFirst) await populateReferencePhotos(env, dishes);
     const photoMs = Date.now() - photoStartedAt;
