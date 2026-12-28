@@ -86,6 +86,57 @@ const worker=new Miniflare(convertV4MiniflareOptions({
       const res=await worker.dispatchFetch(origin+"/admin/"+service,{method:"POST",headers:{"content-type":"application/json",origin,cookie},body:"{}"});
       assert.equal(res.status,200,service);
     }
+    const admin=(path,data={},session=cookie,site=origin)=>worker.dispatchFetch(origin+"/admin/"+path,{
+      method:"POST",headers:{origin:site,cookie:session,"content-type":"application/json"},body:JSON.stringify(data)
+    });
+    const team=(body)=>admin("team",body);
+    const list=async()=> (await (await team({action:"list"})).json());
+    const member="editor@example.invalid",secret=randomUUID();
+    const invite={email:member,action:"invite",role:"reviewer"};
+    assert.equal((await admin("team",invite,cookie,"https://foreign.example")).status,403);
+    assert.equal((await team({...invite,email:email.toUpperCase()})).status,409);
+    assert.equal((await team({...invite,role:"owner"})).status,409);
+    const issued=await (await team(invite)).json();
+    assert.equal(issued.code.length,32);
+    assert.equal((await team(invite)).status,409);
+    const join={email:member,password:secret,confirm:secret,invite:issued.code};
+    assert.equal((await post("join",{...join,email:"other@example.invalid"})).status,401);
+    assert.equal((await post("join",join)).status,200);
+    assert.equal((await post("join",join)).status,401);
+    const memberCookie=async()=>{
+      const result=await post("password",{email:member,password:secret});
+      assert.equal(result.status,303);
+      return result.headers.get("set-cookie").match(/__Host-tavue-review=[a-f0-9]{64}/)[0];
+    };
+    const reviewer=await memberCookie();
+    assert.equal((await (await admin("me",{},reviewer)).json()).role,"reviewer");
+    for(const key of ["users","team","user","metrics","downloads","grant","unlimited"])assert.equal((await admin(key,{role:"owner"},reviewer)).status,403,key);
+    const firstMember=(await list()).members[0];
+    assert.equal(firstMember.active,1);assert.ok(!("digest" in firstMember)&&!("invite" in firstMember));
+    assert.equal((await team({...firstMember,action:"role",role:"analyst"})).status,200);
+    assert.equal((await admin("me",{},reviewer)).status,401);
+    assert.equal((await team({...firstMember,action:"remove"})).status,409);
+    const reader=await memberCookie();
+    for(const key of ["users","photos","grant","team","unlimited"])assert.equal((await admin(key,{},reader)).status,403);
+    for(const key of ["metrics","downloads","totals"])assert.equal((await admin(key,{},reader)).status,200);
+    assert.equal((await worker.dispatchFetch(origin+"/review",{headers:{cookie:reader}})).status,404);
+    assert.equal((await team({...(await list()).members[0],action:"role",role:"admin"})).status,200);
+    const manager=await memberCookie();
+    assert.equal((await admin("users",{},manager)).status,200);
+    assert.equal((await admin("team",invite,manager)).status,403);
+    assert.equal((await admin("unlimited",{},manager)).status,403);
+    const reissued=await (await team({...(await list()).members[0],action:"reissue"})).json();
+    assert.equal((await admin("users",{},manager)).status,401);
+    assert.equal((await post("password",{email:member,password:secret})).status,401);
+    assert.equal((await post("join",{...join,invite:reissued.code})).status,200);
+    const live=await memberCookie();
+    assert.equal((await team({...(await list()).members[0],action:"remove"})).status,200);
+    assert.equal((await admin("me",{},live)).status,401);
+    const final=await list();
+    assert.equal(final.members.length,0);
+    assert.equal(final.history.length,7);
+    assert.ok(!JSON.stringify(final).includes(issued.code));
+    console.log("REPORT check owner protection, team invite, replay, roles, audit, reset, revocation, CSRF and legacy review");
     const reset=await post("send",{email,purpose:"setup"});
     const replacement=randomUUID().slice(0,10);
     assert.equal((await post("set",{password:replacement,confirm:replacement,code:reset.headers.get("x-test-otp")},

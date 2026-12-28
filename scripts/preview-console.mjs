@@ -11,10 +11,16 @@ function preview(images) {
   const photos=["Katsudon","Arancini","Chawanmushi","Tteokbokki","Tartiflette"].map((dish,i)=>({
     dish,restaurant:["Kumo · London","Osteria Verde · Milano","Hana · Osaka","Seoul Table · Paris","Le Chalet · Avoriaz"][i],id:i,status:i===4?"approved":"pending",created_at:now-(i+1)*3300000,reviewed_at:now-1230000
   }));
-  const seen=new Set();
+  const seen=new Set(),members=[];
   return {
     image:i=>images[i],
     async call(route,b){
+      if(route==="team"){
+        if(b.action==="list")return {owner:"owner@example.com",members,history:[]};
+        if(b.action==="invite"){members.push({...b,expires:now+86400000});return {email:b.email,code:"demo"};}
+        if(b.action==="remove")members.splice(members.findIndex(m=>m.email===b.email),1);
+        return {};
+      }
       if(route==="downloads")return {first:40,repeat:2,through:"2026-12-03",since:"2026-12-01",state:"snapshot",sample:{date:"2026-12-03",average:6,devices:8},days:[1,2,3].map((i)=>({day:"2026-12-0"+i,first:[10,18,12][i-1],repeat:i===1?0:1}))};
       if(route==="metrics"){
         const data=[];
@@ -43,6 +49,7 @@ function preview(images) {
       }
       const u=users.find(u=>u.id===b.id);
       if(route==="user")return u;
+      if(route==="unlimited"){u.fast.unlimited=b.enabled;return {};}
       if(route==="grant"&&!seen.has(b.operation)){
         seen.add(b.operation);u.fast.manual+=b.amount;
         u.fast.history.unshift({amount:b.amount,reason:b.reason,actor:"admin@example.com",created:Date.now()});

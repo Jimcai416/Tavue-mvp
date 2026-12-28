@@ -1,3 +1,5 @@
+import {teamSession, teamTables, teamAction, activate, memberLogin} from "./team.mjs";
+export const manageTeam=(env,actor,body)=>teamAction(env,actor,body,hash,randomToken);
 import bcrypt from "bcryptjs";
 const SESSION = "__Host-tavue-review";
 const CHALLENGE = "__Host-tavue-challenge";
@@ -50,8 +52,10 @@ export async function emailSession(request, env) {
   const token = cookie(request, SESSION);
   if (!token) return null;
   const id = await hash(env, "session:" + token);
-  return (await env.REVIEW_DB.prepare("SELECT id FROM review_sessions WHERE id = ? AND expires_at > ?")
-    .bind(id, Date.now()).first())?.id || null;
+  const owner=await env.REVIEW_DB.prepare("SELECT id FROM review_sessions WHERE id = ? AND expires_at > ?")
+    .bind(id, Date.now()).first();
+  if(owner)return {id,email:env.REVIEW_TO.toLowerCase(),role:"owner"};
+  return teamSession(env.REVIEW_DB,id);
 }
 
 const MIN_PASSWORD_LENGTH = 10;
@@ -60,27 +64,30 @@ function page(headers, stage, error = "", status = 200, cookieValue = "") {
   const h = new Headers(headers);
   h.set("content-type","text/html; charset=utf-8");
   if(cookieValue)h.append("set-cookie",cookieValue);
-  const email = '<label for="email">管理员邮箱</label><input required id="email" name="email" type="email" autocomplete="username" maxlength="254">';
+  const email = '<label for="email">邮箱</label><input required id="email" name="email" type="email" autocomplete="username" maxlength="254">';
   const code = '<label for="code">8 位邮箱验证码</label><input required id="code" name="code" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="8" pattern="[0-9]{8}">';
   const password = (name,label,newPassword=false)=>'<label for="'+name+'">'+label+'</label><input required type="password" id="'+name+'" name="'+name+'" autocomplete="'+(newPassword?'new-password':'current-password')+'" maxlength="128"'+(newPassword?' minlength="'+MIN_PASSWORD_LENGTH+'"':'')+'>';
   const setup = stage==="setup"||stage==="set";
   const [action, fields, button, hint] = {
-    password:["password",email+password("password","后台密码"),"登录","仅限已设置密码的管理员。"],
-    email:["send",email,"发送登录验证码","使用管理员邮箱接收一次性验证码。"],
+    join:["join",email+'<label for="invite">邀请码</label><input required id="invite" name="invite" autocomplete="off" maxlength="32" autocapitalize="none" spellcheck="false">'+password("password",`新密码（${MIN_PASSWORD_LENGTH}–128 个字符）`,true)+password("confirm","确认新密码",true),"激活账号","使用所有者提供的邀请码。"],
+    ready:["password",email+password("password","后台密码"),"登录","账号已激活，请登录。"],
+    password:["password",email+password("password","后台密码"),"登录",""],
+    email:["send",email,"发送登录验证码","仅限所有者。"],
     code:["verify",code,"登录","请在 10 分钟内，在当前浏览器中输入登录验证码。"],
-    setup:["send",email+'<input type="hidden" name="purpose" value="setup">',"发送设置验证码","请先验证管理员邮箱。此密码只用于 Tavue 后台。"],
+    setup:["send",email+'<input type="hidden" name="purpose" value="setup">',"发送设置验证码","仅限所有者。团队成员请联系所有者重发邀请码。"],
     set:["set",code+password("password",`新密码（${MIN_PASSWORD_LENGTH}–128 个字符）`,true)+password("confirm","确认新密码",true),"保存密码并登录","请在 10 分钟内输入设置验证码。保存后其他登录会话将失效。"]
   }[stage];
   return new Response(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>登录 · Tavue 管理后台</title><link rel="stylesheet" href="/review/style.css"></head><body><div class="wrap">
-    <header class="top"><span class="brand">Tavue</span><span class="private">Private workspace</span></header>
-    <main class="login"><p class="eyebrow">TAVUE CONSOLE</p><h1>${setup?"设置后台密码":"管理后台"}</h1>
+    <header class="top"><span class="brand">Tavue</span></header>
+    <main class="login"><h1>${setup?"设置后台密码":stage==="join"?"加入团队":"管理后台"}</h1>
     <nav class="methods"><a href="/review/login?method=password" ${stage==="password"?'aria-current="page"':""}>邮箱密码</a>
     <a href="/review/login?start=1" ${!setup&&stage!=="password"?'aria-current="page"':""}>邮箱验证码</a></nav>
-    <p class="lead">${hint}</p>${error?'<p class="login-error" role="alert">'+error+'</p>':""}
+    ${hint?'<p class="lead">'+hint+'</p>':""}${error?'<p class="login-error" role="alert">'+error+'</p>':""}
     <form class="login-form" method="post" action="/review/login/${action}">${fields}<button type="submit">${button}</button></form>
     ${stage==="code"?'<a href="/review/login?start=1">重新获取验证码</a> · ':''}
     <a href="/review/login?method=setup">${stage==="set"?"重新获取设置验证码":"首次设置 / 忘记密码"}</a>
+    · <a href="/review/login?method=join">加入团队</a>
     </main></div></body></html>`,{status,headers:h});
 }
 
@@ -113,6 +120,12 @@ async function passwordLogin(form,env,headers) {
   const db=env.REVIEW_DB, now=Date.now();
   const email=(form.get("email")||"").trim().toLowerCase();
   const password=form.get("password")||"";
+  if(email!==env.REVIEW_TO.toLowerCase()){
+    const member=await memberLogin(env,email,password,hash,randomToken,SESSION_TTL);
+    if(member?.token)return finishLogin(headers,env,member.token);
+    if(member?.limited)return page(headers,"password","尝试过于频繁，请稍后再试。",429);
+    if(member)return page(headers,"password","邮箱或密码不正确。",401);
+  }
   await ensurePasswordTables(db);
   const [,attempt] = await db.batch([
     db.prepare("DELETE FROM review_password_attempts WHERE created_at<=?").bind(now-PASSWORD_WINDOW),
@@ -146,7 +159,7 @@ export async function authRoute(request, env, url, headers, readLimited) {
   const route = url.pathname, method = request.method;
   if (route === "/review/login" && method === "GET") {
     const method=url.searchParams.get("method");
-    if(method==="setup"||method==="set")return page(headers,method);
+    if(method==="setup"||method==="set"||method==="join")return page(headers,method);
     if (await emailSession(request, env)) return redirect(headers, env.CONSOLE_ENABLED === "true" ? "/admin" : "/review");
     return page(headers, url.searchParams.has("start")?"email":method==="password"?"password":cookie(request, CHALLENGE)?"code":"password");
   }
@@ -157,14 +170,22 @@ export async function authRoute(request, env, url, headers, readLimited) {
   const db = env.REVIEW_DB;
   const now = Date.now();
   if (route === "/review/logout") {
-    const id = await emailSession(request,env);
-    if (id) await db.prepare("DELETE FROM review_sessions WHERE id = ?").bind(id).run();
+    const actor=await emailSession(request,env);
+    if(actor)await db.prepare(actor.role==="owner"?"DELETE FROM review_sessions WHERE id=?":"DELETE FROM console_session WHERE id=?").bind(actor.id).run();
     return redirect(headers,"/review/login", [setCookie(SESSION,"",0),setCookie(CHALLENGE,"",0),setCookie(SETUP,"",0)]);
   }
   let form;
   try { form = new URLSearchParams(new TextDecoder().decode(await readLimited(request, 4096))); }
   catch { return plain(headers, "Invalid form", 400); }
 
+  if(route==="/review/login/join"){
+    const password=form.get("password")||"",email=(form.get("email")||"").trim().toLowerCase();
+    if(Array.from(password).length<MIN_PASSWORD_LENGTH||password.length>128||!password.trim()||password!==form.get("confirm"))
+      return page(headers,"join",`密码需为 ${MIN_PASSWORD_LENGTH}–128 个字符，两次输入必须相同。`,400);
+    if(!await activate(env,email,(form.get("invite")||"").trim(),password,hash))
+      return page(headers,"join","邮箱或邀请码无效，请联系所有者。",401);
+    return page(headers,"ready");
+  }
   if(route==="/review/login/password")return passwordLogin(form,env,headers);
   if (route === "/review/login/send") {
     const setup=form.get("purpose")==="setup";
@@ -236,6 +257,11 @@ export async function authRoute(request, env, url, headers, readLimited) {
 }
 
 export async function pruneLogins(env) {
+  await teamTables(env.REVIEW_DB);
+  await env.REVIEW_DB.batch([
+    env.REVIEW_DB.prepare("DELETE FROM console_session WHERE expires<=?").bind(Date.now()),
+    env.REVIEW_DB.prepare("DELETE FROM console_attempt WHERE created<=?").bind(Date.now()-PASSWORD_WINDOW)
+  ]);
   const now = Date.now();
   const db = env.REVIEW_DB;
   await db.batch([

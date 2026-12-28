@@ -32,4 +32,5 @@ jobs:
           for config in fast-scan-prod-state fast-scan-prod photo-review.prod; do
             wrangler deploy --dry-run --config "worker/wrangler.$config.jsonc" --outdir "$RUNNER_TEMP/$config"
           done
+          node scripts/test-console-binding.cjs "$RUNNER_TEMP"
           node scripts/test-console-auth-runtime.cjs "$RUNNER_TEMP"

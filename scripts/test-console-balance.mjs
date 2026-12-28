@@ -51,3 +51,29 @@ test("new UTC day resets daily only and expired sessions cannot re-spend grants"
   assert.equal(await a.reserveForScan(scan(3)),"already_reserved");
   assert.equal(a.getAllowance().bonusRemaining,1);
 });
+
+test("unlimited is reversible, versioned, scoped and preserves every balance",async()=>{
+  const a=account(),b=account();
+  a.grantScans(gift());
+  await a.reserveForScan(scan(1));
+  const on={...gift(),enabled:true,expected:null};
+  const receipt=a.setUnlimited(on);
+  assert.equal(receipt.enabled,1);
+  assert.deepEqual(a.setUnlimited(on),receipt);
+  assert.equal(a.getAllowance().unlimited,true);
+  assert.equal(b.getAllowance().unlimited,false);
+  assert.equal(a.grantScans(gift()),null);
+  for(let i=2;i<=9;i++)assert.equal(await a.reserveForScan(scan(i),1),"granted");
+  assert.equal(await a.reserveForScan(scan(2)),"already_reserved");
+  assert.equal(a.setUnlimited({...gift(),enabled:false,expected:null}),null);
+  assert.equal(a.setUnlimited({...gift(),enabled:false,expected:on.id}).enabled,0);
+  assert.equal(a.setUnlimited(on),null);
+  const end=a.inspectAllowance(1,true);
+  assert.equal(end.remaining,2);
+  assert.equal(end.manual,2);
+  assert.equal(end.photo,1);
+  assert.equal(end.changes.length,2);
+  assert.equal(await a.reserveForScan(scan(2)),"already_reserved");
+  assert.equal(await a.reserveForScan(scan(10)),"granted");
+  assert.equal(a.getAllowance().remaining,1);
+});

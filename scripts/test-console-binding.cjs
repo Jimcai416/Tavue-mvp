@@ -18,7 +18,11 @@ const worker=new Miniflare(convertV4MiniflareOptions({cf:false,workers:[
       const after=await env.ADMIN.status(u,true);
       const guest=await env.API.fetch("https://example.test/fast-scan/allowance");
       const route=await env.API.fetch("https://example.test/admin/grant",{method:"POST"});
-      return Response.json({before,result,after,guest:guest.status,route:route.status});
+      const change=await env.ADMIN.setUnlimited(u,{...input,id:crypto.randomUUID(),enabled:true,expected:null});
+      const live=await env.ADMIN.status(u,true);
+      const restore=await env.ADMIN.setUnlimited(u,{...input,id:crypto.randomUUID(),enabled:false,expected:live.revision});
+      const end=await env.ADMIN.status(u,true);
+      return Response.json({change,live,restore,end,before,result,after,guest:guest.status,route:route.status});
     }}`},
   {name:"fast",...options,script:readFileSync(dir+"/fast-scan-prod/scan-production.js","utf8"),
     bindings:{SCAN_ACCOUNT_CHANNEL:"production",SCAN_OWNER_EMAIL_SHA256:sha("owner@example.test"),
@@ -32,12 +36,14 @@ const worker=new Miniflare(convertV4MiniflareOptions({cf:false,workers:[
   try{
     for(const label of ["owner","vip","member"]){
       const r=await worker.dispatchFetch("https://probe.test/",{method:"POST",body:JSON.stringify({...account,email:label+"@example.test"})});
-      assert.equal(r.status,200);const {before,after,result,guest,route}=await r.json();
+      assert.equal(r.status,200);const {change,live,restore,end,before,after,result,guest,route}=await r.json();
       assert.equal(guest,401);assert.equal(route,404);assert.equal(before.manual,0);
       assert.equal(before.unlimited,label!=="member");
       if(label==="member"){
+        assert.equal(change.receipt.enabled,1);assert.equal(live.unlimited,true);assert.equal(live.protected,false);
+        assert.equal(restore.receipt.enabled,0);assert.equal(end.unlimited,false);assert.equal(end.manual,3);
         assert.equal(after.manual,3);assert.equal(after.history.length,1);assert.equal(after.remaining,3);
-      }else{assert.equal(result.error,"unlimited");assert.equal(after.manual,0);}
+      }else{assert.equal(change.error,"protected");assert.equal(restore.error,"protected");assert.equal(live.protected,true);assert.equal(result.error,"unlimited");assert.equal(after.manual,0);}
     }
     console.log("REPORT check real Worker RPC + SQLite grants, guest, owner, designated VIP");
   }finally{await worker.dispose();}

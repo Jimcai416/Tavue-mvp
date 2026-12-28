@@ -1,3 +1,4 @@
+import {teamTables,audit} from "./team.mjs";
 import { syncApple } from "./apple-downloads.mjs";
 import { consoleRoute } from "./console.mjs";
 import { accountPhotoRoute } from "./account-photos.mjs";
@@ -123,7 +124,7 @@ async function submit(request, env) {
   return json({ id, status: "pending" }, 201);
 }
 
-async function decisions(request, env, url, id) {
+async function decisions(request, env, url, id, actor) {
   if (!sameOriginForm(request, url))
     return json({ error: "same_origin_required" }, 403);
   let params;
@@ -132,9 +133,15 @@ async function decisions(request, env, url, id) {
   const decision = params.get("decision");
   if (decision !== "approved" && decision !== "rejected") return json({ error: "invalid_decision" }, 400);
   const note = text(params.get("note"), 240);
-  const saved = await env.REVIEW_DB.prepare(
+  const update = env.REVIEW_DB.prepare(
     "UPDATE contributions SET status = ?, review_note = ?, reviewed_at = ? WHERE id = ? AND status = 'pending' AND withdrawn_at IS NULL RETURNING id"
-  ).bind(decision, note, Date.now(), id).first();
+  ).bind(decision, note, Date.now(), id);
+  let saved;
+  if(actor){
+    await teamTables(env.REVIEW_DB);
+    const [result]=await env.REVIEW_DB.batch([update,audit(env.REVIEW_DB,actor.email,decision,id,actor.role)]);
+    saved=result.results[0];
+  }else saved=await update.first();
   if (!saved) return json({ error: "already_reviewed_or_missing" }, 409);
   if ((request.headers.get("accept") || "").includes("application/json")) return json({ id, status: decision });
   return new Response(null, { status: 303, headers: { ...headers, location: "/review?updated=" + decision } });
@@ -180,11 +187,14 @@ export default {
     if (route === "/internal/photos" && method === "POST") return submit(request, env);
     if (route !== "/review" && route !== "/review/style.css" && !route.startsWith("/review/")) return gone();
     const emailAuth = env.REVIEW_AUTH_MODE === "email";
+    let actor;
     if (emailAuth) {
       if (!emailLoginReady(env, url)) return gone();
       if (route === "/review/login" || route.startsWith("/review/login/") || route === "/review/logout")
         return authRoute(request, env, url, headers, readLimited);
-      if (route !== "/review/style.css" && !await emailSession(request, env)) {
+      if(route!=="/review/style.css")actor=await emailSession(request,env);
+      if(actor&&!["owner","admin","reviewer"].includes(actor.role))return gone();
+      if (route !== "/review/style.css" && !actor) {
         if (method === "GET" && route === "/review")
           return new Response(null, { status: 303, headers: { ...headers, location: "/review/login" } });
         return gone();
@@ -211,7 +221,7 @@ export default {
     }
     const [, , area, id] = route.split("/");
     if (route.split("/").length !== 4 || !ID.test(id || "")) return gone();
-    if (method === "POST" && area === "decision") return decisions(request, env, url, id);
+    if (method === "POST" && area === "decision") return decisions(request, env, url, id, actor);
     if (method === "GET" && area === "photo") {
       const row = await env.REVIEW_DB.prepare("SELECT id FROM contributions WHERE id = ? AND withdrawn_at IS NULL").bind(id).first();
       if (!row) return gone();

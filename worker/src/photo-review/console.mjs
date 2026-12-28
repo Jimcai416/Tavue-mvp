@@ -1,5 +1,5 @@
 import { appleStats } from "./apple-downloads.mjs";
-import { emailLoginReady, emailSession } from "./review-login.mjs";
+import { emailLoginReady, emailSession, manageTeam } from "./review-login.mjs";
 import { shell, styles, script } from "./console-ui.mjs";
 
 const project = "https://rmklwaxofmdtwdxbfcht.supabase.co";
@@ -61,7 +61,8 @@ export async function consoleRoute(request, env, url, headers, readLimited) {
       env.SCAN_ACCOUNT_CHANNEL !== "production" || !emailLoginReady(env, url))
     return fail("not_found", 404);
   const home = !route || route === "/";
-  if (!await emailSession(request, env)) {
+  const actor=await emailSession(request, env);
+  if (!actor) {
     if (home && request.method === "GET") return new Response(null, { status: 303, headers: { ...headers, location: "/review/login" } });
     return fail("login", 401);
   }
@@ -82,6 +83,20 @@ export async function consoleRoute(request, env, url, headers, readLimited) {
   try { body = JSON.parse(new TextDecoder().decode(await readLimited(request, 4096))); }
   catch { return fail("invalid"); }
   if (!body || typeof body !== "object") return fail("invalid");
+  if(route==="/me")return json({role:actor.role});
+  const access={
+    admin:["/users","/user","/grant","/photos","/downloads","/metrics"],
+    reviewer:["/photos"], analyst:["/downloads","/metrics","/totals"]
+  };
+  if(actor.role!=="owner"&&!access[actor.role]?.includes(route))return fail("forbidden",403);
+  if(route==="/team"){
+    const result=await manageTeam(env,actor,body);
+    return json(result,result.error?409:200);
+  }
+  if(route==="/totals"){
+    const {total}=await directory(env,"",1);
+    return json({total});
+  }
   const { id, term = "", page = 1, days = 7, status = "pending" } = body;
   if (!pageNumber(page)) return fail("invalid");
   if (route === "/downloads") {
@@ -101,17 +116,31 @@ export async function consoleRoute(request, env, url, headers, readLimited) {
     const result = await directory(env, term.trim(), page);
     return json({ total: result.total, users: await Promise.all(result.users.map(row => accountView(env, row, false))) });
   }
-  if ((route === "/user" || route === "/grant") && typeof id === "string" && uuid.test(id)) {
+  if ((route === "/user" || route === "/grant" || route === "/unlimited") && typeof id === "string" && uuid.test(id)) {
     const user = (await directory(env, "", 1, id)).users[0];
     if (!user || user.id !== id) return fail("missing",404);
-    if (route === "/user") return json(await accountView(env, user, true));
+    if (route === "/user"){
+      const view=await accountView(env,user,true);
+      if(actor.role!=="owner" && view.fast){
+        delete view.fast.changes;
+        delete view.fast.revision;
+        view.fast.history=view.fast.history?.map(({created,amount})=>({created,amount}));
+      }
+      return json(view);
+    }
     const { amount, reason, operation } = body;
     if (typeof operation !== "string" || !uuid.test(operation) ||
-        !Number.isInteger(amount) || amount < 1 || amount > 100 ||
+        (route==="/grant"&&(!Number.isInteger(amount) || amount < 1 || amount > 100)) ||
         typeof reason !== "string" || !reason.trim() || reason.length > 120) return fail("invalid");
     if (user.blocked || !user.verified || user.email !== body.email) return fail("changed",409);
+    if(route==="/unlimited"){
+      const {enabled,expected}=body;
+      if(actor.role!=="owner"||typeof enabled!=="boolean"||!(expected===null||typeof expected==="string"&&uuid.test(expected)))return fail("invalid");
+      const result=await env.FAST_ADMIN.setUnlimited(user,{id:operation,enabled,expected,reason:reason.trim(),actor:actor.email});
+      return json(result,result.error?409:200);
+    }
     const result = await env.FAST_ADMIN.grant(user, {
-      id: operation, amount, reason: reason.trim(), actor: env.REVIEW_TO,
+      id: operation, amount, reason: reason.trim(), actor: actor.email,
     });
     return json(result, result.error ? 409 : 200);
   }

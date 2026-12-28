@@ -20,9 +20,25 @@ export class ScanAccountStageState extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS scan_admission (session_id TEXT PRIMARY KEY, utc_day TEXT NOT NULL, expires INTEGER NOT NULL)");
     this.sql.exec("CREATE INDEX IF NOT EXISTS scan_admission_utc_day ON scan_admission (utc_day)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS scan_bonus_use (session_id TEXT PRIMARY KEY)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS unlimited_events (id TEXT PRIMARY KEY, enabled INTEGER NOT NULL, reason TEXT NOT NULL, actor TEXT NOT NULL, created INTEGER NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS manual_grant (id TEXT PRIMARY KEY, amount INTEGER NOT NULL, reason TEXT NOT NULL, actor TEXT NOT NULL, created INTEGER NOT NULL)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS manual_spend (session_id TEXT PRIMARY KEY)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS scan_recovery (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires INTEGER NOT NULL)");
+  }
+
+  currentAccess() {
+    return this.sql.exec("SELECT * FROM unlimited_events ORDER BY rowid DESC LIMIT 1").toArray()[0];
+  }
+
+  setUnlimited({id, enabled, expected, reason, actor}) {
+    if(typeof id!=="string" || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(id) ||
+       typeof enabled!=="boolean" || typeof actor!=="string" || !actor || actor.length>254 ||
+       typeof reason!=="string" || !reason.trim() || reason.length>120) throw Error("Invalid change");
+    const current=this.currentAccess();
+    if(current?.id===id) return current.enabled===Number(enabled) && current.reason===reason && current.actor===actor ? current : null;
+    if((current?.id??null)!==expected || !!current?.enabled===enabled) return null;
+    return this.sql.exec("INSERT INTO unlimited_events VALUES (?,?,?,?,?) ON CONFLICT(id) DO NOTHING RETURNING *",
+      id, Number(enabled), reason, actor, Date.now()).toArray()[0]??null;
   }
 
   // The receipt is also the credit. Retrying the same operation cannot mint a second credit.
@@ -31,6 +47,7 @@ export class ScanAccountStageState extends DurableObject {
         !Number.isInteger(amount) || amount < 1 || amount > 100 ||
         typeof reason !== "string" || !reason.trim() || reason.length > 120 ||
         typeof actor !== "string" || !actor || actor.length > 254) throw Error("Invalid grant");
+    if(this.currentAccess()?.enabled) return null;
     this.sql.exec("INSERT INTO manual_grant VALUES (?,?,?,?,?) ON CONFLICT(id) DO NOTHING",
       id, amount, reason, actor, Date.now());
     const receipt = this.sql.exec("SELECT * FROM manual_grant WHERE id=?", id).toArray()[0];
@@ -42,10 +59,11 @@ export class ScanAccountStageState extends DurableObject {
   }
 
   inspectAllowance(approved, details) {
-    const allowance = this.getAllowance(approved);
+    const allowance = this.meteredAllowance(approved);
+    const current=this.currentAccess();
     const manual = this.manualBalance();
-    return { ...allowance, manual, photo: Number.isSafeInteger(approved) ? allowance.bonusRemaining - manual : null,
-      ...(details ? { history: this.sql.exec("SELECT * FROM manual_grant ORDER BY created DESC, rowid DESC LIMIT 30").toArray() } : {}) };
+    return { ...allowance, unlimited:!!current?.enabled, manual, photo: Number.isSafeInteger(approved) ? allowance.bonusRemaining - manual : null,
+      ...(details ? { revision:current?.id??null, changes:this.sql.exec("SELECT * FROM unlimited_events ORDER BY rowid DESC LIMIT 30").toArray(), history: this.sql.exec("SELECT * FROM manual_grant ORDER BY created DESC, rowid DESC LIMIT 30").toArray() } : {}) };
   }
 
   async reserveForScan(sessionKey, approvedPhotoCount = 0) {
@@ -56,6 +74,14 @@ export class ScanAccountStageState extends DurableObject {
     const day = new Date(now).toISOString().slice(0, 10);
     const expires = now + ADMISSION_TTL_MS;
     this.sql.exec("DELETE FROM scan_admission WHERE expires <= ?", now);
+
+    // Keep replay protection but never debit a metered day or a bonus while unlimited.
+    if(this.currentAccess()?.enabled) {
+      const saved=this.sql.exec("INSERT INTO scan_admission VALUES (?,?,?) ON CONFLICT(session_id) DO NOTHING RETURNING session_id",sessionId,"unlimited",expires).toArray()[0];
+      if(!saved)return "already_reserved";
+      await this.ensureCleanupAlarm(expires);
+      return "granted";
+    }
 
     // A single INSERT ... RETURNING is the admission decision. Only the
     // request that creates the row may start model work. A concurrent or late
@@ -98,6 +124,11 @@ export class ScanAccountStageState extends DurableObject {
   }
 
   getAllowance(approvedPhotoCount) {
+    if(this.currentAccess()?.enabled) return {unlimited:true,dailyLimit:null,remaining:null,resetAt:null};
+    return this.meteredAllowance(approvedPhotoCount);
+  }
+
+  meteredAllowance(approvedPhotoCount) {
     const now = Date.now();
     const utcDay = new Date(now).toISOString().slice(0, 10);
     const resetAt = new Date(Date.parse(utcDay + "T00:00:00Z") + 86_400_000).toISOString();
