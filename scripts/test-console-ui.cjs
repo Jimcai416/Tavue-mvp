@@ -4,7 +4,7 @@ const {pathToFileURL}=require("node:url");
 (async()=>{
   const browser=await chromium.launch({channel:"chrome",headless:true});
   try{
-    for(const width of [360,390,1280]){
+    for(const width of [320,360,390,768,1024,1280]){
       const page=await browser.newPage({viewport:{width,height:860}});
       page.setDefaultTimeout(5000);
       const errors=[];page.on("pageerror",e=>errors.push(e.message));
@@ -12,6 +12,40 @@ const {pathToFileURL}=require("node:url");
       const click=s=>page.locator(s).first().click();
       const fits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Horizontal overflow at "+width);
       await page.waitForSelector(".chart");await fits();
+      const alignment=async()=>{
+        const positions=await page.evaluate(()=>{
+          const rect=el=>el.getBoundingClientRect();
+          const cards=Array.from(document.querySelectorAll(".stat"),el=>{
+            const c=rect(el),label=rect(el.querySelector(".row span")),value=rect(el.querySelector("strong"));
+            return [c.height,label.top-c.top,value.top-c.top,label.right<=c.right+1&&value.right<=c.right+1];
+          });
+          const heads=Array.from(document.querySelectorAll(".split"),pair=>Array.from(pair.querySelectorAll("h2"),el=>rect(el).top-rect(el.closest("section")).top));
+          return {cards,heads};
+        });
+        const {cards,heads}=positions;
+        assert.equal(cards.length,4);
+        const close=values=>Math.max(...values)-Math.min(...values)<1;
+        assert.ok([0,1,2].every(i=>close(cards.map(c=>c[i])))&&cards.every(c=>c[3]),JSON.stringify({width,cards}));
+        if(width>720)assert.ok(heads.every(close),JSON.stringify({width,heads}));
+      };
+      await alignment();
+      await click("#language");await page.waitForSelector(".chart");
+      await fits();await alignment();
+      assert.equal(await page.locator("h1").textContent(),"Overview");
+      assert.doesNotMatch(await page.locator("body").innerText(),/[一-鿿]/u);
+      await page.reload();await page.waitForSelector(".chart");
+      assert.equal(await page.locator("html").getAttribute("lang"),"en");
+      await click('nav [data-go="users"]');await click("[data-user]");
+      await page.getByText("Enable unlimited access",{exact:true}).waitFor();
+      await fits();await click("#close");
+      await click('nav [data-go="team"]');await click("#invite");
+      await page.getByText("Create invite",{exact:true}).waitFor();await click("#close");
+      await click('nav [data-go="photos"]');await click(".thumb");
+      await page.getByText("Approve",{exact:true}).waitFor();await click("#close");
+      await click("#language");await page.waitForSelector(".thumb");
+      assert.equal(await page.locator("h1").textContent(),"图片审核");
+      await click('nav [data-go="home"]');await page.waitForSelector(".chart");
+      console.log("REPORT check aligned bilingual cards and panels",width);
       assert.equal(await page.locator('.appleNumbers strong').first().textContent(),"42");
       await click(".apple summary");await fits();
       assert.equal(await page.locator(".daily b").last().textContent(),"10");

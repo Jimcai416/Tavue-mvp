@@ -60,38 +60,46 @@ export async function emailSession(request, env) {
 
 const MIN_PASSWORD_LENGTH = 10;
 
+export function prefersEnglish(request){
+  return (request.headers.get("cookie")||"").split(";").some(part=>part.trim()==="__Host-tavue-lang=en");
+}
+const translate=headers=>(zh,en)=>headers["content-language"]==="en"?en:zh;
+
 function page(headers, stage, error = "", status = 200, cookieValue = "") {
+  const t=translate(headers);
   const h = new Headers(headers);
   h.set("content-type","text/html; charset=utf-8");
   if(cookieValue)h.append("set-cookie",cookieValue);
-  const email = '<label for="email">邮箱</label><input required id="email" name="email" type="email" autocomplete="username" maxlength="254">';
-  const code = '<label for="code">8 位邮箱验证码</label><input required id="code" name="code" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="8" pattern="[0-9]{8}">';
+  const email = '<label for="email">'+t("邮箱","Email")+'</label><input required id="email" name="email" type="email" autocomplete="username" maxlength="254">';
+  const code = '<label for="code">'+t("8 位邮箱验证码","8-digit email code")+'</label><input required id="code" name="code" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="8" pattern="[0-9]{8}">';
   const password = (name,label,newPassword=false)=>'<label for="'+name+'">'+label+'</label><input required type="password" id="'+name+'" name="'+name+'" autocomplete="'+(newPassword?'new-password':'current-password')+'" maxlength="128"'+(newPassword?' minlength="'+MIN_PASSWORD_LENGTH+'"':'')+'>';
   const setup = stage==="setup"||stage==="set";
   const [action, fields, button, hint] = {
-    join:["join",email+'<label for="invite">邀请码</label><input required id="invite" name="invite" autocomplete="off" maxlength="32" autocapitalize="none" spellcheck="false">'+password("password",`新密码（${MIN_PASSWORD_LENGTH}–128 个字符）`,true)+password("confirm","确认新密码",true),"激活账号","使用所有者提供的邀请码。"],
-    ready:["password",email+password("password","后台密码"),"登录","账号已激活，请登录。"],
-    password:["password",email+password("password","后台密码"),"登录",""],
-    email:["send",email,"发送登录验证码","仅限所有者。"],
-    code:["verify",code,"登录","请在 10 分钟内，在当前浏览器中输入登录验证码。"],
-    setup:["send",email+'<input type="hidden" name="purpose" value="setup">',"发送设置验证码","仅限所有者。团队成员请联系所有者重发邀请码。"],
-    set:["set",code+password("password",`新密码（${MIN_PASSWORD_LENGTH}–128 个字符）`,true)+password("confirm","确认新密码",true),"保存密码并登录","请在 10 分钟内输入设置验证码。保存后其他登录会话将失效。"]
+    join:["join",email+'<label for="invite">'+t("邀请码","Invite code")+'</label><input required id="invite" name="invite" autocomplete="off" maxlength="32" autocapitalize="none" spellcheck="false">'+password("password",t(`新密码（${MIN_PASSWORD_LENGTH}–128 个字符）`,`New password (${MIN_PASSWORD_LENGTH}–128 characters)`),true)+password("confirm",t("确认新密码","Confirm password"),true),t("激活账号","Activate account"),t("使用所有者提供的邀请码。","Enter the invite code from the owner.")],
+    ready:["password",email+password("password",t("后台密码","Password")),t("登录","Sign in"),t("账号已激活，请登录。","Account activated. Sign in to continue.")],
+    password:["password",email+password("password",t("后台密码","Password")),t("登录","Sign in"),""],
+    email:["send",email,t("发送登录验证码","Send code"),t("仅限所有者。","Owner only.")],
+    code:["verify",code,t("登录","Sign in"),t("请在 10 分钟内，在当前浏览器中输入登录验证码。","Enter the code here within 10 minutes.")],
+    setup:["send",email+'<input type="hidden" name="purpose" value="setup">',t("发送设置验证码","Send setup code"),t("仅限所有者。团队成员请联系所有者重发邀请码。","Owner only. Team members can ask the owner for a new invite.")],
+    set:["set",code+password("password",t(`新密码（${MIN_PASSWORD_LENGTH}–128 个字符）`,`New password (${MIN_PASSWORD_LENGTH}–128 characters)`),true)+password("confirm",t("确认新密码","Confirm password"),true),t("保存密码并登录","Save and sign in"),t("请在 10 分钟内输入设置验证码。保存后其他登录会话将失效。","Enter the code within 10 minutes. Saving signs out other sessions.")]
   }[stage];
-  return new Response(`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>登录 · Tavue 管理后台</title><link rel="stylesheet" href="/review/style.css"></head><body><div class="wrap">
-    <header class="top"><span class="brand">Tavue</span></header>
-    <main class="login"><h1>${setup?"设置后台密码":stage==="join"?"加入团队":"管理后台"}</h1>
-    <nav class="methods"><a href="/review/login?method=password" ${stage==="password"?'aria-current="page"':""}>邮箱密码</a>
-    <a href="/review/login?start=1" ${!setup&&stage!=="password"?'aria-current="page"':""}>邮箱验证码</a></nav>
+  return new Response(`<!doctype html><html lang="${headers["content-language"]}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>${t("登录 · Tavue 管理后台","Sign in · Tavue Console")}</title><link rel="stylesheet" href="/review/style.css"></head><body><div class="wrap">
+    <header class="top"><span class="brand">Tavue</span>
+    <form class="logout" method="post" action="/review/login/language"><input type="hidden" name="stage" value="${stage}">
+    <button lang="${t("en","zh-CN")}" name="lang" value="${t("en","zh")}">${t("English","中文")}</button></form></header>
+    <main class="login"><h1>${setup?t("设置后台密码","Set password"):stage==="join"?t("加入团队","Join team"):t("管理后台","Console")}</h1>
+    <nav class="methods"><a href="/review/login?method=password" ${stage==="password"?'aria-current="page"':""}>${t("邮箱密码","Password")}</a>
+    <a href="/review/login?start=1" ${!setup&&stage!=="password"?'aria-current="page"':""}>${t("邮箱验证码","Email code")}</a></nav>
     ${hint?'<p class="lead">'+hint+'</p>':""}${error?'<p class="login-error" role="alert">'+error+'</p>':""}
     <form class="login-form" method="post" action="/review/login/${action}">${fields}<button type="submit">${button}</button></form>
-    ${stage==="code"?'<a href="/review/login?start=1">重新获取验证码</a> · ':''}
-    <a href="/review/login?method=setup">${stage==="set"?"重新获取设置验证码":"首次设置 / 忘记密码"}</a>
-    · <a href="/review/login?method=join">加入团队</a>
+    ${stage==="code"?'<a href="/review/login?start=1">'+t("重新获取验证码","Resend code")+'</a> · ':''}
+    <a href="/review/login?method=setup">${stage==="set"?t("重新获取设置验证码","Resend setup code"):t("首次设置 / 忘记密码","Set or reset password")}</a>
+    · <a href="/review/login?method=join">${t("加入团队","Join team")}</a>
     </main></div></body></html>`,{status,headers:h});
 }
 
-export const LOGIN_CSS = '.login{max-width:420px;margin:clamp(30px,8vh,95px) auto 0;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,6vw,35px);box-shadow:var(--shadow)}.login h1{font-size:clamp(36px,8vw,54px)}.login-form{display:grid;gap:9px;margin:20px 0 13px}.login-form label,.login a,.logout button{font-size:13px;font-weight:650}.login-form input{min-width:0;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:10px}.login-form button,.logout button{font:inherit;border-radius:10px;padding:9px 13px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}.login-form button{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}.login-form input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.login-error{color:var(--accent);font-size:14px}.methods{display:flex;gap:6px;margin:19px 0;padding:4px;background:var(--wash);border-radius:12px}.methods a{flex:1;text-align:center;text-decoration:none;padding:10px 4px;border-radius:9px;color:var(--muted)}.methods [aria-current]{background:var(--card);color:var(--accent)}.login .lead{font-size:14px}.login h1{font-size:30px}.login-form input{font-size:16px}.login-form button{min-height:46px}.login>a{color:var(--accent)}';
+export const LOGIN_CSS = '.top .logout button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer}.login h1{letter-spacing:-.03em}.login input{min-width:0}.login{max-width:420px;margin:clamp(30px,8vh,95px) auto 0;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,6vw,35px);box-shadow:var(--shadow)}.login h1{font-size:clamp(36px,8vw,54px)}.login-form{display:grid;gap:9px;margin:20px 0 13px}.login-form label,.login a,.logout button{font-size:13px;font-weight:650}.login-form input{min-width:0;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;padding:10px}.login-form button,.logout button{font:inherit;border-radius:10px;padding:9px 13px;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink)}.login-form button{background:var(--accent);border-color:var(--accent);color:var(--on);font-weight:700}.login-form input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.login-error{color:var(--accent);font-size:14px}.methods{display:flex;gap:6px;margin:19px 0;padding:4px;background:var(--wash);border-radius:12px}.methods a{flex:1;text-align:center;text-decoration:none;padding:10px 4px;border-radius:9px;color:var(--muted)}.methods [aria-current]{background:var(--card);color:var(--accent)}.login .lead{font-size:14px}.login h1{font-size:30px}.login-form input{font-size:16px}.login-form button{min-height:46px}.login>a{color:var(--accent)}';
 
 export function sameOriginForm(request, url) {
   const media = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
@@ -117,26 +125,27 @@ async function ensurePasswordTables(db) {
 }
 
 async function passwordLogin(form,env,headers) {
+  const t=translate(headers);
   const db=env.REVIEW_DB, now=Date.now();
   const email=(form.get("email")||"").trim().toLowerCase();
   const password=form.get("password")||"";
   if(email!==env.REVIEW_TO.toLowerCase()){
     const member=await memberLogin(env,email,password,hash,randomToken,SESSION_TTL);
     if(member?.token)return finishLogin(headers,env,member.token);
-    if(member?.limited)return page(headers,"password","尝试过于频繁，请稍后再试。",429);
-    if(member)return page(headers,"password","邮箱或密码不正确。",401);
+    if(member?.limited)return page(headers,"password",t("尝试过于频繁，请稍后再试。","Too many attempts. Try again later."),429);
+    if(member)return page(headers,"password",t("邮箱或密码不正确。","Incorrect email or password."),401);
   }
   await ensurePasswordTables(db);
   const [,attempt] = await db.batch([
     db.prepare("DELETE FROM review_password_attempts WHERE created_at<=?").bind(now-PASSWORD_WINDOW),
     db.prepare("INSERT INTO review_password_attempts (id,created_at) SELECT ?,? WHERE (SELECT COUNT(*) FROM review_password_attempts)<8 RETURNING id").bind(randomToken(),now)
   ]);
-  if(!attempt.results.length)return page(headers,"password","尝试过于频繁。请稍后再试，或使用邮箱验证码。",429);
+  if(!attempt.results.length)return page(headers,"password",t("尝试过于频繁。请稍后再试，或使用邮箱验证码。","Too many attempts. Try again later or use an email code."),429);
   const account=await hash(env,"admin-account:"+env.REVIEW_TO.toLowerCase());
   const stored=await db.prepare("SELECT digest FROM review_admin_password WHERE account=?").bind(account).first();
   const input=await hash(env,"admin-password:"+password);
   const ok=stored ? await bcrypt.compare(input,stored.digest) : false;
-  const denied=()=>page(headers,"password","邮箱或密码不正确。首次登录请先设置密码。",401);
+  const denied=()=>page(headers,"password",t("邮箱或密码不正确。首次登录请先设置密码。","Incorrect email or password. Set a password before signing in."),401);
   if(!ok||email!==env.REVIEW_TO.toLowerCase()||password.length>128)return denied();
   const token=randomToken(), id=await hash(env,"session:"+token);
   // A racing password rotation invalidates old sessions, even mid-compare.
@@ -156,6 +165,8 @@ function finishLogin(headers,env,token) {
 }
 
 export async function authRoute(request, env, url, headers, readLimited) {
+  headers={...headers,"content-language":prefersEnglish(request)?"en":"zh-CN"};
+  const t=translate(headers);
   const route = url.pathname, method = request.method;
   if (route === "/review/login" && method === "GET") {
     const method=url.searchParams.get("method");
@@ -178,12 +189,18 @@ export async function authRoute(request, env, url, headers, readLimited) {
   try { form = new URLSearchParams(new TextDecoder().decode(await readLimited(request, 4096))); }
   catch { return plain(headers, "Invalid form", 400); }
 
+  if(route==="/review/login/language"){
+    const lang=form.get("lang"),stage=form.get("stage");
+    const targets={setup:"?method=setup",set:"?method=set",email:"?start=1",join:"?method=join",password:"?method=password",ready:"?method=password",code:""};
+    if(!["zh","en"].includes(lang)||!Object.hasOwn(targets,stage))return plain(headers,"Invalid preference",400);
+    return redirect(headers,"/review/login"+targets[stage],["__Host-tavue-lang="+lang+"; Path=/; Max-Age=31536000; Secure; SameSite=Lax"]);
+  }
   if(route==="/review/login/join"){
     const password=form.get("password")||"",email=(form.get("email")||"").trim().toLowerCase();
     if(Array.from(password).length<MIN_PASSWORD_LENGTH||password.length>128||!password.trim()||password!==form.get("confirm"))
-      return page(headers,"join",`密码需为 ${MIN_PASSWORD_LENGTH}–128 个字符，两次输入必须相同。`,400);
+      return page(headers,"join",t(`密码需为 ${MIN_PASSWORD_LENGTH}–128 个字符，两次输入必须相同。`,`Enter matching passwords of ${MIN_PASSWORD_LENGTH}–128 characters.`),400);
     if(!await activate(env,email,(form.get("invite")||"").trim(),password,hash))
-      return page(headers,"join","邮箱或邀请码无效，请联系所有者。",401);
+      return page(headers,"join",t("邮箱或邀请码无效，请联系所有者。","Invalid email or invite code. Contact the owner."),401);
     return page(headers,"ready");
   }
   if(route==="/review/login/password")return passwordLogin(form,env,headers);
@@ -211,10 +228,10 @@ export async function authRoute(request, env, url, headers, readLimited) {
       } catch {
         // Retain the rate-limit debit even if the provider rejects the email.
         await db.prepare("UPDATE review_challenges SET used = 1 WHERE id = ?").bind(id).run();
-        return page(headers,setup?"setup":"email","邮件发送失败，请稍后再试。",503);
+        return page(headers,setup?"setup":"email",t("邮件发送失败，请稍后再试。","Could not send email. Try again later."),503);
       }
     } else if (cookie(request, key)) {
-      return page(headers,setup?"set":"code","请使用最近收到的验证码，或稍后再试。",429);
+      return page(headers,setup?"set":"code",t("请使用最近收到的验证码，或稍后再试。","Use the latest code or try again later."),429);
     }
     return redirect(headers,next,[setCookie(key,token,CODE_TTL/1000)]);
   }
@@ -223,16 +240,16 @@ export async function authRoute(request, env, url, headers, readLimited) {
   const stage=setting?"set":"code";
   const token=cookie(request,setting?SETUP:CHALLENGE);
   const code=(form.get("code")||"").trim();
-  if(!token||!/^\d{8}$/.test(code))return page(headers,stage,"请重新获取并输入 8 位验证码。",400);
+  if(!token||!/^\d{8}$/.test(code))return page(headers,stage,t("请重新获取并输入 8 位验证码。","Request a new 8-digit code."),400);
   const password=form.get("password")||"";
   if(setting&&(Array.from(password).length<MIN_PASSWORD_LENGTH||password.length>128||!password.trim()||password!==form.get("confirm")))
-    return page(headers,stage,`密码需为 ${MIN_PASSWORD_LENGTH}–128 个字符，两次输入必须相同。`,400);
+    return page(headers,stage,t(`密码需为 ${MIN_PASSWORD_LENGTH}–128 个字符，两次输入必须相同。`,`Enter matching passwords of ${MIN_PASSWORD_LENGTH}–128 characters.`),400);
   const id=await hash(env,"challenge:"+token);
   const digest=await hash(env,(setting?"setup-code:":"code:")+token+":"+code);
   const row=await db.prepare(
     "UPDATE review_challenges SET attempts=attempts+1, used=CASE WHEN digest=? THEN 1 ELSE 0 END WHERE id=? AND expires_at>? AND attempts<5 AND used=0 RETURNING used"
   ).bind(digest,id,now).first();
-  if(row?.used!==1)return page(headers,stage,"验证码无效或已过期，请重新获取。",401);
+  if(row?.used!==1)return page(headers,stage,t("验证码无效或已过期，请重新获取。","Invalid or expired code. Request a new one."),401);
   const session=randomToken(), sessionId=await hash(env,"session:"+session);
   if(setting){
     await ensurePasswordTables(db);
@@ -248,10 +265,10 @@ export async function authRoute(request, env, url, headers, readLimited) {
       db.prepare("INSERT INTO review_sessions (id,expires_at) SELECT ?,? FROM review_admin_password WHERE account=? AND digest=? RETURNING id")
         .bind(sessionId,Date.now()+SESSION_TTL,account,value)
     ]);
-    if(!result[4].results.length)return page(headers,stage,"请重新验证管理员邮箱。",409);
+    if(!result[4].results.length)return page(headers,stage,t("请重新验证管理员邮箱。","Verify your email again."),409);
   }else{
     const issued=await db.prepare("INSERT INTO review_sessions (id,expires_at) SELECT ?,? FROM review_challenges WHERE id=? AND used=1 RETURNING id").bind(sessionId,now+SESSION_TTL,id).first();
-    if(!issued)return page(headers,stage,"请重新获取验证码。",401);
+    if(!issued)return page(headers,stage,t("请重新获取验证码。","Request a new code."),401);
   }
   return finishLogin(headers,env,session);
 }

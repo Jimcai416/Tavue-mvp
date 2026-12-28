@@ -1,14 +1,18 @@
-export const shell = `<!doctype html><html lang="zh-CN"><head>
+export function consoleShell(en=false){
+  const t=(zh,english)=>en?english:zh;
+  return `<!doctype html><html lang="${t("zh-CN","en")}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tavue · 管理后台</title><link rel="stylesheet" href="/admin/main.css"></head>
+<title>Tavue · ${t("管理后台","Console")}</title><link rel="stylesheet" href="/admin/main.css"></head>
 <body><aside><div class="brand">Tavue<span>.</span></div>
-<nav aria-label="主要功能"></nav><form id="logout" method="post" action="/review/logout"><button>退出登录</button></form>
+<nav aria-label="${t("主要功能","Navigation")}"></nav><form id="logout" method="post" action="/review/logout"><button>${t("退出登录","Sign out")}</button></form>
 </aside><main><header><div><div class="eyebrow" id="context"></div><h1></h1></div>
-<div class="tools"><small id="time"></small><button id="reload" aria-label="刷新数据"></button></div></header>
-<div id="canvas" aria-live="polite">正在读取数据…</div></main>
-<dialog><div class="row"><h2 id="title"></h2><button id="close" aria-label="关闭">×</button></div><div id="detail"></div></dialog>
+<div class="tools"><small id="time"></small><button id="language" type="button" lang="${t("en","zh-CN")}">${t("English","中文")}</button><button id="reload" aria-label="${t("刷新数据","Refresh")}"></button></div></header>
+<div id="canvas" aria-live="polite">${t("正在读取数据…","Loading…")}</div></main>
+<dialog><div class="row"><h2 id="title"></h2><button id="close" aria-label="${t("关闭","Close")}">×</button></div><div id="detail"></div></dialog>
 <div role="status" id="toast" hidden></div>
 <script src="/admin/main.js"></script></body></html>`;
+}
+export const shell = consoleShell();
 export const styles = `*{box-sizing:border-box}
 :root{--bg:#f8f7f3;--ink:#272722;--muted:#68665e;--rust:#a64025;--line:#e7e4db;--soft:#f7e9e0;--green:#336854;--card:#fffefa}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
@@ -28,7 +32,20 @@ h1,h2,h3,p{margin:0}h1{font-size:29px;letter-spacing:-.8px;margin-top:4px}h2{fon
 small,.muted,time{color:var(--muted);font-size:13px}small{display:block}#reload,#close{width:41px;padding:0}#close{font-size:23px}
 .cards,.split,.gallery,.balances{display:grid;gap:17px}.cards{grid-template-columns:repeat(4,1fr)}.split{grid-template-columns:minmax(0,1.85fr) minmax(275px,1fr);margin-top:18px}
 .panel,.stat,article{background:var(--card);border:1px solid var(--line);border-radius:17px;overflow:hidden;box-shadow:0 2px 3px #38230a03}
-.panel,.stat{padding:22px 24px}.stat{display:flex;flex-direction:column;gap:7px;align-items:stretch;text-align:left;min-width:0}.stat .row{color:#5d5a51;font-weight:550}.stat svg{color:var(--rust)}
+.panel,.stat{padding:22px 24px}.cards{grid-auto-rows:1fr;align-items:stretch}
+.stat{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:24px auto 1fr;align-content:start;align-items:start;justify-content:stretch;gap:7px;text-align:left;min-width:0;font-weight:400;appearance:none}
+.stat .row{height:24px;line-height:24px;white-space:nowrap;gap:4px}
+.stat strong{display:block;white-space:nowrap}
+.split>.panel>.row:first-child{min-height:36px}
+.appleNumbers small{line-height:20px;min-height:20px}
+.gallery article{display:flex;flex-direction:column}.gallery article section{flex:1;display:flex;flex-direction:column}.gallery article .wide{margin-top:auto}.gallery article small{padding-bottom:8px}
+#language{font-size:14px;padding:8px 12px}
+:lang(en) .seg button{padding-inline:8px}
+@media(max-width:1050px){.stat .row{font-size:14px}.split>.panel>.row:first-child{flex-wrap:wrap}}
+@media(max-width:720px){#time{display:none}#language{padding-inline:9px}.appleNumbers small{font-size:12px}.apple>.row{flex-wrap:wrap;gap:4px}.split>.panel>.row{flex-wrap:wrap}.legend{gap:10px}.split select{font-size:14px;max-width:100%}html:lang(en) .seg button{font-size:12px;padding-inline:6px}}
+@media(max-width:420px){.stat .row svg{display:none}html:lang(en) .stat .row{font-size:13px}.tools{gap:6px}html:lang(en) #logout button svg{display:none}}
+@media(max-width:350px){.stat .row span{font-size:13px}html:lang(en) h1{font-size:21px}.tools{gap:4px}#language{padding-inline:7px}html:lang(en) .brand{font-size:25px}.appleNumbers small{font-size:11px}}
+.stat .row{color:#5d5a51;font-weight:550}.stat svg{color:var(--rust)}
 .stat strong{font:550 34px/1.2 "Segoe UI",sans-serif;letter-spacing:-1.3px}.stat small{font-size:12px;font-weight:400}.stat:last-child{background:#faede4;border-color:#eedcd1;color:var(--rust)}
 .seg{display:flex;gap:4px;background:#f3f1eb;padding:3px;border-radius:10px}
 .seg button{background:none;font-size:13px;border:0;min-height:30px;padding:5px 11px;border-radius:8px;color:#69665d}.seg .on{background:var(--card);box-shadow:0 1px 4px #28241416;color:var(--ink)}
@@ -88,23 +105,54 @@ export const script = `(function startConsole(demo) {
     exit:"M10 4H4v16h6M9 12h12l-5-5m5 5-5 5",
   };
   const icon = key => '<svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[key]+'"/></svg>';
-  const names={owner:"所有者",admin:"管理员",reviewer:"图片审核员",analyst:"数据分析员"};
+  let en=demo?localStorage.getItem("demoLanguage")==="en":document.cookie.split(";").some(x=>x.trim()==="__Host-tavue-lang=en");
+  const t=(zh,english)=>en?english:zh;
+  let names,statuses,platforms,roleHelp,actions;
+  function localize(){
+    names={owner:t("所有者","Owner"),admin:t("管理员","Admin"),reviewer:t("图片审核员","Reviewer"),analyst:t("数据分析员","Analyst")};
+    statuses = {pending:t("待审核","Pending"),approved:t("已通过","Approved"),rejected:t("已拒绝","Rejected")};
+    platforms = {all:t("全部平台","All platforms"),ios:"iOS",android:"Android",web:"Web",other:t("未知平台","Other")};
+    roleHelp={admin:t("查看数据、管理用户、赠送次数、审核图片","View reports and users, grant credits and review photos"),reviewer:t("仅查看和审核图片","View and review photos only"),analyst:t("仅查看汇总数据","Summary reports only")};
+    actions={invite:t("邀请","Invite"),reissue:t("重发邀请","Reissue invite"),role:t("修改角色","Change role"),remove:t("移除","Remove"),activate:t("激活","Activate"),approved:t("通过图片","Photo approved"),rejected:t("拒绝图片","Photo rejected")};
+    document.documentElement.lang=t("zh-CN","en");
+    document.title=t("Tavue · 管理后台","Tavue · Console");
+    $("#language").textContent=t("English","中文");
+    $("#language").lang=t("en","zh-CN");
+    $("nav").setAttribute("aria-label",t("主要功能","Navigation"));
+    $("#reload").setAttribute("aria-label",t("刷新数据","Refresh"));
+    $("#close").setAttribute("aria-label",t("关闭","Close"));
+    $("#logout .setup")?.remove();
+    $("#toast").hidden=true;
+    $("#logout button").innerHTML=icon("exit")+(demo?t("重置演示","Reset demo"):t("退出登录","Sign out"));
+    if(demo){
+      $("#context").textContent=t("TAVUE  /  演示数据","TAVUE  /  Demo");
+      $("#logout").onsubmit=e=>{e.preventDefault();location.reload();};
+    }
+  
+  }
+  $("#language").onclick=()=>{
+    if(busy||dialog.open)return;
+    en=!en;
+    if(demo)localStorage.setItem("demoLanguage",en?"en":"zh");
+    else document.cookie="__Host-tavue-lang="+(en?"en":"zh")+"; Path=/; Max-Age=31536000; Secure; SameSite=Lax";
+    init();
+  };
   let role="", screens={}, team;
   async function init(){
+    localize();
+    content.innerHTML=empty(t("正在读取数据…","Loading…"));
     try{
       role=demo?"owner":(await api("me")).role;
-      screens=role==="reviewer"?{photos:"图片审核"}:role==="analyst"?{home:"数据概览"}:{home:"数据概览",users:"用户管理",photos:"图片审核"};
-      if(role==="owner")screens.team="团队权限";
-      view=Object.keys(screens)[0];
+      screens=role==="reviewer"?{photos:t("图片审核","Photos")}:role==="analyst"?{home:t("数据概览","Overview")}:{home:t("数据概览","Overview"),users:t("用户管理","Users"),photos:t("图片审核","Photos")};
+      if(role==="owner")screens.team=t("团队权限","Team");
+      if(!Object.hasOwn(screens,view))view=Object.keys(screens)[0];
       if(!demo){
         $("#context").textContent=names[role];
-        if(role==="owner")$("#logout").insertAdjacentHTML("afterbegin",'<a class="setup" href="/review/login?method=setup">设置密码</a>');
+        if(role==="owner")$("#logout").insertAdjacentHTML("afterbegin",'<a class="setup" href="/review/login?method=setup">'+t("设置密码","Set password")+'</a>');
       }
       await load();
-    }catch{content.innerHTML=empty("无法读取权限，请刷新。");}
+    }catch{content.innerHTML=empty(t("无法读取权限，请刷新。","Could not load permissions. Refresh to retry."));}
   }
-  const statuses = {pending:"待审核",approved:"已通过",rejected:"已拒绝"};
-  const platforms = {all:"全部平台",ios:"iOS",android:"Android",web:"Web",other:"未知平台"};
   let selected=0, view="home", page=1, term="", status="pending", days=7, platform="all", photos=[], seq=0, toastTimer, busy=false;
   window.addEventListener("pageshow",e=>{if(e.persisted&&!demo)location.reload();});
   const src = p => demo ? demo.image(p.id) : "/review/photo/"+encodeURIComponent(p.id);
@@ -130,46 +178,46 @@ export const script = `(function startConsole(demo) {
   }
   function badge(u) {
     const a=u.fast;
-    if (u.blocked || !u.verified || !a) return '<span class="tag dim">'+(u.blocked?"已停用":!u.verified?"未验证":"暂不可用")+'</span>';
-    if (a.unlimited) return '<span class="tag">无限快扫</span>';
-    if (a.photo===null) return '<span class="tag dim">奖励待同步</span>';
+    if (u.blocked || !u.verified || !a) return '<span class="tag dim">'+(u.blocked?t("已停用","Disabled"):!u.verified?t("未验证","Unverified"):t("暂不可用","Unavailable"))+'</span>';
+    if (a.unlimited) return '<span class="tag">'+t("无限快扫","Unlimited")+'</span>';
+    if (a.photo===null) return '<span class="tag dim">'+t("奖励待同步","Rewards pending")+'</span>';
     const left=a.remaining+a.manual+a.photo;
-    return '<span class="tag '+(left?"":"warn")+'">'+(left?"可用 "+left+" 次":"额度用完")+'</span>';
+    return '<span class="tag '+(left?"":"warn")+'">'+(left?(en?left+" left":"可用 "+left+" 次"):t("额度用完","No scans left"))+'</span>';
   }
   function person(u) {
-    const name=u.nickname||u.email?.split("@")[0]||"无昵称";
+    const name=u.nickname||u.email?.split("@")[0]||t("无昵称","Unnamed");
     return '<span class="person"><span class="avatar">'+escape(name[0].toUpperCase())+'</span><span>'+escape(name)+'<small>'+escape(u.email||u.id)+'</small></span></span>';
   }
   function userRows(data,short) {
-    if(!data) return empty("暂时无法读取用户数据");
-    if(!data.users.length) return empty("没有符合条件的用户");
+    if(!data) return empty(t("暂时无法读取用户数据","Users unavailable"));
+    if(!data.users.length) return empty(t("没有符合条件的用户","No matching users"));
     return '<div class="list">'+data.users.slice(0,short?4:10).map(u=>{
       const a=u.fast;
       return '<button data-user="'+escape(u.id)+'" class="'+(short?"":"rowitem")+'">'+person(u)+badge(u)+(short?'':'<span class="desktop">'+(a&&!a.unlimited?a.remaining+" / "+a.dailyLimit:"—")+'</span><span class="desktop">'+n(a?.manual)+'</span><small class="desktop">'+date(u.last_sign_in_at).slice(0,10)+'</small>'+icon("next"))+'</button>';
     }).join("")+'</div>';
   }
-  const pager=more=>!more&&page===1?"":'<div class="pager"><button data-page="-1" '+(page===1?"disabled":"")+'>上一页</button>第 '+page+' 页<button data-page="1" '+(!more?"disabled":"")+'>下一页</button></div>';
+  const pager=more=>!more&&page===1?"":'<div class="pager"><button data-page="-1" '+(page===1?"disabled":"")+'>'+t("上一页","Previous")+'</button>'+ (en?'Page '+page:'第 '+page+' 页') +'<button data-page="1" '+(!more?"disabled":"")+'>'+t("下一页","Next")+'</button></div>';
   function userTable(data) {
-    return \`<div class="bar"><form class="search"><input aria-label="搜索用户" type="search" placeholder="邮箱、昵称或用户 ID" maxlength="254" value="\${escape(term)}"><button class="primary">搜索</button></form>
-      <small>\${n(data?.total)} 个账号</small></div>
-      <div class="panel users"><div class="rowitem heading"><span>用户</span><span>Fast Scan</span><span>今日剩余</span><span>赠送余额</span><span>最近登录</span></div>
+    return \`<div class="bar"><form class="search"><input aria-label="\${t("搜索用户","Search users")}" type="search" placeholder="\${t("邮箱、昵称或用户 ID","Email, name or ID")}" maxlength="254" value="\${escape(term)}"><button class="primary">\${t("搜索","Search")}</button></form>
+      <small>\${en?"Accounts · "+n(data?.total):n(data?.total)+" 个账号"}</small></div>
+      <div class="panel users"><div class="rowitem heading"><span>\${t("用户","User")}</span><span>Fast Scan</span><span>\${t("今日剩余","Today")}</span><span>\${t("赠送余额","Credits")}</span><span>\${t("最近登录","Last login")}</span></div>
       \${userRows(data,false)}</div>\${pager(page*10<data?.total)}\`;
   }
   function gallery(data) {
-    if(!data) return empty("图片审核服务暂时不可用");
+    if(!data) return empty(t("图片审核服务暂时不可用","Photo queue unavailable"));
     const tabs=Object.entries(statuses).map(([k,v])=>'<button data-status="'+k+'" class="'+(status===k?'on':'')+'">'+v+' '+n(data.counts[k]||0)+'</button>').join("");
     return '<div class="bar"><div class="seg">'+tabs+'</div></div>'+
-      (!photos.length?empty("暂无"+statuses[status]+"图片"):'<div class="gallery">'+photos.map((p,i)=>
+      (!photos.length?empty((en?"No photos here":"暂无"+statuses[status]+"图片")):'<div class="gallery">'+photos.map((p,i)=>
         \`<article><button class="thumb" data-photo="\${i}"><img src="\${src(p)}" alt="\${escape(p.dish)}"></button>
         <section><h3>\${escape(p.dish)}</h3><small>\${escape(p.restaurant)} · \${date(p.created_at).slice(5)}</small>
-        \${status==="pending"?'<button class="wide" data-photo="'+i+'">查看并审核</button>':'<p>'+escape(p.review_note)+'</p><small>审核于 '+date(p.reviewed_at)+'</small>'}</section></article>\`
+        \${status==="pending"?'<button class="wide" data-photo="'+i+'">'+t("查看并审核","Review")+'</button>':'<p>'+escape(p.review_note)+'</p><small>'+t("审核于","Reviewed")+' '+date(p.reviewed_at)+'</small>'}</section></article>\`
       ).join("")+'</div>')+pager(data.more);
   }
   function trend(series) {
     const scale=Math.max(4,Math.ceil(Math.max(...series.map(x=>Math.max(x.ok,x.fail)))/4)*4);
     const x=i=>43+504*i/(days-1), y=v=>176-156*v/scale;
     const path=k=>series.map((a,i)=>(i?"L":"M")+x(i)+","+y(a[k])).join(" ");
-    return \`<svg class="chart" role="img" aria-label="每日扫描成功及失败次数" viewBox="0 0 568 210">
+    return \`<svg class="chart" role="img" aria-label="\${t("每日扫描成功及失败次数","Daily successful and failed scans")}" viewBox="0 0 568 210">
       <defs><linearGradient id="fill" x2="0" y2="1"><stop stop-color="#d86f44" stop-opacity=".22"/><stop offset="1" stop-color="#d86f44" stop-opacity="0"/></linearGradient></defs>
       \${[0,1,2,3,4].map(i=>'<path d="M43 '+y(i*scale/4)+'H547" stroke="#ebe8e0" stroke-dasharray="3 4"/><text x="32" y="'+(y(i*scale/4)+4)+'" text-anchor="end">'+i*scale/4+'</text>').join("")}
       <path d="\${path("ok")} L547 176 H43 Z" fill="url(#fill)"/>
@@ -177,22 +225,22 @@ export const script = `(function startConsole(demo) {
       <path d="\${path("fail")}" fill="none" stroke="#bc9b61" stroke-width="2" stroke-dasharray="5 4"/>
       \${series.map((s,i)=>\`<circle cx="\${x(i)}" cy="\${y(s.ok)}" r="\${days===30?2.5:4}" fill="#fff" stroke="#b64d2c" stroke-width="2"/>
         \${(i===days-1||i%(days===7?1:days===14?3:6)===0)?'<text x="'+x(i)+'" y="201" text-anchor="middle">'+s.day.slice(5).replace("-","/")+'</text>':""}
-        <rect x="\${x(i)-252/(days-1)}" width="\${504/(days-1)}" height="180" fill="transparent"><title>\${s.day} · 成功 \${s.ok} · 失败 \${s.fail}</title></rect>\`).join("")}</svg>\`;
+        <rect x="\${x(i)-252/(days-1)}" width="\${504/(days-1)}" height="180" fill="transparent"><title>\${s.day} · \${t("成功","Success")} \${s.ok} · \${t("失败","Failed")} \${s.fail}</title></rect>\`).join("")}</svg>\`;
   }
   function downloads(a) {
-    if(!a)return '<section class="panel apple"><h2>App Store 下载</h2><small>暂时无法读取报表</small></section>';
-    const state={snapshot:"历史报表 · 待连接自动同步",running:"正在同步",waiting:"等待 Apple 发布日报",ok:"自动同步",failed:"同步异常 · 保留上次数据"}[a.state]||"状态未知";
+    if(!a)return '<section class="panel apple"><h2>'+t("App Store 下载","App Store downloads")+'</h2><small>'+t("暂时无法读取报表","Report unavailable")+'</small></section>';
+    const state={snapshot:t("历史报表 · 待连接自动同步","Historical data · Sync pending"),running:t("正在同步","Syncing"),waiting:t("等待 Apple 发布日报","Waiting for Apple"),ok:t("自动同步","Auto-sync on"),failed:t("同步异常 · 保留上次数据","Sync failed · Showing last report")}[a.state]||t("状态未知","Status unknown");
     const max=Math.max(1,...a.days.map(x=>x.first+x.repeat));
-    const summary=[["累计下载",a.first+a.repeat],["首次下载",a.first],["重新下载",a.repeat]];
+    const summary=[[t("累计下载","Total"),a.first+a.repeat],[t("首次下载","First-time"),a.first],[t("重新下载","Redownloads"),a.repeat]];
     return \`<section class="panel apple">
-      <div class="row"><h2>App Store 下载</h2><small>截至 \${escape(a.through)}</small></div>
+      <div class="row"><h2>\${t("App Store 下载","App Store downloads")}</h2><small>\${t("截至","Through")} \${escape(a.through)}</small></div>
       <div class="appleBody"><div class="appleNumbers">\${summary.map(([k,v])=>'<div><small>'+k+'</small><strong>'+n(v)+'</strong></div>').join("")}</div>
-      <div><div class="bars" aria-label="最近有报表的每日下载量">\${a.days.map(r=>'<span title="'+escape(r.day)+' · '+n(r.first+r.repeat)+' 次"><svg width="100%" height="56" viewBox="0 0 10 56" preserveAspectRatio="none" aria-hidden="true"><rect x="0" width="10" y="'+(56-55*(r.first+r.repeat)/max)+'" height="'+55*(r.first+r.repeat)/max+'" rx="1" fill="#336854"/></svg></span>').join("")}</div>
+      <div><div class="bars" aria-label="\${t("最近有报表的每日下载量","Daily downloads")}">\${a.days.map(r=>'<span title="'+escape(r.day)+' · '+n(r.first+r.repeat)+' '+t("次","downloads")+'"><svg width="100%" height="56" viewBox="0 0 10 56" preserveAspectRatio="none" aria-hidden="true"><rect x="0" width="10" y="'+(56-55*(r.first+r.repeat)/max)+'" height="'+55*(r.first+r.repeat)/max+'" rx="1" fill="#336854"/></svg></span>').join("")}</div>
       <div class="row"><small>\${escape(a.days[0].day.slice(5))}</small><small>\${escape(a.through.slice(5))}</small></div></div></div>
-      <div class="sync"><small>\${state}\${a.checked?" · "+date(a.checked)+" UTC":""}\${a.missing?" · 缺 "+a.missing+" 天报表，合计仅含已收到的数据":""}</small>
-      <details><summary>每日明细</summary><p class="foot">自 \${escape(a.since)} 起 · \${escape(a.sample.date)} 活跃设备 \${n(a.sample.devices)} 台（仅限共享数据的设备）</p>
+      <div class="sync"><small>\${state}\${a.checked?" · "+date(a.checked)+" UTC":""}\${a.missing?t(" · 缺 "," · Missing ")+a.missing+t(" 天报表，合计仅含已收到的数据"," daily reports excluded from totals"):""}</small>
+      <details><summary>\${t("每日明细","Daily breakdown")}</summary><p class="foot">\${t("自","Since")} \${escape(a.since)} \${t("起 ·","·")} \${escape(a.sample.date)} \${t("活跃设备","Active devices")} \${n(a.sample.devices)} \${t("台（仅限共享数据的设备）","(opt-in only)")}</p>
       
-      <div class="daily"><b>日期</b><b>首次</b><b>重新</b><b>总计</b>\${a.days.slice().reverse().map(r=>'<span>'+escape(r.day)+'</span><span>'+n(r.first)+'</span><span>'+n(r.repeat)+'</span><b>'+n(r.first+r.repeat)+'</b>').join("")}</div></details></div></section>\`;
+      <div class="daily"><b>\${t("日期","Date")}</b><b>\${t("首次","First")}</b><b>\${t("重新","Repeat")}</b><b>\${t("总计","Total")}</b>\${a.days.slice().reverse().map(r=>'<span>'+escape(r.day)+'</span><span>'+n(r.first)+'</span><span>'+n(r.repeat)+'</span><b>'+n(r.first+r.repeat)+'</b>').join("")}</div></details></div></section>\`;
   }
   function overview(metrics,users,queue,store) {
     const series=Array.from({length:days},(_,i)=>({day:new Date(((metrics?.today||0)-days+1+i)*86400000).toISOString().slice(0,10),ok:0,fail:0}));
@@ -209,37 +257,37 @@ export const script = `(function startConsole(demo) {
       else s.fail+=scans;
     }
     const sum=Object.values(counts).reduce((a,b)=>a+b,0);
-    const stat=(label,val,note,key,go)=>\`<\${go?'button data-go="'+go+'"':'div'} class="stat"><div class="row">\${label}\${icon(key)}</div><strong>\${val}</strong><small>\${note}</small></\${go?"button":"div"}>\`;
-    const heading=(title,key)=>'<div class="row"><h2>'+title+'</h2><button class="plain" data-go="'+key+'">查看全部 '+icon("next")+'</button></div>';
+    const stat=(label,val,note,key,go)=>\`<\${go?'button data-go="'+go+'"':'div'} class="stat"><div class="row"><span>\${label}</span>\${icon(key)}</div><strong>\${val}</strong><small>\${note}</small></\${go?"button":"div"}>\`;
+    const heading=(title,key)=>'<div class="row"><h2>'+title+'</h2><button class="plain" data-go="'+key+'">'+t("查看全部","View all")+' '+icon("next")+'</button></div>';
     return \`<div class="cards">
-      \${stat("扫描次数",metrics?n(total):"—",platforms[platform]+" · 近 "+days+" 天","scan")}
-      \${stat("扫描成功率",total?(100*completed/total).toFixed(1)+"%":"—",metrics?"失败 "+n(total-completed)+" 次":"统计暂不可用","rate")}
-      \${stat("注册用户",n(users?.total),"","users",role==="analyst"?null:"users")}
-      \${role==="analyst"?stat("成功扫描",metrics?n(completed):"—","","scan"):stat("待审核图片",queue?n(queue.counts.pending||0):"—","","photos","photos")}
+      \${stat(t("扫描次数","Scans"),metrics?n(total):"—",platforms[platform]+t(" · 近 "," · Last ")+days+t(" 天"," days"),"scan")}
+      \${stat(t("扫描成功率","Success rate"),total?(100*completed/total).toFixed(1)+"%":"—",metrics?(en?n(total-completed)+" failed":"失败 "+n(total-completed)+" 次"):t("统计暂不可用","Stats unavailable"),"rate")}
+      \${stat(t("注册用户","Sign-ups"),n(users?.total),"","users",role==="analyst"?null:"users")}
+      \${role==="analyst"?stat(t("成功扫描","Completed"),metrics?n(completed):"—","","scan"):stat(t("待审核图片","To review"),queue?n(queue.counts.pending||0):"—","","photos","photos")}
     </div>
     \${downloads(store)}
     <div class="split"><section class="panel">
-      <div class="row"><h2>扫描趋势</h2><div class="seg">\${[7,14,30].map(d=>'<button data-days="'+d+'" class="'+(days===d?'on':'')+'">'+d+' 天</button>').join("")}</div></div>
-      <div class="row"><div class="legend"><span><i class="dot"></i>成功</span><span><i class="dot fail"></i>失败</span></div>
-      <select aria-label="筛选平台">\${Object.entries(platforms).map(([k,v])=>'<option value="'+k+'" '+(platform===k?"selected":"")+'>'+v+'</option>').join("")}</select></div>
-      \${!metrics?empty("暂时无法连接扫描统计"):!total?empty("所选时段没有扫描记录"):trend(series)}
-      <small>成功扫描平均耗时　\${completed?(duration/1000/completed).toFixed(1)+" 秒":"—"}</small></section>
-      <section class="panel"><div class="row"><h2>平台分布</h2><small>近 \${days} 天</small></div>
+      <div class="row"><h2>\${t("扫描趋势","Scan trends")}</h2><div class="seg">\${[7,14,30].map(d=>'<button data-days="'+d+'" class="'+(days===d?'on':'')+'">'+d+' '+t("天","days")+'</button>').join("")}</div></div>
+      <div class="row"><div class="legend"><span><i class="dot"></i>\${t("成功","Success")}</span><span><i class="dot fail"></i>\${t("失败","Failed")}</span></div>
+      <select aria-label="\${t("筛选平台","Filter platforms")}">\${Object.entries(platforms).map(([k,v])=>'<option value="'+k+'" '+(platform===k?"selected":"")+'>'+v+'</option>').join("")}</select></div>
+      \${!metrics?empty(t("暂时无法连接扫描统计","Scan data unavailable")):!total?empty(t("所选时段没有扫描记录","No scans in this period")):trend(series)}
+      <small>\${t("成功扫描平均耗时","Avg. scan time")}　\${completed?(duration/1000/completed).toFixed(1)+t(" 秒"," sec"):"—"}</small></section>
+      <section class="panel"><div class="row"><h2>\${t("平台分布","Platforms")}</h2><small>\${t("近","Last")} \${days} \${t("天","days")}</small></div>
       \${metrics?\`<div class="platforms">\${Object.entries(counts).map(([k,v],i)=>\`<div><div class="row"><b>\${platforms[k]}</b><span>\${n(v)}　<span class="muted">\${sum?(v/sum*100).toFixed(1)+"%":"—"}</span></span></div>
-      <svg height="8" aria-hidden="true"><rect width="100%" height="8" rx="4" fill="#f2efe9"/><rect width="\${sum?100*v/sum:0}%" height="8" rx="4" fill="\${["#b64d2c","#658478","#b59a65","#a7a29a"][i]}"/></svg></div>\`).join("")}</div>\`:empty("统计暂不可用")}
+      <svg height="8" aria-hidden="true"><rect width="100%" height="8" rx="4" fill="#f2efe9"/><rect width="\${sum?100*v/sum:0}%" height="8" rx="4" fill="\${["#b64d2c","#658478","#b59a65","#a7a29a"][i]}"/></svg></div>\`).join("")}</div>\`:empty(t("统计暂不可用","Stats unavailable"))}
       </section></div>
-    \${role==="analyst"?"":\`<div class="split"><section class="panel">\${heading("最近注册","users")}\${userRows(users,true)}</section>
-    <section class="panel">\${heading("待审核图片","photos")}<div class="list">\${photos.slice(0,3).map((p,i)=>\`<button data-photo="\${i}"><span class="person"><img src="\${src(p)}" alt=""><span>\${escape(p.dish)}<small>\${escape(p.restaurant)}</small></span></span>\${icon("next")}</button>\`).join("")||empty(queue?"已处理全部投稿":"审核服务暂不可用")}</div></section></div>
+    \${role==="analyst"?"":\`<div class="split"><section class="panel">\${heading(t("最近注册","New users"),"users")}\${userRows(users,true)}</section>
+    <section class="panel">\${heading(t("待审核图片","Pending"),"photos")}<div class="list">\${photos.slice(0,3).map((p,i)=>\`<button data-photo="\${i}"><span class="person"><img src="\${src(p)}" alt=""><span>\${escape(p.dish)}<small>\${escape(p.restaurant)}</small></span></span>\${icon("next")}</button>\`).join("")||empty(queue?t("已处理全部投稿","All caught up"):t("审核服务暂不可用","Review unavailable"))}</div></section></div>
     \`}\`;
   }
   async function load(quiet=false) {
     const ticket=++seq;
-    if(!quiet){nav();content.innerHTML=empty("正在读取数据…");}
+    if(!quiet){nav();content.innerHTML=empty(t("正在读取数据…","Loading…"));}
     if(view==="team"){
       const data=await api("team",{action:"list"}).catch(()=>null);
       if(ticket!==seq)return;
       team=data;
-      content.innerHTML=team?teamPage():empty("无法读取团队，请刷新。");
+      content.innerHTML=team?teamPage():empty(t("无法读取团队，请刷新。","Could not load team. Refresh to retry."));
       $("#time").textContent="";
       return;
     }
@@ -273,7 +321,7 @@ export const script = `(function startConsole(demo) {
       }
       dialog.close();message(success);load();
     } catch(e) {
-      detail.querySelector(".error").textContent=e.message==="changed"?"记录已变更或账号已存在，请刷新。":"无法确认结果，请在此窗口重试或刷新核对记录。";
+      detail.querySelector(".error").textContent=e.message==="changed"?t("记录已变更或账号已存在，请刷新。","Record changed or account already exists. Please refresh."):t("无法确认结果，请在此窗口重试或刷新核对记录。","Could not confirm. Retry or refresh to check.");
     } finally {
       busy=false;
       dialog.querySelectorAll("button,input,textarea").forEach(el=>el.disabled=false);
@@ -281,86 +329,84 @@ export const script = `(function startConsole(demo) {
   }
   async function user(id) {
     const token=++selected;
-    open("用户详情","正在读取…");
+    open(t("用户详情","User details"),t("正在读取…","Loading…"));
     let u;
-    try { u=await api("user",{id}); } catch {if(token===selected){dialog.close();message("暂时无法读取该用户");}return;}
+    try { u=await api("user",{id}); } catch {if(token===selected){dialog.close();message(t("暂时无法读取该用户","User unavailable"));}return;}
     if(!dialog.open||token!==selected)return;
     const a=u.fast;
-    const label=a?.unlimited?"取消无限快扫":"开通无限快扫";
+    const label=a?.unlimited?t("取消无限快扫","Remove unlimited access"):t("开通无限快扫","Enable unlimited access");
     const history=[...(a?.changes||[]),...(a?.history||[])].sort((x,y)=>y.created-x.created);
-    open("用户详情",\`<div class="row">\${person(u)}\${badge(u)}</div>
-      <details class="foot"><summary>账号信息</summary>ID　\${escape(u.id)}<br>注册　\${date(u.created_at)} UTC<br>登录　\${date(u.last_sign_in_at)} UTC</details>
-      <hr><h2>Fast Scan</h2>\${!a?'<small>当前账号无法调整额度。</small>':a.protected?'<p>系统保留 · 无限快扫</p>':a.unlimited?"":\`
-      <div class="balances">\${[["今日剩余",a.remaining+" / "+a.dailyLimit],["赠送余额",n(a.manual)],["照片奖励",a.photoEnabled?n(a.photo):"未开启"]].map(([k,v])=>'<section><small>'+k+'</small><strong>'+v+'</strong></section>').join("")}</div>
-      <form id="grant"><label>赠送次数（1–100）<input required type="number" min="1" max="100" step="1" name="amount" value="5"></label>
-      <label>原因<input required maxlength="120" name="reason" placeholder="例如，扫描失败补偿"></label><button class="primary wide">赠送次数</button></form>\`}
+    open(t("用户详情","User details"),\`<div class="row">\${person(u)}\${badge(u)}</div>
+      <details class="foot"><summary>\${t("账号信息","Account details")}</summary>ID　\${escape(u.id)}<br>\${t("注册","Joined")}　\${date(u.created_at)} UTC<br>\${t("登录","Last login")}　\${date(u.last_sign_in_at)} UTC</details>
+      <hr><h2>Fast Scan</h2>\${!a?'<small>'+t("当前账号无法调整额度。","Credits unavailable for this account.")+'</small>':a.protected?'<p>'+t("系统保留 · 无限快扫","Unlimited · Protected")+'</p>':a.unlimited?"":\`
+      <div class="balances">\${[[t("今日剩余","Today"),a.remaining+" / "+a.dailyLimit],[t("赠送余额","Credits"),n(a.manual)],[t("照片奖励","Rewards"),a.photoEnabled?n(a.photo):t("未开启","Off")]].map(([k,v])=>'<section><small>'+k+'</small><strong>'+v+'</strong></section>').join("")}</div>
+      <form id="grant"><label>\${t("赠送次数（1–100）","Credits (1–100)")}<input required type="number" min="1" max="100" step="1" name="amount" value="5"></label>
+      <label>\${t("原因","Reason")}<input required maxlength="120" name="reason" placeholder="\${t("例如，扫描失败补偿","e.g. Failed scan")}"></label><button class="primary wide">\${t("赠送次数","Grant credits")}</button></form>\`}
       \${a&&!a.protected&&role==="owner"?'<button class="wide" id="unlimited">'+label+'</button>':""}
-      \${history.length?'<hr><details class="log" open><summary>快扫记录</summary>'+history.map(h=>'<div class="line"><span><span class="reason">'+escape(h.reason||"赠送")+'</span><small>'+date(h.created)+' UTC '+escape(h.actor)+'</small></span><b>'+(h.amount?'+'+h.amount:h.enabled?'开通无限':'取消无限')+'</b></div>').join("")+'</details>':""}\`);
+      \${history.length?'<hr><details class="log" open><summary>'+t("快扫记录","Access history")+'</summary>'+history.map(h=>'<div class="line"><span><span class="reason">'+escape(h.reason||t("赠送","Grant"))+'</span><small>'+date(h.created)+' UTC '+escape(h.actor)+'</small></span><b>'+(h.amount?'+'+h.amount:h.enabled?t('开通无限','Enabled'):t('取消无限','Removed'))+'</b></div>').join("")+'</details>':""}\`);
     if($("#unlimited"))$("#unlimited").onclick=()=>{
       const operation=crypto.randomUUID();
-      open(label,\`<p>\${escape(u.email)}</p><p class="foot">\${a.unlimited?"恢复每日额度，保留原有余额。":"持续有效，直到你取消。原有余额保留。"}</p>
-        <form id="access"><label>原因<input required name="reason" maxlength="120"></label><button class="primary wide">确认\${label}</button></form>\`);
+      open(label,\`<p>\${escape(u.email)}</p><p class="foot">\${a.unlimited?t("恢复每日额度，保留原有余额。","Daily limits resume. Existing credits stay."):t("持续有效，直到你取消。原有余额保留。","Valid until removed. Existing credits stay.")}</p>
+        <form id="access"><label>\${t("原因","Reason")}<input required name="reason" maxlength="120"></label><button class="primary wide">\${en?"Confirm":"确认"+label}</button></form>\`);
       $("#access").onsubmit=e=>{
         e.preventDefault();
         const reason=new FormData(e.target).get("reason").trim();
-        if(!reason){$(".error").textContent="请填写原因";return;}
-        save("unlimited",{id,email:u.email,enabled:!a.unlimited,expected:a.revision??null,reason,operation},"已"+label);
+        if(!reason){$(".error").textContent=t("请填写原因","Enter a reason");return;}
+        save("unlimited",{id,email:u.email,enabled:!a.unlimited,expected:a.revision??null,reason,operation},(en?(a.unlimited?"Unlimited access removed":"Unlimited access enabled"):"已"+label));
       };
     };
     if($("#grant"))$("#grant").onsubmit=e=>{
       e.preventDefault();
       const values=new FormData(e.target), amount=Number(values.get("amount")),reason=values.get("reason").trim();
-      if(!reason){$(".error").textContent="请输入具体原因";return;}
+      if(!reason){$(".error").textContent=t("请输入具体原因","Enter a reason");return;}
       const body={id,email:u.email,amount,reason,operation:crypto.randomUUID()};
-      open("确认赠送",\`<p>\${escape(u.email)}</p><hr><h2>增加 \${amount} 次 Fast Scan</h2><p>赠送余额　\${a.manual} → \${a.manual+amount}</p><p>原因　\${escape(reason)}</p><div class="actions"><button id="cancel">取消</button><button id="confirm" class="primary">确认赠送 \${amount} 次</button></div>\`);
+      open(t("确认赠送","Confirm grant"),\`<p>\${escape(u.email)}</p><hr><h2>\${t("增加","Add")} \${amount} \${t("次 Fast Scan","Fast Scan credits")}</h2><p>\${t("赠送余额","Credits")}　\${a.manual} → \${a.manual+amount}</p><p>\${t("原因","Reason")}　\${escape(reason)}</p><div class="actions"><button id="cancel">\${t("取消","Cancel")}</button><button id="confirm" class="primary">\${en?"Grant "+amount+" credits":"确认赠送 "+amount+" 次"}</button></div>\`);
       $("#cancel").onclick=()=>dialog.close();
-      $("#confirm").onclick=()=>save("grant",body,"已赠送 "+amount+" 次 Fast Scan");
+      $("#confirm").onclick=()=>save("grant",body,t("已赠送 ","Added ")+amount+t(" 次 Fast Scan"," Fast Scan credits"));
     };
   }
-  const roleHelp={admin:"查看数据、管理用户、赠送次数、审核图片",reviewer:"仅查看和审核图片",analyst:"仅查看汇总数据"};
-  const actions={invite:"邀请",reissue:"重发邀请",role:"修改角色",remove:"移除",activate:"激活",approved:"通过图片",rejected:"拒绝图片"};
   function teamPage(){
-    return \`<div class="teamlist"><section class="panel"><div class="row"><h2>成员 · \${team.members.length+1}</h2><button class="primary" id="invite">添加成员</button></div>
-      <div class="line"><div>\${escape(team.owner)}</div><span class="tag">所有者 · 你</span></div>
-      \${team.members.map((m,i)=>'<div class="line"><div>'+escape(m.email)+'<small><span class="tag dim">'+names[m.role]+'</span>'+(m.active?'已激活':m.expires>Date.now()?'待激活':'邀请已过期')+'</small></div><button data-member="'+i+'">管理</button></div>').join("")}</section>
-      <details class="panel log"><summary>团队与审核记录</summary>\${team.history.map(h=>'<div class="line"><div>'+escape(actions[h.action])+' · '+escape(h.target)+'<small>'+escape(h.actor)+' · '+date(h.created)+' UTC</small></div><b>'+escape(names[h.role])+'</b></div>').join("")||empty("暂无记录")}</details></div>\`;
+    return \`<div class="teamlist"><section class="panel"><div class="row"><h2>\${t("成员 ·","Members ·")} \${team.members.length+1}</h2><button class="primary" id="invite">\${t("添加成员","Add member")}</button></div>
+      <div class="line"><div>\${escape(team.owner)}</div><span class="tag">\${t("所有者 · 你","Owner · You")}</span></div>
+      \${team.members.map((m,i)=>'<div class="line"><div>'+escape(m.email)+'<small><span class="tag dim">'+names[m.role]+'</span>'+(m.active?t('已激活','Active'):m.expires>Date.now()?t('待激活','Pending'):t('邀请已过期','Expired'))+'</small></div><button data-member="'+i+'">'+t("管理","Manage")+'</button></div>').join("")}</section>
+      <details class="panel log"><summary>\${t("团队与审核记录","Team and review history")}</summary>\${team.history.map(h=>'<div class="line"><div>'+escape(actions[h.action])+' · '+escape(h.target)+'<small>'+escape(h.actor)+' · '+date(h.created)+' UTC</small></div><b>'+escape(names[h.role])+'</b></div>').join("")||empty(t("暂无记录","No activity"))}</details></div>\`;
   }
   function editMember(m){
     const choices=Object.entries(roleHelp).map(([k,v])=>'<label><input required type="radio" name="role" value="'+k+'" '+((m?.role||"reviewer")===k?"checked":"")+'><span>'+names[k]+'<small>'+v+'</small></span></label>').join("");
-    open(m?"管理成员":"添加成员",\`<form id="member">
-      \${m?'<p>'+escape(m.email)+'</p>':'<label>成员邮箱<input name="email" type="email" autocomplete="off" required maxlength="254"></label>'}
-      \${!m||m.active?'<div class="roles">'+choices+'</div><button class="primary wide">'+(m?'保存角色':'生成邀请码')+'</button>':'<p>'+names[m.role]+'</p>'}
-      </form>\${m?'<div class="access"><button id="reissue">重发邀请</button><button class="danger" id="remove">移除成员</button></div>':''}\`);
-    const change=(action,role=m.role)=>save("team",{action,email:m.email,revision:m.revision,role},"已更新团队");
+    open(m?t("管理成员","Manage member"):t("添加成员","Add member"),\`<form id="member">
+      \${m?'<p>'+escape(m.email)+'</p>':'<label>'+t("成员邮箱","Member email")+'<input name="email" type="email" autocomplete="off" required maxlength="254"></label>'}
+      \${!m||m.active?'<div class="roles">'+choices+'</div><button class="primary wide">'+(m?t('保存角色','Save role'):t('生成邀请码','Create invite'))+'</button>':'<p>'+names[m.role]+'</p>'}
+      </form>\${m?'<div class="access"><button id="reissue">'+t("重发邀请","Reissue invite")+'</button><button class="danger" id="remove">'+t("移除成员","Remove member")+'</button></div>':''}\`);
+    const change=(action,role=m.role)=>save("team",{action,email:m.email,revision:m.revision,role},t("已更新团队","Team updated"));
     $("#member").onsubmit=e=>{
       e.preventDefault();
       const data=new FormData(e.target),role=data.get("role");
       if(!m){
         const email=data.get("email").trim();
-        if(role==="admin"&&!confirm("允许 "+email+" 查看用户资料、赠送次数并审核图片？"))return;
+        if(role==="admin"&&!confirm(t("允许 ","Allow ")+email+t(" 查看用户资料、赠送次数并审核图片？"," to view profiles, grant credits and review photos?")))return;
         return save("team",{action:"invite",email,role},"");
       }
       if(role===m.role){dialog.close();return;}
-      if(confirm("将 "+m.email+" 设为"+names[role]+"？对方需重新登录。"))change("role",role);
+      if(confirm(t("将 ","Change ")+m.email+t(" 设为"," to ")+names[role]+t("？对方需重新登录。","? They must sign in again.")))change("role",role);
     };
     if(m){
-      $("#reissue").onclick=()=>{if(confirm("重新邀请 "+m.email+"？旧密码、邀请码和会话将失效。"))change("reissue");};
-      $("#remove").onclick=()=>{if(confirm("移除 "+m.email+" 的后台权限？"))change("remove");};
+      $("#reissue").onclick=()=>{if(confirm(t("重新邀请 ","Reinvite ")+m.email+t("？旧密码、邀请码和会话将失效。","? Their password, invite and sessions will expire.")))change("reissue");};
+      $("#remove").onclick=()=>{if(confirm(t("移除 ","Remove ")+m.email+t(" 的后台权限？"," from this console?")))change("remove");};
     }
   }
   function showCode(result){
     const link=location.origin+"/review/login?method=join";
-    open("邀请已生成",\`<p>\${escape(result.email)}</p><label>激活地址<input readonly class="code" id="joinLink" value="\${escape(link)}"></label>
-      <label>一次性邀请码<input readonly class="code" id="joinCode" value="\${escape(result.code)}"></label>
-      <p class="foot">仅显示一次，24 小时有效。请私下发给本人。</p><button class="primary wide" id="copy">复制邀请信息</button>\`);
+    open(t("邀请已生成","Invite created"),\`<p>\${escape(result.email)}</p><label>\${t("激活地址","Activation link")}<input readonly class="code" id="joinLink" value="\${escape(link)}"></label>
+      <label>\${t("一次性邀请码","One-time invite code")}<input readonly class="code" id="joinCode" value="\${escape(result.code)}"></label>
+      <p class="foot">\${t("仅显示一次，24 小时有效。请私下发给本人。","Shown once. Share privately within 24 hours.")}</p><button class="primary wide" id="copy">\${t("复制邀请信息","Copy invitation")}</button>\`);
     $("#copy").onclick=async()=>{
-      try{await navigator.clipboard.writeText("Tavue 团队邀请 · "+result.email+"\\n"+link+"\\n邀请码 "+result.code+"（24 小时内有效）");$("#copy").textContent="已复制";}
-      catch{$("#joinCode").select();$(".error").textContent="请手动复制激活地址和邀请码。";}
+      try{await navigator.clipboard.writeText(t("Tavue 团队邀请 · ","Tavue team invitation · ")+result.email+"\\n"+link+t("\\n邀请码 ","\\nInvite code ")+result.code+t("（24 小时内有效）"," (valid for 24 hours)"));$("#copy").textContent=t("已复制","Copied");}
+      catch{$("#joinCode").select();$(".error").textContent=t("请手动复制激活地址和邀请码。","Copy the link and code manually.");}
     };
   }
   function photo(p) {
-    open("图片审核",\`<img src="\${src(p)}" alt="\${escape(p.dish)}"><h2>\${escape(p.dish)}</h2><small>\${escape(p.restaurant)} · \${date(p.created_at)} UTC</small>
-      \${p.status==="pending"?'<label>审核备注（选填）<textarea rows="2" maxlength="240"></textarea></label><small>通过后仍为私密。</small><div class="actions"><button data-decision="rejected">拒绝</button><button class="primary" data-decision="approved">通过审核</button></div>':'<p>'+statuses[p.status]+' · '+escape(p.review_note)+'</p>'}\`);
+    open(t("图片审核","Review photo"),\`<img src="\${src(p)}" alt="\${escape(p.dish)}"><h2>\${escape(p.dish)}</h2><small>\${escape(p.restaurant)} · \${date(p.created_at)} UTC</small>
+      \${p.status==="pending"?'<label>'+t("审核备注（选填）","Private note (optional)")+'<textarea rows="2" maxlength="240"></textarea></label><small>'+t("通过后仍为私密。","Approved photos stay private.")+'</small><div class="actions"><button data-decision="rejected">'+t("拒绝","Reject")+'</button><button class="primary" data-decision="approved">'+t("通过审核","Approve")+'</button></div>':'<p>'+statuses[p.status]+' · '+escape(p.review_note)+'</p>'}\`);
     detail.querySelectorAll("[data-decision]").forEach(b=>b.onclick=()=>save("decision",{id:p.id,decision:b.dataset.decision,note:$("textarea").value},statuses[b.dataset.decision]));
   }
   document.addEventListener("click", e=>{
@@ -381,11 +427,6 @@ export const script = `(function startConsole(demo) {
   $("#close").onclick=()=>dialog.close();
   dialog.onclose=()=>{selected++;detail.replaceChildren();};
   dialog.oncancel=e=>{if(busy)e.preventDefault();};
-  $("#logout button").innerHTML=icon("exit")+(demo?"重置演示":"退出登录");
-  if(demo){
-    $("#context").textContent="TAVUE  /  演示数据";
-    $("#logout").onsubmit=e=>{e.preventDefault();location.reload();};
-  }
   init();
   setInterval(()=>{if(!document.hidden&&!dialog.open&&view==="home"&&!content.contains(document.activeElement)&&!$(".apple details[open]"))load(true);},60000);
 }

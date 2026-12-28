@@ -1,6 +1,6 @@
 import { appleStats } from "./apple-downloads.mjs";
-import { emailLoginReady, emailSession, manageTeam } from "./review-login.mjs";
-import { shell, styles, script } from "./console-ui.mjs";
+import { emailLoginReady, emailSession, manageTeam, prefersEnglish } from "./review-login.mjs";
+import { consoleShell, styles, script } from "./console-ui.mjs";
 
 const project = "https://rmklwaxofmdtwdxbfcht.supabase.co";
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -71,7 +71,7 @@ export async function consoleRoute(request, env, url, headers, readLimited) {
       "content-type": type + "; charset=utf-8",
       "content-security-policy": headers["content-security-policy"] + "; connect-src 'self'; script-src 'self'",
     } });
-    if (home) return asset(shell, "text/html");
+    if (home) return asset(consoleShell(prefersEnglish(request)), "text/html");
     if (route === "/main.css") return asset(styles, "text/css");
     if (route === "/main.js") return asset(script, "application/javascript");
     return fail("not_found",404);

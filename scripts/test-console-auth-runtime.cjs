@@ -52,6 +52,17 @@ const worker=new Miniflare(convertV4MiniflareOptions({
       method:"POST",headers:{origin,cookie,"content-type":"application/x-www-form-urlencoded"},
       body:new URLSearchParams(params).toString(),redirect:"manual"
     });
+    const language=await post("language",{lang:"en",stage:"join"});
+    assert.equal(language.status,303);
+    assert.equal(language.headers.get("location"),"/review/login?method=join");
+    const pref=language.headers.get("set-cookie").split(";")[0];
+    assert.equal(pref,"__Host-tavue-lang=en");
+    assert.equal((await post("language",{lang:"fr",stage:"join"})).status,400);
+    for(const [query,phrase] of [["","Sign in"],["?method=join","Invite code"],["?method=set","Confirm password"],["?start=1","Send code"],["?method=setup","Send setup code"]]){
+      const response=await worker.dispatchFetch(origin+"/review/login"+query,{headers:{cookie:pref}});
+      assert.equal(response.headers.get("content-language"),"en");
+      assert.ok((await response.text()).includes(phrase));
+    }
     const start=await post("send",{email,purpose:"setup"});
     assert.equal(start.status,303);
     const form=await (await worker.dispatchFetch(origin+"/review/login?method=set")).text();
@@ -71,6 +82,9 @@ const worker=new Miniflare(convertV4MiniflareOptions({
     assert.equal(login.status,303);
     assert.equal(new URL(login.headers.get("location"),origin).pathname,"/admin");
     const cookie=login.headers.get("set-cookie").match(/__Host-tavue-review=[a-f0-9]{64}/)[0];
+    const english=await worker.dispatchFetch(origin+"/admin",{headers:{cookie:cookie+"; "+pref}});
+    assert.match(await english.text(),/<html lang="en">/);
+    console.log("REPORT check bilingual login, activation and console");
     const home=await worker.dispatchFetch(origin+"/admin",{headers:{cookie}});
     assert.equal(home.status,200);
     assert.ok((await home.text()).includes("/admin/main.js"));
